@@ -1,14 +1,16 @@
-// STEP 1 of Card 1: the plan (docs/final guide for card 1.md, section 4). Pure: tables in, Card plan rows out.
+// Card 1 plan, guide v4 section 4 (docs/26th nov/KGP_Card1_Developer_Guide_v4.md). Pure and fixed: the same tables
+// and rules always give the same rows. Every rate, route, cap and sequence comes from the rules (rules.ts).
 import { addDays, dMon } from "./calendar.ts";
-import { EXT51_ORDERS, MACHINES, type MachineName } from "./machines.ts";
-import type { Day, PlanRow } from "./sheet.ts";
+import type { Rules } from "./rules.ts";
+import type { Day, Feed, PlanRow } from "./sheet.ts";
 import type { Tables } from "./sources.ts";
+import { ORDER_STAGES } from "../club/club.ts";
 
-const EPS = 0.005;
 type Line = Tables["lines"][number];
 type Piece = { qty: number; machine: string | null; day: number };
+type Mat = { material: string; kg: number };
 
-/** Stock as a first-in-first-out list of pieces. What is made today is `incoming` until the day ends (guide 4.3, 4.4). */
+/** Stock as a first-in-first-out list of pieces. What is made today is `incoming` until the day ends (4.3, 4.4). */
 class Stock {
   pieces: Piece[] = [];
   incoming = 0;
@@ -37,355 +39,576 @@ class Stock {
   }
 }
 
-type Item = { line: Line; size: number; bal: number };
+/** One core size of an LT order: its conductor and insulation lines (paired by size, 3.1). */
+type Core = { size: number; cond?: Line; ins?: Line; condBal: number; insBal: number; share: number; half: boolean; condStock: Stock; insStock: Stock; route?: Rules["conductorRoute"][number] };
+type Stage = { line: Line; bal: number };
 type Ord = {
-  o: Tables["orders"][number];
-  lotRank: number;
-  kind: "cable" | "ht" | "acsr" | "cc";
+  po: string;
+  short: string;
+  party: string;
+  lot: string;
+  lotRun: number;
+  mc: string;
+  partyCable: string;
+  cableText: string;
   big: boolean;
-  cores: number;
-  cond: Item[];
-  ins: Item[];
-  laying?: Item;
-  inner?: Item;
-  arm?: Item;
-  finish?: Item;
-  /** Conductor stock by size (sq mm). */
-  condStock: Map<number, Stock>;
-  /** Insulated-core stock and core km per cable km, by SFG code. */
-  insStock: Map<string, Stock>;
-  share: Map<string, number>;
+  kind: "lt" | "ht" | "acsr";
+  cores: Core[];
+  laying?: Stage;
+  inner?: Stage;
+  arm?: Stage;
+  finish?: Stage;
   laid: Stock;
   innerS: Stock;
   armoured: Stock;
-  /** Covered conductor: first-pass and final-pass conductor, and what each pass has left to make. */
-  first: Stock;
-  final: Stock;
-  firstBal: number;
-  finalBal: number;
+  layMachine: string;
+  sheathMachine: string;
+  insMachine: string;
+  kv: number;
+  mdFirst: boolean;
+  /** Conductor made so far (done + planned), for the IS / Normal split. */
+  condMade: number;
+  split?: NonNullable<Rules["orderDecisions"][number]["conductorSplit"]>;
 };
 
-/** Keeps a machine on one compound or armour size: which key ran last and how long each other key has waited. */
-type Campaign = { current: string | null; waited: Map<string, number> };
-
-/** Keys in the order to run today. `work` = days of work per key, in lot order. */
-function campaignOrder(c: Campaign, work: Map<string, number>, keep: number, maxWait: number): string[] {
-  const keys = [...work.keys()];
-  const first = keys.find((k) => (c.waited.get(k) ?? 0) >= maxWait) ?? (c.current !== null && (work.get(c.current) ?? 0) >= keep ? c.current : keys[0]);
-  return first === undefined ? [] : [first, ...keys.filter((k) => k !== first)];
-}
-function campaignEnd(c: Campaign, work: Map<string, number>, ran: string[]) {
-  c.waited = new Map([...work.keys()].map((k) => [k, ran.includes(k) ? 0 : (c.waited.get(k) ?? 0) + 1]));
-  if (ran.length) c.current = ran[ran.length - 1];
-}
-
-const sizeOf = (sfgItem: string) => Number(/\d+(\.\d+)?/.exec(sfgItem)?.[0] ?? NaN);
-/** Power cable conductor. 16, 50 and 95 sq mm: machine to confirm (null), so they go to the to-confirm list. 19-wire 70 never on Skip 10. */
-const condMachine = (size: number): MachineName | null =>
-  size > 300 ? "MS-11" : size >= 150 ? "MS-14" : size === 70 ? "Skip (12+7)-1" : size === 25 || size === 35 ? "Skip 8" : null;
-/** Conductor for Sioplas (HT): 300 sq mm and above on MS-11, below 300 (185) on MS-14. */
-const htMachine = (size: number): MachineName => (size >= 300 ? "MS-11" : "MS-14");
-/** Laying 5 km a day: 300 sq mm 3, other 7. */
-const layRate = (size: number) => (size === 300 ? 3 : 7);
-/** Insulated core on one drum (~24 drums in all): 300 sq mm about 1 km, small cable 4–5 km. */
-const INS_DRUMS = 24;
-const insKmPerDrum = (size: number, big: boolean) => (size >= 300 || big ? 1 : 4.5);
-const insMachine = (size: number): MachineName => (size <= 70 ? "Extruder 35" : "Extruder 22");
-const COND_RATE: Partial<Record<MachineName, number>> = { "Skip (12+7)-1": 10, "Skip (12+7)-2": 11, "Skip 8": 25, "MS-14": 12.6, "MS-11": 12 };
-/** kg of compound a day (guide 3.3). */
-const TONNAGE: Partial<Record<MachineName, Record<string, number>>> = {
-  "Extruder 22": { XLPE: 3500, PVC: 5500 },
-  "Extruder 35": { XLPE: 2500, PVC: 3500 },
-  "Extruder 51": { PVC: 6000 },
-  "Extruder 52": { PVC: 7500, HDPE: 5500 },
+export type NotPlanned = { orderText: string; reason: string };
+/** The 8 cards (guide 1, 3): one not-planned order with the kind of reason; the reason code is given from R2 later. */
+export type NotPlanned5 = {
+  customer: string; prodOrder: string; lot: string; cable: string;
+  kind: "decision" | "supply" | "abj" | "mismatch" | "htSeq" | "acsrList" | "noLot" | "lotNotApproved" | "complete" | "mdComplete";
+  crQty?: number | null; sfgQty?: number;
+  /** mdComplete: the marked stages when not the whole order, e.g. "conductor, insulation, laying". */
+  stages?: string;
 };
-const WIRE_FEED = "Aluminium wire drawn on WD14";
-/** Job-text tail of a small-cable sheathing job on Extruder 52; the production card colours these lines. */
-export const ASK_E51 = "may go to Extruder 51?";
+/** An off day with a note instead of a job line, e.g. the Sioplas 4 kV changeover (27-Nov-26). */
+export type Halt = { machine: string; day: Day; note: string; detail: string };
+export type Card1Plan = {
+  rows: PlanRow[]; notPlanned: NotPlanned[]; toConfirm: string[]; periodEnd: Day | null; bottleneck: string | null;
+  /** The 8 cards: not planned with reason kinds, and jobs with no BOM line / no FG drum (R2 autoToConfirm). */
+  notPlanned5: NotPlanned5[]; bomMissing: { machine: string; prodOrder: string }[]; drumMissing: { machine: string; prodOrder: string }[];
+  halts: Halt[];
+  /** CR-D-19: a later stage with more done in SFG than the stage before it; kept as SFG has it, to confirm. */
+  doubtful: { stages: string; prodOrder: string; valueUsed: string }[];
+};
 
-export function planCard1(t: Tables, d0: Day): { rows: PlanRow[]; notPlanned: string[] } {
+const sizeOf = (s: string) => Number(/\d+(\.\d+)?/.exec(s)?.[0] ?? NaN);
+const firstNum = (s: string) => Number(/\d+(\.\d+)?/.exec(s)?.[0]);
+const kgText = (kg: number) => Math.round(kg).toLocaleString("en-US");
+const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/**
+ * MD 27-Nov-26: an order with something still open in SFG goes to the PPC page, not the plan, when every SFG stage is
+ * over 99% done or ERP (Oracle) shows FG produced over 99% of FG ordered.
+ */
+export const ppcOrders = (t: Pick<Tables, "lines" | "sfgOrders">) => {
+  const erpDone = new Set(t.sfgOrders.filter((o) => o.fgNet && (o.fgDone ?? 0) / o.fgNet > 0.99).map((o) => o.prodOrder));
+  return new Set(
+    [...Map.groupBy(t.lines.filter((l) => l.netQty > 0), (l) => l.prodOrder)]
+      .filter(([po, ls]) => ls.some((l) => l.balance > 0.05) && (erpDone.has(po) || ls.every((l) => l.doneQty / l.netQty > 0.99)))
+      .map(([po]) => po),
+  );
+};
+
+export function planCard1(t: Tables, d0: Day, r: Rules): Card1Plan {
+  const ppc = ppcOrders(t);
+  // FG status UNAPPROVED in ERP: not for Club & Run (CR-B-05), so not listed as "not in any lot" either.
+  const unapproved = new Set(t.sfgOrders.filter((o) => !/^yes$/i.test(o.approved ?? "")).map((o) => o.prodOrder));
+  const L = r.limits;
+  const done0 = L.completeBelow;
+  const bal = (l?: Line) => (l && l.balance >= done0 ? l.balance : 0);
   const bomBy = Map.groupBy(t.bom, (b) => b.sfgBom);
   const linesBy = Map.groupBy(t.lines, (l) => l.prodOrder);
-  const lotBy = new Map(t.lots.filter((l) => l.approvedByMd && l.sentToPlant !== false).map((l) => [l.lotNo, l]));
-  const notPlanned: string[] = [];
-  const firstWord = (s: string | null) => (s ?? "").trim().split(/\s+/)[0];
+  const machineOf = new Map(r.machines.map((m) => [m.machine, m]));
+  const group = (m: string) => machineOf.get(m)?.group ?? m;
+  const toConfirm: string[] = [];
+  const confirm = (s: string) => {
+    if (!toConfirm.includes(s)) toConfirm.push(s);
+  };
+  const notPlanned: NotPlanned[] = [];
+  const notPlanned5: NotPlanned5[] = [];
+  const bomMissing: Card1Plan["bomMissing"] = [];
+  const drumMissing: Card1Plan["drumMissing"] = [];
+  const halts: Halt[] = [];
+  const doubtful: Card1Plan["doubtful"] = [];
+  const decision =new Map(r.orderDecisions.map((d) => [d.order, d]));
+  const md = /×\s*(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)/.exec(L.mdFirstOwnCap)!;
+  const [mdTimes, mdPlus] = [Number(md[1]), Number(md[2])];
+  const [clsB, clsM] = [firstNum(L.sizeClass.b), firstNum(L.sizeClass.m)];
+  const sizeClass = (size: number) => (size >= clsB ? "b" : size >= clsM ? "m" : "s") as "b" | "m" | "s";
+  const mdFirstShorts = new Set(Object.values(r.mdFirst).flat());
+  const e51 = new Set(r.sheathRoute["Extruder 51"].orders);
+  const e35 = new Set(r.insulationRoute["Extruder 35"].orders);
+  const htSeq = new Map(r.htSequence.map((h) => [h.order, h]));
+  const acsrOf = new Map(r.acsr.map((a) => [a.order, a]));
+  const drumOf = new Map(t.drums.map((d) => [d.prodOrder, d]));
+  const htRoute = r.conductorRoute.find((c) => c.htAll);
+  const notFoundDrum = String((r as { acsrDrums?: { notFound?: string } }).acsrDrums?.notFound ?? "Drum size not in RM Requirement sheet – Samrat to fill (no drums counted)");
 
-  // ── 4.1 what is planned, 4.2 opening stock ──
-  const orders: Ord[] = t.orders
-    .filter((o) => o.lotNo && lotBy.has(o.lotNo) && !/ABJ/i.test(o.party ?? "") && !/(dead|old|free)\s*stock/i.test(o.supplyFrom ?? ""))
-    .sort((a, b) => lotBy.get(a.lotNo!)!.runOrder - lotBy.get(b.lotNo!)!.runOrder || (a.runOrderInLot ?? 1e9) - (b.runOrderInLot ?? 1e9) || a.prodOrder.localeCompare(b.prodOrder))
-    .flatMap((o): Ord[] => {
-      // No row in Order lines = no balance left at Kharagpur: skipped silently.
-      const lines = linesBy.get(o.prodOrder);
-      if (!lines) return [];
-      const words = `${o.cable ?? ""} ${lines.map((l) => `${l.sfgItem} ${l.fgType ?? ""}`).join(" ")}`;
-      const kind = lines.some((l) => l.scope === "Core for Poly Park (P1)") ? "ht" : /COVERED CONDUCTOR/i.test(words) ? "cc" : /ACSR/i.test(words) ? "acsr" : "cable";
-      const items = (stage: string): Item[] => lines.filter((l) => l.stage === stage).map((line) => ({ line, size: sizeOf(line.sfgItem), bal: Math.max(0, line.balance) }));
-      // HT orders: only CONDUCTOR and INSULATION are made at Kharagpur. All their other stages are ignored.
-      const later = (stage: string) => (kind === "cable" ? items(stage)[0] : undefined);
-      const [cond, ins, laying, inner, arm, finish] = [items("CONDUCTOR"), items("INSULATION"), later("LAYING"), later("INNER"), later("ARMOURING"), later("FINISH")];
-      const done = (list: Item[]) => list.reduce((s, i) => s + i.line.doneQty, 0);
-      const between = (a?: Item, b?: Item) => new Stock(a && b ? a.line.doneQty - b.line.doneQty : 0);
-      const share = new Map(ins.map((i) => [i.line.sfgCode, laying && laying.line.netQty > 0 ? i.line.netQty / laying.line.netQty : 0]));
-      const fgType = lines[0].fgType ?? "";
-      if (kind === "cable" && !/BIG|SMALL/i.test(fgType)) notPlanned.push(`${o.prodOrder} (${firstWord(o.party)}): FG type "${fgType}" is neither BIG nor SMALL – planned at big-cable rates`);
-      const condBal = cond.reduce((s, i) => s + i.bal, 0);
-      return [{
-        o, kind, cond, ins, laying, inner, arm, finish, share,
-        lotRank: lotBy.get(o.lotNo!)!.runOrder,
-        big: !/SMALL/i.test(fgType),
-        cores: o.cores ?? ([...share.values()].reduce((s, x) => s + x, 0) || 1),
-        // Conductor and insulation items are matched by size.
-        condStock: new Map([...new Set(cond.map((i) => i.size))].map((s) => [s, new Stock(kind === "cc" ? 0 : done(cond.filter((i) => i.size === s)) - done(ins.filter((i) => i.size === s)))])),
-        insStock: new Map(ins.map((i) => [i.line.sfgCode, new Stock(i.line.doneQty - (laying?.line.doneQty ?? 0) * share.get(i.line.sfgCode)!)])),
-        laid: between(laying, inner),
-        innerS: between(inner, arm),
-        armoured: between(arm, finish),
-        first: new Stock(0),
-        final: new Stock(kind === "cc" ? done(cond) - done(ins) : 0),
-        firstBal: condBal,
-        finalBal: condBal,
-      }];
+  // ── materials of a job (4.3): BOM of its SFG item × quantity ──
+  const materials = (line: Line | undefined, q: number): { list: Mat[]; text: string } => {
+    const bom = (bomBy.get(line?.sfgBom ?? "") ?? []).filter((b) => b.kgPerKm !== 0).toSorted((a, b) => a.lineNo - b.lineNo);
+    if (!bom.length) {
+      if (line) confirm(`BOM line missing for ${line.prodOrder} ${line.stage.toLowerCase()} item ${line.sfgItem} – BOM to add`);
+      return { list: [], text: "BOM to add" };
+    }
+    const list = bom.map((b) => ({ material: b.material.trim(), kg: q * b.kgPerKm }));
+    return { list, text: list.map((m) => `${m.material} ${kgText(m.kg)} kg`).join(" · ") };
+  };
+  /** Compound of an item and its kg per km (3.1). */
+  const compound = (line?: Line) => {
+    const bom = bomBy.get(line?.sfgBom ?? "") ?? [];
+    const all = bom.map((b) => b.material.toUpperCase()).join(" ");
+    const name = ["HDPE", "XLPE", "PVC"].find((c) => all.includes(c)) ?? "Compound – BOM to add";
+    return { name, kg: bom.filter((b) => b.material.toUpperCase().includes(name)).reduce((s, b) => s + b.kgPerKm, 0) };
+  };
+  const armourOf = (line?: Line) => {
+    for (const b of bomBy.get(line?.sfgBom ?? "") ?? []) {
+      const strip = /STEEL STRIP\s*([\d.]+)\s*[*xX×]\s*([\d.]+)/i.exec(b.material);
+      if (strip) return `Strip ${strip[1]}×${strip[2]}`;
+      const wire = /STEEL WIRE\s*([\d.]+)/i.exec(b.material);
+      if (wire) return `Wire ${wire[1]} mm`;
+    }
+    return "Armour – BOM to add";
+  };
+
+  // ── 4.1 which orders are planned ──
+  const lotBy = new Map(t.lots.map((l) => [l.lotNo, l]));
+  // Approved by MD; a lot the dashboard holds back from the plant (Club & Run plan 1.5, sent to plant = no) waits.
+  const approved = (lotNo: string | null) => {
+    const l = lotNo ? lotBy.get(lotNo) : undefined;
+    return !!l && l.approvedByMd && l.sentToPlant !== false;
+  };
+  const clubOrders = t.orders
+    .filter((o) => approved(o.lotNo))
+    .sort((a, b) => lotBy.get(a.lotNo!)!.runOrder - lotBy.get(b.lotNo!)!.runOrder || (a.runOrderInLot ?? 1e9) - (b.runOrderInLot ?? 1e9) || a.prodOrder.localeCompare(b.prodOrder));
+  const partyOf = (p: string | null) => (p ? (r.partyShort[p.trim()] ?? p.trim().split(/\s+/)[0]) : "–");
+  /** Club & Run balance of the stage it says is pending (guide 1, 3: BALANCE_MISMATCH crQty); null when none matches. */
+  const pendingQty = (o: Tables["orders"][number], pending: string) =>
+    (/finish|outer/i.test(pending) ? o.finishBalKm : /armour/i.test(pending) ? o.armouringBalKm : /inner/i.test(pending) ? o.innerBalKm : /lay/i.test(pending) ? o.layingBalKm : /insul/i.test(pending) ? o.insulationBalCoreKm : /cond/i.test(pending) ? o.conductorBalCoreKm : null) ?? null;
+
+  const orders: Ord[] = [];
+  for (const o of clubOrders) {
+    const lines = linesBy.get(o.prodOrder) ?? [];
+    const party = partyOf(o.party);
+    const cableShort = [o.cores && o.sizeSqmm ? `${o.cores}C×${o.sizeSqmm}` : "", o.insulation ?? ""].filter(Boolean).join(" ");
+    const orderText = `${party} ${o.prodOrder} (${[o.lotNo, cableShort].filter(Boolean).join(", ")})`;
+    const dec = decision.get(o.prodOrder);
+    const supply = (o.supplyFrom ?? "").trim();
+    const freeStock = !!supply && supply !== "-" && !/^manufacture$/i.test(supply);
+    const np5 = (kind: NotPlanned5["kind"], extra: Partial<NotPlanned5> = {}) => notPlanned5.push({ customer: party, prodOrder: o.prodOrder, lot: o.lotNo ?? "–", cable: cableShort, kind, ...extra });
+    // CR-B-08: stages the MD marked Complete are never planned, whatever SFG shows; listed as not planned.
+    const mdc = new Set(o.mdComplete ?? []);
+    if (mdc.size) {
+      const whole = lines.every((l) => bal(l) <= 0 || mdc.has(l.stage));
+      const stages = ORDER_STAGES.filter((s) => mdc.has(s)).map((s) => s.toLowerCase()).join(", ");
+      notPlanned.push({ orderText, reason: `Complete (MD mark)${whole ? "" : `: ${stages}`}` });
+      np5("mdComplete", whole ? {} : { stages });
+      if (whole) continue;
+    }
+    if (r.htDone.includes(o.prodOrder) || ppc.has(o.prodOrder)) continue; // HT core the MD says is complete; PPC
+    if (dec?.plan === false) { notPlanned.push({ orderText, reason: dec.reason }); np5(freeStock ? "supply" : "decision"); }
+    else if (supply && supply !== "-" && !/^manufacture$/i.test(supply)) { notPlanned.push({ orderText, reason: `Club & Run "Supply from" = ${supply} – not manufactured` }); np5("supply"); }
+    else if (/ABJ/i.test(o.party ?? "")) { notPlanned.push({ orderText, reason: "ABJ order – not made at Kharagpur" }); np5("abj"); }
+    else if (!lines.some((l) => bal(l) > 0)) {
+      const pending = (o.pendingFrom ?? "").trim();
+      if (pending && pending !== "-" && !/complete|done|nil/i.test(pending)) { notPlanned.push({ orderText, reason: `Club & Run shows ${pending} pending, SFG shows nothing pending – to confirm` }); np5("mismatch", { crQty: pendingQty(o, pending), sfgQty: 0 }); }
+      else np5("complete"); // nothing left: listed on the 8 cards only when the MD gave it a reason code (R2)
+    } else {
+      const ht = htSeq.has(o.prodOrder) || o.prodOrder.startsWith("P1");
+      const acsr = acsrOf.has(o.prodOrder) || /ACSR/i.test(`${o.cable ?? ""} ${lines.map((l) => l.sfgItem).join(" ")}`);
+      if (ht && !htSeq.has(o.prodOrder)) { notPlanned.push({ orderText, reason: "HT order not in the MD's Sioplas 4 sequence – MD to add it" }); np5("htSeq"); }
+      else if (acsr && !acsrOf.has(o.prodOrder)) { notPlanned.push({ orderText, reason: "ACSR order not in the MD's Skip 8 / Skip 10 list – MD to add it" }); np5("acsrList"); }
+      else orders.push(makeOrder(o, lines, party, ht ? "ht" : acsr ? "acsr" : "lt"));
+    }
+  }
+  // 4.1 (3): SFG orders with work left that are in no approved lot, listed once.
+  const planned = new Set(clubOrders.map((o) => o.prodOrder));
+  const outside = [...linesBy].filter(([po, ls]) => po.startsWith("P7") && !planned.has(po) && !ppc.has(po) && !unapproved.has(po) && ls.some((l) => bal(l) > 0)).map(([po]) => po).sort();
+  if (outside.length) notPlanned.push({ orderText: `${outside.length} SFG orders: ${outside.map((po) => po.slice(-3)).join(", ")}`, reason: "Not in any approved lot" });
+  const clubOf = new Map(t.orders.map((o) => [o.prodOrder, o]));
+  for (const po of outside) {
+    const o = clubOf.get(po);
+    const lot = o?.lotNo ?? null;
+    notPlanned5.push({ customer: partyOf(o?.party ?? t.sfgOrders?.find((s) => s.prodOrder === po)?.party ?? null), prodOrder: po, lot: lot ?? "–", cable: "", kind: lot ? "lotNotApproved" : "noLot" });
+  }
+
+  function makeOrder(o: Tables["orders"][number], lines: Line[], party: string, kind: Ord["kind"]): Ord {
+    const short = o.prodOrder.slice(-3);
+    const mdc = new Set(o.mdComplete ?? []);
+    const openBal = (l?: Line) => (l && mdc.has(l.stage) ? 0 : bal(l)); // CR-B-08
+    const stage = (s: string) => lines.filter((l) => l.stage === s);
+    const one = (s: string): Stage | undefined => {
+      const l = stage(s)[0];
+      return l ? { line: l, bal: openBal(l) } : undefined;
+    };
+    const fgType = (lines.find((l) => l.fgType)?.fgType ?? "").toUpperCase();
+    const over = r.bigSmall.overrides[o.prodOrder];
+    const big = over ? over === "big" : /BIG/.test(fgType) ? true : /SMALL/.test(fgType) ? false : kind === "ht";
+    const laying = one("LAYING");
+    const sizes = [...new Set([...stage("CONDUCTOR"), ...stage("INSULATION")].map((l) => sizeOf(l.sfgItem)))].filter(Number.isFinite).sort((a, b) => b - a);
+    const cores: Core[] = sizes.map((size) => {
+      const cond = stage("CONDUCTOR").find((l) => sizeOf(l.sfgItem) === size);
+      const ins = stage("INSULATION").find((l) => sizeOf(l.sfgItem) === size);
+      const share = ins && laying && laying.line.netQty > 0 ? ins.netQty / laying.line.netQty : 1;
+      const route = kind === "ht" ? htRoute : r.conductorRoute.find((c) => !c.htAll && c.orders?.includes(short) && (c.sizeSqmm === undefined || c.sizeSqmm === size));
+      return {
+        size, cond, ins, share, route, half: sizes.length > 1 && size === Math.min(...sizes),
+        condBal: openBal(cond), insBal: openBal(ins),
+        condStock: new Stock((cond?.doneQty ?? 0) - (ins?.doneQty ?? 0)),
+        insStock: new Stock((ins?.doneQty ?? 0) - (laying?.line.doneQty ?? 0) * share),
+      };
     });
+    const [inner, arm, finish] = [one("INNER"), one("ARMOURING"), one("FINISH")];
+    // CR-D-19: a later stage with more done than the stage before it (e.g. 303: inner 1.0 km on 0.5 km laid) is a doubtful
+    // SFG entry. Kept as SFG has it; listed to confirm against Mukesh. Cable stages only: all in km.
+    const chain = [laying, inner, arm, finish].filter((s): s is Stage => !!s && !mdc.has(s.line.stage));
+    for (let i = 1; i < chain.length; i++) {
+      const [a, b] = [chain[i - 1].line, chain[i].line];
+      if (b.doneQty <= a.doneQty + done0) continue;
+      const [na, nb] = [cap(a.stage.toLowerCase()), cap(b.stage.toLowerCase())];
+      doubtful.push({ stages: `${na} / ${nb}`, prodOrder: o.prodOrder, valueUsed: `${nb} done ${b.doneQty.toFixed(2)} km · ${na} done ${a.doneQty.toFixed(2)} km` });
+      confirm(`${party} ${o.prodOrder}: SFG shows ${nb.toLowerCase()} done ${b.doneQty.toFixed(2)} km but ${na.toLowerCase()} done only ${a.doneQty.toFixed(2)} km – Mukesh to confirm`);
+    }
+    const between = (a?: Stage, b?: Stage) => new Stock(a && b ? a.line.doneQty - b.line.doneQty : 0);
+    const kv = htSeq.get(o.prodOrder)?.kv ?? firstNum(o.insulation ?? "");
+    const strip = /STRIP/i.test(o.cable ?? "") ? "strip" : /WIRE/i.test(o.cable ?? "") ? "wire" : "";
+    const acsrText = () => {
+      const src = `${o.cable ?? ""} ${stage("CONDUCTOR")[0]?.sfgItem ?? ""}`;
+      const nm = /ACSR\s*:?\s*([A-Z]+)/i.exec(src)?.[1] ?? "";
+      return `ACSR ${titleCase(nm)} ${o.sizeSqmm ?? sizeOf(stage("CONDUCTOR")[0]?.sfgItem ?? "")} sq mm`.replace(/\s+/g, " ");
+    };
+    const cableText =
+      kind === "acsr" ? acsrText()
+      : kind === "ht" ? `3C×${sizes[0] ?? o.sizeSqmm} Al ${kv} kV HT core`
+      : `${o.cores}C×${o.sizeSqmm} Al ${strip} ${o.insulation ?? ""}${/RAILWAY/i.test(o.cable ?? "") ? " (railway)" : ""}`.replace(/\s+/g, " ").trim();
+    const maxSize = Math.max(...sizes, 0);
+    const condDone = cores.reduce((s, c) => s + (c.cond?.doneQty ?? 0), 0);
+    if (kind === "lt") for (const c of cores) if (c.condBal > 0 && !c.route) confirm(`${party} ${o.prodOrder}: ${c.size} sq mm conductor has no machine in the rules (conductorRoute) – MD to set`);
+    return {
+      po: o.prodOrder, short, party, lot: o.lotNo ?? "", lotRun: lotBy.get(o.lotNo!)!.runOrder, mc: o.mcNo ?? "", cableText, partyCable: `${party} · ${cableText}`, big, kind, cores,
+      laying, inner, arm, finish, laid: between(laying, inner), innerS: between(inner, arm), armoured: between(arm, finish),
+      layMachine: maxSize <= r.layingRoute["Laying 7"].maxSizeSqmm ? "Laying 7" : "Laying 5",
+      sheathMachine: e51.has(short) ? "Extruder 51" : "Extruder 52",
+      insMachine: kind === "ht" ? "Sioplas 4" : e35.has(short) ? "Extruder 35" : "Extruder 22",
+      kv, mdFirst: mdFirstShorts.has(short), condMade: condDone, split: decision.get(o.prodOrder)?.conductorSplit,
+    };
+  }
 
-  /** Covered conductor of 100 sq mm (or less) runs on MS-18 only, without a first pass. */
-  const ccDirect = (x: Ord) => (x.cond[0]?.size ?? Infinity) <= 100;
-  const of = (kind: Ord["kind"]) => orders.filter((x) => x.kind === kind);
-  const [cables, hts, acsrs, ccs] = [of("cable"), of("ht"), of("acsr"), of("cc")];
-  for (const x of cables) for (const it of x.cond) if (it.bal > EPS && !condMachine(it.size)) notPlanned.push(`${x.o.prodOrder} (${firstWord(x.o.party)}): ${it.size} sq mm conductor, ${+it.bal.toFixed(2)} core km – machine to confirm`);
-  if (cables.some((x) => x.big && x.ins.some((i) => i.bal > EPS && i.size < 300)))
-    notPlanned.push("Insulated core per drum for big cable below 300 sq mm: taken as 1 km (as for 300 sq mm) – to confirm");
-
-  // ── text on the rows (4.4, 4.5) ──
-  const partyCable = (x: Ord) => {
-    const o = x.o;
-    if (x.kind === "cc" || x.kind === "acsr" || o.cores === null || o.sizeSqmm === null) return `${firstWord(o.party)} · ${o.cable ?? ""}`;
-    const armour = /STRIP/i.test(o.cable ?? "") ? "strip " : /WIRE/i.test(o.cable ?? "") ? "wire " : "";
-    return `${firstWord(o.party)} · ${o.cores}C×${o.sizeSqmm} Al ${armour}${o.insulation ?? ""}`.trim();
-  };
-  /** "300 sq mm – FULL core"; HALF = the smaller size of a 3.5C cable. */
-  const sizeCore = (x: Ord, it: Item) => {
-    const sizes = [...new Set((x.ins.length ? x.ins : x.cond).map((i) => i.size))];
-    return `${it.size} sq mm – ${sizes.length > 1 && it.size === Math.min(...sizes) ? "HALF" : "FULL"} core`;
-  };
-  const material = (line: Line, q: number) =>
-    (bomBy.get(line.sfgBom ?? "") ?? []).toSorted((a, b) => a.lineNo - b.lineNo).map((b) => `${b.material} ${Math.round(q * b.kgPerKm).toLocaleString("en-US")} kg`).join(" · ");
-  /** Compound of an extruder job, from the BOM: the heaviest XLPE / PVC / HDPE line, and its kg per km. */
-  const compound = (x: Ord, line: Line) => {
-    const hits = (bomBy.get(line.sfgBom ?? "") ?? []).flatMap((b) => {
-      const name = /XLPE|PVC|HDPE/i.exec(b.material)?.[0].toUpperCase();
-      return name ? [{ name, kg: b.kgPerKm }] : [];
-    });
-    const name = hits.toSorted((a, b) => b.kg - a.kg)[0]?.name ?? /XLPE|PVC|HDPE/i.exec(x.o.insulation ?? "")?.[0].toUpperCase() ?? "Compound ⚠ to confirm";
-    return { name, kg: hits.filter((h) => h.name === name).reduce((s, h) => s + h.kg, 0) };
-  };
-  /** "Strip 4×0.80" from "STEEL STRIP 4*0.80 MM (IS)" in the BOM of the armouring item. */
-  const armour = (x: Ord) => {
-    const m = (bomBy.get(x.arm!.line.sfgBom ?? "") ?? []).map((b) => /STEEL (STRIP|WIRE)\s+([\d.]+(?:\s*[*xX×]\s*[\d.]+)?)/i.exec(b.material)).find(Boolean);
-    return m ? `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2].replace(/\s*[*xX×]\s*/, "×")}` : "Armour ⚠ size to confirm";
-  };
+  const lt = orders.filter((x) => x.kind === "lt");
+  const hts = r.htSequence.toSorted((a, b) => a.seq - b.seq).flatMap((h) => orders.filter((x) => x.kind === "ht" && x.po === h.order));
+  const acsrs = orders.filter((x) => x.kind === "acsr");
+  const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((s, x) => s + f(x), 0);
   const date = (d: number) => dMon(addDays(d0, d));
   const feed = (what: string, stock: Stock, used: Piece[], unit: string) => {
     const made = used.filter((p) => p.machine !== null);
-    if (!made.length) return `${what}: ready in stock (${+stock.opening.toFixed(2)} ${unit})`;
-    const [a, b] = [Math.min(...made.map((p) => p.day)), Math.max(...made.map((p) => p.day))];
-    return `${what}: from ${[...new Set(made.map((p) => p.machine))].join(" and ")} on ${date(a)}${b > a ? `–${date(b)}` : ""}`;
+    const span = () => {
+      const [a, b] = [Math.min(...made.map((p) => p.day)), Math.max(...made.map((p) => p.day))];
+      return `${[...new Set(made.map((p) => p.machine))].join(" and ")} on ${date(a)}${b > a ? `–${date(b)}` : ""}`;
+    };
+    if (!made.length) return `${cap(what)}: ready in stock (${stock.opening.toFixed(2)} ${unit})`;
+    return made.length < used.length ? `${cap(what)}: part from stock, rest from ${span()}` : `${cap(what)}: from ${span()}`;
   };
 
-  const rows: PlanRow[] = [];
-  const insCampaign: Partial<Record<MachineName, Campaign>> = {};
-  const sheathCampaign: Partial<Record<MachineName, Campaign>> = {};
-  const armCampaign: Campaign = { current: null, waited: new Map() };
-  let lastArmour: string | null = null;
-  const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((s, x) => s + f(x), 0);
-  const stocks = (m: Map<unknown, Stock>) => sum([...m.values()], (s) => s.all);
+  // Feeds as objects (guides v1, 3.2), beside the feed text the old card prints.
+  const dayOf = (d: number) => addDays(d0, d);
+  const feedOf = (what: string, used: Piece[], unit: string): Feed => {
+    const made = used.filter((p) => p.machine !== null);
+    if (!made.length) return { item: what, source: "STOCK", stockQty: +sum(used, (p) => p.qty).toFixed(2), unit };
+    return {
+      item: what, source: made.length < used.length ? "STOCK_MACHINE" : "MACHINE", fromMachine: [...new Set(made.map((p) => p.machine))].join(", "),
+      firstDay: dayOf(Math.min(...made.map((p) => p.day))), lastDay: dayOf(Math.max(...made.map((p) => p.day))),
+    };
+  };
+  const wdOf = (m: string) => r.machines.find((w) => w.workDaysFrom?.includes(m))?.machine ?? "WD14";
+  const rodOf = (line?: Line) => ((bomBy.get(line?.sfgBom ?? "") ?? []).some((b) => /ALLOY/i.test(b.material)) ? "Alloy rod" : "Aluminium rod");
+  /** Conductor on a skip / MS machine: rod from the RM store, drawn on its WD machine the same day. */
+  const drawn = (m: string, d: number, line?: Line): Feed[] => [
+    { item: rodOf(line), source: "RM_STORE" },
+    { item: "Aluminium wire", source: "MACHINE", fromMachine: wdOf(m), firstDay: dayOf(d), lastDay: dayOf(d) },
+  ];
 
-  // ── 4.3 day simulation: all 70 days are kept. Card 1 prints the first 15; Card 3 needs outer-sheath dates past them. ──
-  for (let d = 0; d < 70; d++) {
+  type Row = PlanRow & { d: number };
+  const rows: Row[] = [];
+  const campaign = new Map<string, { compound: string | null; days: number }>();
+  const lastKv = { kv: null as number | null, haltLeft: 0 };
+  const boilerNext: { x: Ord; q: number; madeOn: number; time: number }[] = [];
+  let lastArmour: string | null = null;
+  const insRate = (m: string, size: number) =>
+    m === "Extruder 35" ? r.insulationRoute["Extruder 35"].rate : r.insulationRoute["Extruder 22"].rateBySize.toSorted((a, b) => b.minSqmm - a.minSqmm).find((x) => size >= x.minSqmm)!.rate;
+  const tonnes = (m: string): Record<string, number> =>
+    m === "Extruder 22" || m === "Extruder 35" ? r.insulationRoute[m].tonnesPerDay : m === "Extruder 51" || m === "Extruder 52" ? r.sheathRoute[m].tonnesPerDay : {};
+  /** Ahead of an order: laying still to do on orders of earlier lots that use the same insulation machine. */
+  const ahead = (x: Ord) => sum(lt.filter((y) => y.lotRun < x.lotRun && y.insMachine === x.insMachine), (y) => y.laying?.bal ?? 0);
+
+  // ── 4.3 day loop ──
+  for (let d = 0; d < L.horizonDays; d++) {
     const used = new Map<string, number>();
-    const left = (m: MachineName) => 1 - (used.get(m) ?? 0);
+    const left = (m: string) => Math.max(0, 1 - (used.get(m) ?? 0));
     const kgUsed = new Map<string, number>();
     const made: [Stock, Piece][] = [];
-    const layBalBefore = (x: Ord) => sum(cables.filter((y) => y.lotRank < x.lotRank), (y) => y.laying?.bal ?? 0);
-    /** One job line. `into` = the stock the output joins tomorrow. */
-    const job = (m: MachineName, x: Ord, q: number, rate: number, unit: string, r: { line?: Line; core?: string; feed: string; job: string; status?: "ok" | "drum"; into?: Stock }) => {
-      used.set(m, (used.get(m) ?? 0) + q / rate);
-      if (r.into) {
-        r.into.incoming += q;
-        made.push([r.into, { qty: q, machine: m, day: d }]);
+    const job = (d_: number, m: string, x: Ord, q: number, rate: number, unit: string, o: { line?: Line; core?: string; feed: string; job: string; status?: PlanRow["feedStatus"]; into?: Stock; drumNote?: string | null; mats?: { list: Mat[]; text: string }; partyCable?: string; feeds?: Feed[]; jobSpec?: string; change?: boolean }) => {
+      const time = rate > 0 ? q / rate : 0;
+      if (d_ === d) used.set(m, (used.get(m) ?? 0) + time);
+      if (o.into) {
+        o.into.incoming += q;
+        made.push([o.into, { qty: q, machine: m, day: d }]);
       }
+      const mats = o.mats ?? materials(o.line, q);
+      if (!o.mats && !mats.list.length && q > 0) bomMissing.push({ machine: m, prodOrder: x.po });
       rows.push({
-        version: "", rowNo: rows.length + 1, day: addDays(d0, d), process: MACHINES[m].group, machine: m,
-        prodOrder: x.o.prodOrder, mc: x.o.mcNo ?? "", partyCable: partyCable(x), lot: x.o.lotNo ?? "",
-        qty: +q.toFixed(2), unit, sizeCore: r.core ?? "–", material: r.line ? material(r.line, q) : "", feed: r.feed, feedStatus: r.status ?? "ok", job: r.job,
+        d: d_, version: "", rowNo: 0, day: addDays(d0, d_), process: group(m), machine: m, prodOrder: x.po, mc: x.mc, partyCable: o.partyCable ?? x.partyCable, lot: x.lot,
+        qty: +q.toFixed(2), unit, sizeCore: o.core ?? "–", material: mats.text, feed: o.feed, feedStatus: o.status ?? "ok", job: o.job,
+        drumNote: o.drumNote ?? null, materials: mats.list.map((m_) => ({ material: m_.material, kg: Math.round(m_.kg * 100) / 100 })), timeUsed: +time.toFixed(4),
+        customer: x.party, cable: o.partyCable ?? x.cableText, jobSpec: o.jobSpec ?? o.job, change: o.change ?? false, feeds: o.feeds ?? [],
       });
     };
-    /** Room under a compound's daily tonnage, in km of this item. */
-    const tonRoom = (m: MachineName, c: { name: string; kg: number }) => {
-      const limit = TONNAGE[m]?.[c.name];
-      return limit === undefined || c.kg <= 0 ? Infinity : (limit - (kgUsed.get(`${m}|${c.name}`) ?? 0)) / c.kg;
+    const tonRoom = (m: string, c: { name: string; kg: number }) => {
+      const tpd = tonnes(m)[c.name];
+      return tpd === undefined || c.kg <= 0 ? Infinity : (tpd * 1000 - (kgUsed.get(`${m}|${c.name}`) ?? 0)) / c.kg;
     };
-    const tonUse = (m: MachineName, c: { name: string; kg: number }, q: number) => kgUsed.set(`${m}|${c.name}`, (kgUsed.get(`${m}|${c.name}`) ?? 0) + q * c.kg);
+    const tonUse = (m: string, c: { name: string; kg: number }, q: number) => kgUsed.set(`${m}|${c.name}`, (kgUsed.get(`${m}|${c.name}`) ?? 0) + q * c.kg);
+    const sizeCore = (c: Core) => `${c.size} sq mm – ${c.half ? "HALF" : "FULL"} core`;
 
-    // 1. Cable conductor. On Skip (12+7)-1 any 70 sq mm left over runs first.
-    const condJobs = cables.flatMap((x) => x.cond.map((it) => ({ x, it, m: condMachine(it.size) })));
-    for (const { x, it, m } of condJobs.toSorted((a, b) => Number(b.it.size === 70) - Number(a.it.size === 70))) {
-      if (!m || it.bal <= EPS || layBalBefore(x) > 40) continue;
-      const im = insMachine(it.size);
-      const feedLimit = im === "Extruder 35" ? 30 : it.size >= 150 ? 32 : 45;
-      const waiting = sum(cables, (y) => sum([...y.condStock], ([size, s]) => (insMachine(size) === im ? s.all : 0)));
-      const room = Math.min(feedLimit - waiting, x.cores * (x.big ? 6 : 9) - stocks(x.condStock));
-      const q = Math.min(it.bal, left(m) * COND_RATE[m]!, room);
-      if (q < 0.05) continue;
-      it.bal -= q;
-      job(m, x, q, COND_RATE[m]!, "core km", { line: it.line, core: sizeCore(x, it), feed: WIRE_FEED, job: "Conductor", into: x.condStock.get(it.size) });
+    // Boiler 7: the HT core made on Sioplas 4 the day before.
+    for (const b of boilerNext.splice(0)) {
+      const ins = b.x.cores[0];
+      job(d, "Boiler 7", b.x, b.q, b.q / b.time || 1, "core km", { line: ins?.ins, core: `${ins?.size} sq mm – ${b.x.kv} kV core`, feed: `HT core made on Sioplas 4 on ${date(b.madeOn)}`, job: "Curing, then to Poly Park", mats: { list: [], text: "–" }, feeds: [{ item: "HT core", source: "MACHINE", fromMachine: "Sioplas 4", firstDay: dayOf(b.madeOn), lastDay: dayOf(b.madeOn) }] });
     }
 
-    // 2. ACSR Raccoon on Skip 10, wound on FG drums: from day 3 the drums must be assembled the day before.
-    for (const x of acsrs) for (const it of x.cond) {
-      const q = Math.min(it.bal, left("Skip 10") * 23);
-      if (q <= EPS) continue;
-      it.bal -= q;
-      job("Skip 10", x, q, 23, "km", { line: it.line, feed: "Aluminium wire drawn on WD17", job: "ACSR Raccoon", status: d <= 2 ? "ok" : "drum" });
-    }
-
-    // 3. HT conductor: 300 sq mm and above on MS-11, below on MS-14; HT conductor stock kept to 27 core km.
-    for (const x of hts) for (const it of x.cond) {
-      const m = htMachine(it.size);
-      const q = Math.min(it.bal, left(m) * COND_RATE[m]!, 27 - sum(hts, (y) => stocks(y.condStock)));
-      if (q <= EPS) continue;
-      it.bal -= q;
-      job(m, x, q, COND_RATE[m]!, "core km", { line: it.line, core: sizeCore(x, it), feed: WIRE_FEED, job: "HT conductor", into: x.condStock.get(it.size) });
-    }
-
-    // 4. Covered conductor, only when HT insulation still to do ≤ 27 core km. 100 sq mm runs on MS-18 only;
-    //    above 100, a first pass on Skip 11 then the final pass on MS-18. The rod is counted on the first machine.
-    if (sum(hts, (x) => sum(x.ins, (i) => i.bal)) <= 27) {
-      for (const x of ccs.filter((y) => !ccDirect(y))) {
-        const q = Math.min(x.firstBal, left("Skip 11") * 31.9, 30 - sum(ccs, (y) => y.first.all));
-        if (q <= EPS) continue;
-        x.firstBal -= q;
-        job("Skip 11", x, q, 31.9, "km", { line: x.cond[0].line, feed: WIRE_FEED, job: "Covered conductor – first pass", into: x.first });
+    // Step 1 – cable conductor.
+    const tasks = lt.flatMap((x) => x.cores.filter((c) => c.condBal > done0 && c.route).map((c) => ({ x, c, m: c.route!.machine, rate: c.route!.rate })));
+    const key = (k: (typeof tasks)[number]) => {
+      const pos = (r.mdFirst[k.m] ?? []).indexOf(k.x.short);
+      return pos >= 0 ? pos : 1000 + k.x.lotRun;
+    };
+    for (const k of tasks.toSorted((a, b) => key(a) - key(b) || a.c.condStock.all / a.c.share - b.c.condStock.all / b.c.share)) {
+      const { x, c, m, rate } = k;
+      const mdf = (r.mdFirst[m] ?? []).includes(x.short);
+      if (!mdf && ahead(x) > L.layingAheadStopConductorKm) continue;
+      const cls = sizeClass(c.size);
+      const waiting = sum(lt.filter((y) => y.insMachine === x.insMachine && !y.mdFirst), (y) => sum(y.cores.filter((cc) => sizeClass(cc.size) === cls), (cc) => cc.condStock.all));
+      const capW = L.conductorWaitingCap[x.insMachine]?.[cls] ?? Infinity;
+      const room = mdf ? c.share * mdTimes + mdPlus - c.condStock.all : Math.min(capW - waiting, c.share * L.conductorOwnCapCoresTimes[cls] - c.condStock.all);
+      const q = Math.min(c.condBal, left(m) * rate, room);
+      if (q <= 0 || (q <= L.minQty && c.condBal > L.smallBalanceKm)) continue;
+      // Laser 298: the first part of the split is one kind (IS), the rest another (Normal); a job crossing it is two lines.
+      const parts: [number, string, Feed[]][] = [];
+      const first = x.split?.find((s) => s.firstCoreKm);
+      if (first && x.split) {
+        const rest = x.split.find((s) => s.rest);
+        const a = Math.max(0, Math.min(q, first.firstCoreKm! - x.condMade));
+        const type = (tag: string): Feed["source"] => (/^IS$/i.test(tag) ? "COND_TYPE_IS" : "COND_TYPE_NORMAL");
+        if (a > 1e-9) parts.push([a, ` · ${first.tag} conductor (first ${first.firstCoreKm} core km)`, [{ item: "Conductor type", source: type(first.tag), stockQty: +x.condMade.toFixed(2), unit: "core km" }]]);
+        if (q - a > 1e-9) parts.push([q - a, ` · ${rest?.tag ?? "Normal"} conductor (${first.firstCoreKm} core km ${first.tag} already made)`, [{ item: "Conductor type", source: type(rest?.tag ?? "Normal"), stockQty: first.firstCoreKm!, unit: "core km" }]]);
+      } else parts.push([q, "", []]);
+      const core19 = c.route!.coreFirstOn;
+      for (const [qq, tail, typeFeed] of parts) {
+        c.condBal -= qq;
+        x.condMade += qq;
+        job(d, m, x, qq, rate, "core km", { line: c.cond, core: sizeCore(c), feed: "Aluminium rod from store, drawn on WD14", job: `Conductor${tail}${core19 ? ` · 19-wire: 7-wire core from ${core19} the day before` : ""}`, into: c.condStock,
+          jobSpec: "Conductor", feeds: [...drawn(m, d, c.cond), ...(core19 ? [{ item: "7-wire core", source: "MACHINE" as const, fromMachine: core19, firstDay: dayOf(d - 1), lastDay: dayOf(d - 1) }] : []), ...typeFeed] });
       }
-      for (const x of ccs) {
-        const direct = ccDirect(x);
-        const q = Math.min(x.finalBal, left("MS-18") * 14.1, direct ? Infinity : x.first.now, 46 - sum(ccs, (y) => y.final.all));
-        if (q <= EPS) continue;
-        x.finalBal -= q;
-        job("MS-18", x, q, 14.1, "km", direct
-          ? { line: x.cond[0].line, feed: WIRE_FEED, job: "Covered conductor", into: x.final }
-          : { feed: feed("First-pass conductor", x.first, x.first.take(q), "km"), job: "Covered conductor – final pass", into: x.final });
+      if (core19) {
+        if (d === 0) confirm(`${x.partyCable.split(" · ")[0]} ${x.po}: 7-wire core for day 0 on ${m} must already be made on ${core19}`);
+        else job(d - 1, core19, x, q, 0, "core km", { core: `${c.size} sq mm – 7-wire core`, feed: "Aluminium wire drawn on WD14", job: `7-wire core for ${m}`, mats: { list: [], text: "–" }, jobSpec: "7-wire core", feeds: drawn(core19, d - 1, c.cond) });
       }
     }
 
-    // 5. Sioplas 4: HT first, then covered conductor.
-    for (const x of hts) for (const it of x.ins) {
-      const stock = x.condStock.get(it.size);
-      const q = Math.min(it.bal, left("Sioplas 4") * 9, stock?.now ?? 0);
-      if (q <= EPS) continue;
-      it.bal -= q;
-      job("Sioplas 4", x, q, 9, "core km", { line: it.line, core: sizeCore(x, it), feed: feed("Conductor", stock!, stock!.take(q), "core km"), job: "HT insulation" });
-    }
-    for (const x of ccs) for (const it of x.ins) {
-      const q = Math.min(it.bal, left("Sioplas 4") * 23, x.final.now);
-      if (q <= EPS) continue;
-      it.bal -= q;
-      job("Sioplas 4", x, q, 23, "km", { line: it.line, feed: feed("Final-pass conductor", x.final, x.final.take(q), "km"), job: "Covered conductor insulation" });
-    }
-
-    // 6. Insulation, in lot order: insulated core waits on drums (about 24 in all) and is made at most one day
-    //    ahead of laying, so each order's insulated stock stays within one day of Laying 5 for that order.
-    for (const m of ["Extruder 22", "Extruder 35"] as const) {
-      const rate = (size: number) => (m === "Extruder 35" ? 12 : size >= 150 ? 16 : size >= 95 ? 24 : 30);
-      const drumsInUse = () => sum(cables, (y) => sum(y.ins, (i) => y.insStock.get(i.line.sfgCode)!.all / insKmPerDrum(i.size, y.big)));
-      const oneDay = (x: Ord, it: Item) => layRate(x.o.sizeSqmm ?? it.size) * x.share.get(it.line.sfgCode)! - x.insStock.get(it.line.sfgCode)!.all;
-      const eligible = (x: Ord, it: Item) => Math.min(it.bal, x.condStock.get(it.size)?.now ?? 0, oneDay(x, it));
-      const todo = cables.flatMap((x) => x.ins.filter((it) => insMachine(it.size) === m && eligible(x, it) > EPS).map((it) => ({ x, it, c: compound(x, it.line) })));
-      const work = new Map<string, number>();
-      for (const { x, it, c } of todo) work.set(c.name, (work.get(c.name) ?? 0) + eligible(x, it) / rate(it.size));
-      const campaign = (insCampaign[m] ??= { current: null, waited: new Map() });
-      const ran: string[] = [];
-      for (const name of campaignOrder(campaign, work, 0.5, 4)) for (const { x, it, c } of todo.filter((j) => j.c.name === name)) {
-        const drumRoom = (INS_DRUMS - drumsInUse()) * insKmPerDrum(it.size, x.big);
-        const q = Math.min(eligible(x, it), left(m) * rate(it.size), drumRoom, tonRoom(m, c));
-        if (q <= EPS) continue;
-        it.bal -= q;
-        tonUse(m, c, q);
-        if (!ran.includes(name)) ran.push(name);
-        const stock = x.condStock.get(it.size)!;
-        job(m, x, q, rate(it.size), "core km", { line: it.line, core: sizeCore(x, it), feed: feed("Conductor", stock, stock.take(q), "core km"), job: c.name, into: x.insStock.get(it.line.sfgCode) });
+    // Step 2 – ACSR, per machine in sequence, wound straight on finished-goods drums.
+    for (const a of r.acsr.toSorted((p, q) => p.seq - q.seq)) {
+      const x = acsrs.find((y) => y.po === a.order);
+      const c = x?.cores[0];
+      if (!x || !c || c.condBal <= done0) continue;
+      const q = Math.min(c.condBal, left(a.machine) * a.rate);
+      if (q <= L.minQty) continue;
+      c.condBal -= q;
+      const drum = drumOf.get(x.po);
+      if (!drum) {
+        confirm(`${x.partyCable.split(" · ")[0]} ${x.po}: ${notFoundDrum}`);
+        drumMissing.push({ machine: a.machine, prodOrder: x.po });
       }
-      campaignEnd(campaign, work, ran);
+      const drumNote = drum ? `Drums: needs ${Math.ceil(q / drum.drumKm - 1e-9)} drums of ${drum.drumCode} · ${drum.drumSize} (${Math.round(drum.drumKm * 1000).toLocaleString("en-US")} m) from the yard that day – run only if assembled the day before` : notFoundDrum;
+      job(d, a.machine, x, q, a.rate, "km", { line: c.cond, feed: machineOf.get(a.machine)?.feedText ?? "", job: x.cableText, status: "drum", drumNote,
+        feeds: [drawn(a.machine, d, c.cond)[1], { item: "steel wire", source: "RM_STORE" }, ...(drum ? [{ item: "FG drum", source: "DRUM_YARD" as const, firstDay: "Assemble D-1", drumCode: drum.drumCode, drumName: drum.drumSize, drumMetres: Math.round(drum.drumKm * 1000) }] : [])] });
     }
 
-    // 7. Laying 5: laid + inner-sheathed stock of all orders is held to 22 km, so laying keeps pace with Armouring 5 (the bottleneck).
-    for (const x of cables) {
-      const lay = x.laying;
-      if (!lay || lay.bal <= EPS) continue;
-      const cores = x.ins.filter((i) => x.share.get(i.line.sfgCode)! > 0);
-      const can = cores.length ? Math.min(...cores.map((i) => x.insStock.get(i.line.sfgCode)!.now / x.share.get(i.line.sfgCode)!)) : 0;
-      const rate = layRate(x.o.sizeSqmm ?? Math.max(...x.ins.map((i) => i.size)));
-      const q = Math.min(lay.bal, can, left("Laying 5") * rate, 22 - sum(cables, (y) => y.laid.all + y.innerS.all));
-      if (q <= EPS) continue;
-      lay.bal -= q;
-      const two = new Set(cores.map((i) => i.size)).size > 1;
-      const small = Math.min(...cores.map((i) => i.size));
-      const feeds = cores.map((i) => {
-        const stock = x.insStock.get(i.line.sfgCode)!;
-        return feed(`Insulated core${two ? (i.size === small ? " (half core)" : " (full core)") : ""}`, stock, stock.take(q * x.share.get(i.line.sfgCode)!), "core km");
-      });
-      job("Laying 5", x, q, rate, "km", { line: lay.line, feed: feeds.join(" · "), job: "Laying", into: x.laid });
+    // Step 3 – HT conductor, in the HT sequence, kept at most htConductorAheadCap ahead of Sioplas 4.
+    if (htRoute) for (const x of hts) {
+      const c = x.cores[0];
+      if (!c || c.condBal <= done0) continue;
+      const q = Math.min(c.condBal, left(htRoute.machine) * htRoute.rate, L.htConductorAheadCap - sum(hts, (y) => sum(y.cores, (cc) => cc.condStock.all)));
+      if (q <= L.minQty) continue;
+      c.condBal -= q;
+      job(d, htRoute.machine, x, q, htRoute.rate, "core km", { line: c.cond, core: `${c.size} sq mm – HT conductor`, feed: "Aluminium rod from store, drawn on WD14", job: "HT conductor", into: c.condStock, feeds: drawn(htRoute.machine, d, c.cond) });
     }
 
-    // 8. Sheathing: a) inner sheath until total inner stock = 9 km, b) outer sheath of all armoured stock, c) more inner up to 16 km.
-    for (const m of ["Extruder 51", "Extruder 52"] as const) {
-      const mine = cables.filter((x) => EXT51_ORDERS.includes(Number(x.o.prodOrder.split("-").pop())) === (m === "Extruder 51"));
-      const rate = (x: Ord, outer: boolean) => (m === "Extruder 51" ? (outer ? 13 : 12) : outer ? (x.big ? 8 : 13) : x.big ? 9 : 12);
-      const inners = mine.filter((x) => x.inner && x.inner.bal > EPS && x.laid.now > EPS).map((x) => ({ x, it: x.inner!, from: x.laid, outer: false, c: compound(x, x.inner!.line) }));
-      const outers = mine.filter((x) => x.finish && x.finish.bal > EPS && x.armoured.now > EPS).map((x) => ({ x, it: x.finish!, from: x.armoured, outer: true, c: compound(x, x.finish!.line) }));
-      const work = new Map<string, number>();
-      for (const j of [...inners, ...outers]) work.set(j.c.name, (work.get(j.c.name) ?? 0) + Math.min(j.it.bal, j.from.now) / rate(j.x, j.outer));
-      const campaign = (sheathCampaign[m] ??= { current: null, waited: new Map() });
-      const names = campaignOrder(campaign, work, 0.6, 4);
-      const ran: string[] = [];
-      for (const [jobs, target] of [[inners, 9], [outers, Infinity], [inners, 16]] as const) for (const name of names) for (const { x, it, from, outer, c } of jobs.filter((j) => j.c.name === name)) {
-        const q = Math.min(it.bal, from.now, left(m) * rate(x, outer), target - sum(cables, (y) => y.innerS.all), tonRoom(m, c));
-        if (q <= EPS) continue;
-        it.bal -= q;
-        tonUse(m, c, q);
-        if (!ran.includes(name)) ran.push(name);
-        // Small cable (up to 4C × 25) on Extruder 52: the card asks the plant whether it may go to Extruder 51.
-        const ask51 = m === "Extruder 52" && (x.o.cores ?? Infinity) <= 4 && (x.o.sizeSqmm ?? Infinity) <= 25 ? ` – ${ASK_E51}` : "";
-        job(m, x, q, rate(x, outer), "km", outer
-          ? { line: it.line, core: "OUTER sheath", feed: feed("Armoured cable", from, from.take(q), "km"), job: `Outer sheath${ask51}` }
-          : { line: it.line, core: "INNER sheath", feed: feed("Laid cable", from, from.take(q), "km"), job: `Inner sheath${ask51}`, into: x.innerS });
-      }
-      campaignEnd(campaign, work, ran);
-    }
-
-    // 9. Armouring 5: orders with inner-sheathed stock from earlier days, kept on one armour size.
+    // Step 4 – Sioplas 4 (then Boiler 7 next day), in the HT sequence; a halt day at each kV change.
     {
-      const todo = cables.filter((x) => x.arm && x.arm.bal > EPS && x.innerS.now > EPS).map((x) => ({ x, key: armour(x), rate: x.big ? 7 : 10 }));
-      const work = new Map<string, number>();
-      for (const j of todo) work.set(j.key, (work.get(j.key) ?? 0) + Math.min(j.x.arm!.bal, j.x.innerS.now) / j.rate);
-      const ran: string[] = [];
-      for (const key of campaignOrder(armCampaign, work, 0.4, 5)) for (const { x, rate } of todo.filter((j) => j.key === key)) {
-        const q = Math.min(x.innerS.now, x.arm!.bal, left("Armouring 5") * rate);
-        if (q <= EPS) continue;
-        x.arm!.bal -= q;
-        if (!ran.includes(key)) ran.push(key);
-        const change = lastArmour !== null && lastArmour !== key ? ` – ${key.split(" ")[0].toLowerCase()} change` : "";
-        lastArmour = key;
-        job("Armouring 5", x, q, rate, "km", { line: x.arm!.line, feed: feed("Inner-sheathed cable", x.innerS, x.innerS.take(q), "km"), job: key + change, into: x.armoured });
+      const s4 = r.insulationRoute["Sioplas 4"];
+      for (const x of hts) {
+        const c = x.cores[0];
+        if (!c || c.insBal <= done0) continue;
+        if (lastKv.kv !== null && lastKv.kv !== x.kv && lastKv.haltLeft === 0) {
+          if (left("Sioplas 4") < 1 - 1e-9) break; // the machine ran today: the halt day is the next one
+          lastKv.haltLeft = s4.haltDaysAtKvChange;
+          if (!lastKv.haltLeft) lastKv.kv = x.kv;
+        }
+        if (lastKv.haltLeft > 0) {
+          // 27-Nov-26: an off day with a note, not a 0-quantity job line; not a working day.
+          halts.push({ machine: "Sioplas 4", day: addDays(d0, d), note: "Changeover halt", detail: `${lastKv.kv} kV → ${x.kv} kV (1-day halt at each 33/11 kV change, MD 20-Nov)` });
+          used.set("Sioplas 4", 1);
+          if (--lastKv.haltLeft === 0) lastKv.kv = x.kv;
+          break;
+        }
+        const rate = s4.rateByKv[String(x.kv)];
+        if (!rate) {
+          confirm(`Sioplas 4: no rate for ${x.kv} kV in the rules – MD to set`);
+          break;
+        }
+        const q = Math.min(c.insBal, left("Sioplas 4") * rate, c.condStock.now);
+        if (q <= L.minQty) break; // the sequence waits for its conductor
+        c.insBal -= q;
+        lastKv.kv = x.kv;
+        const used4 = c.condStock.take(q);
+        job(d, "Sioplas 4", x, q, rate, "core km", { line: c.ins, core: `${c.size} sq mm – ${x.kv} kV core`, feed: feed("HT conductor", c.condStock, used4, "core km"), job: "HT insulation", feeds: [feedOf("HT conductor", used4, "core km")] });
+        boilerNext.push({ x, q, madeOn: d, time: q / rate });
+        if (c.insBal > done0) break;
       }
-      campaignEnd(armCampaign, work, ran);
     }
 
-    // 10. The day's production joins the stock: usable from the next day.
+    // Step 5 – insulation, Extruder 22 then Extruder 35, one compound per machine per day.
+    for (const m of ["Extruder 22", "Extruder 35"]) {
+      const cands = lt
+        .filter((x) => x.insMachine === m && ahead(x) <= L.layingAheadStopInsulationKm)
+        .flatMap((x) => x.cores.filter((c) => c.ins && c.insBal > done0).map((c) => ({ x, c, cls: (c.size >= clsB ? "b" : "s") as "b" | "s", comp: compound(c.ins) })))
+        .filter(({ c }) => Math.min(c.insBal, c.condStock.now) > done0)
+        .filter(({ cls }) => sum(lt, (y) => sum(y.cores.filter((cc) => (cc.size >= clsB ? "b" : "s") === cls), (cc) => cc.insStock.all)) < L.insulatedClassCap[cls])
+        .filter(({ c, cls }) => c.insStock.all < c.share * L.insulatedOwnCapCoresTimes[cls])
+        .sort((a, b) => a.x.lotRun - b.x.lotRun || a.c.insStock.all / a.c.share - b.c.insStock.all / b.c.share);
+      if (!cands.length) continue;
+      const camp = campaign.get(m) ?? { compound: null, days: 0 };
+      const work = (name: string) => sum(cands.filter((k) => k.comp.name === name), (k) => Math.min(k.c.insBal, k.c.condStock.now) / insRate(m, k.c.size));
+      const switchNow = camp.compound === null || !cands.some((k) => k.comp.name === camp.compound) || work(camp.compound) < L.compoundMinDayWork || (cands[0].comp.name !== camp.compound && camp.days >= L.compoundMaxDaysBeforeSwitch);
+      if (switchNow && cands[0].comp.name !== camp.compound) Object.assign(camp, { compound: cands[0].comp.name, days: 0 });
+      let ran = false;
+      for (const { x, c, cls, comp } of cands.filter((k) => k.comp.name === camp.compound)) {
+        const rate = insRate(m, c.size);
+        const classStock = sum(lt, (y) => sum(y.cores.filter((cc) => (cc.size >= clsB ? "b" : "s") === cls), (cc) => cc.insStock.all));
+        const q = Math.min(c.insBal, c.condStock.now, left(m) * rate, L.insulatedClassCap[cls] - classStock, c.share * L.insulatedOwnCapCoresTimes[cls] - c.insStock.all, tonRoom(m, comp));
+        if (q <= L.minQty) continue;
+        c.insBal -= q;
+        tonUse(m, comp, q);
+        ran = true;
+        const usedC = c.condStock.take(q);
+        job(d, m, x, q, rate, "core km", { line: c.ins, core: sizeCore(c), feed: feed("conductor", c.condStock, usedC, "core km"), job: comp.name, into: c.insStock, feeds: [feedOf("conductor", usedC, "core km")] });
+      }
+      if (ran) camp.days++;
+      campaign.set(m, camp);
+    }
+
+    // Step 6 – laying, Laying 5 and Laying 7.
+    for (const m of ["Laying 5", "Laying 7"]) {
+      const mine = lt.filter((x) => x.layMachine === m);
+      for (const x of mine) {
+        if (!x.laying || x.laying.bal <= L.minStageQty) continue;
+        const cores = x.cores.filter((c) => c.ins && c.share > 0);
+        const can = cores.length ? Math.min(...cores.map((c) => c.insStock.now / c.share)) : 0;
+        const lr = r.layingRoute;
+        const rate = m === "Laying 7" ? lr["Laying 7"].rate : Math.max(...x.cores.map((c) => c.size)) >= 300 ? lr["Laying 5"].ratesKmPerDay.size300 : x.big ? lr["Laying 5"].ratesKmPerDay.big : lr["Laying 5"].ratesKmPerDay.small;
+        const wip = sum(mine, (y) => y.laid.all + y.innerS.all);
+        const q = Math.min(x.laying.bal, can, left(m) * rate, lr.wipCapKm - wip);
+        if (q <= L.minStageQty) continue;
+        x.laying.bal -= q;
+        const what = (c: Core) => `insulated core${cores.length > 1 ? (c.half ? " (half core)" : " (full core)") : ""}`;
+        const usedL = cores.map((c) => [c, c.insStock.take(q * c.share)] as const);
+        const feeds = usedL.map(([c, u]) => feed(what(c), c.insStock, u, "core km"));
+        job(d, m, x, q, rate, "km", { line: x.laying.line, feed: feeds.join(" | "), job: "Laying", into: x.laid, feeds: usedL.map(([c, u]) => feedOf(what(c), u, "core km")) });
+      }
+    }
+
+    // Step 7 – sheathing: Extruder 51 (its orders), then Extruder 52; inner to the first target, outer, inner to the max.
+    for (const m of ["Extruder 51", "Extruder 52"] as const) {
+      const sr = r.sheathRoute;
+      const mine = lt.filter((x) => x.sheathMachine === m);
+      const innerRate = (x: Ord) => (m === "Extruder 51" ? sr[m].innerRate : x.big ? sr[m].innerRate.big : sr[m].innerRate.small);
+      const outerRate = (x: Ord) => (m === "Extruder 51" ? sr[m].outerRate : x.big ? sr[m].outerRate.big : sr[m].outerRate.small);
+      const inner = (cap: number) => {
+        for (const x of mine) {
+          if (!x.inner || x.inner.bal <= L.minStageQty || x.laid.now <= L.minStageQty) continue;
+          const comp = compound(x.inner.line);
+          const q = Math.min(x.inner.bal, x.laid.now, left(m) * innerRate(x), cap - sum(mine, (y) => y.innerS.all), tonRoom(m, comp));
+          if (q <= L.minStageQty) continue;
+          x.inner.bal -= q;
+          tonUse(m, comp, q);
+          const usedI = x.laid.take(q);
+          job(d, m, x, q, innerRate(x), "km", { line: x.inner.line, core: "INNER sheath", feed: feed("laid cable", x.laid, usedI, "km"), job: `Inner sheath (${comp.name})`, into: x.innerS, feeds: [feedOf("laid cable", usedI, "km")] });
+        }
+      };
+      inner(sr.innerStockTargetKm.first);
+      for (const x of mine) {
+        if (!x.finish || x.finish.bal <= L.minStageQty || x.armoured.now <= L.minStageQty) continue;
+        const comp = compound(x.finish.line);
+        const q = Math.min(x.finish.bal, x.armoured.now, left(m) * outerRate(x), tonRoom(m, comp));
+        if (q <= L.minStageQty) continue;
+        x.finish.bal -= q;
+        tonUse(m, comp, q);
+        const usedO = x.armoured.take(q);
+        job(d, m, x, q, outerRate(x), "km", { line: x.finish.line, core: "OUTER sheath", feed: feed("armoured cable", x.armoured, usedO, "km"), job: `Outer sheath (${comp.name})`, feeds: [feedOf("armoured cable", usedO, "km")] });
+      }
+      inner(sr.innerStockTargetKm.max);
+    }
+
+    // Step 8 – armouring, current armour first.
+    {
+      const m = String((r.armouring as { machine?: string }).machine ?? "Armouring 5");
+      const cands = lt.filter((x) => x.arm && x.arm.bal > L.minStageQty && x.innerS.now > L.minStageQty).map((x) => ({ x, armour: armourOf(x.arm!.line) }));
+      cands.sort((a, b) => Number(a.armour !== lastArmour) - Number(b.armour !== lastArmour) || a.x.lotRun - b.x.lotRun);
+      for (const { x, armour } of cands) {
+        const rate = x.big ? r.armouring.rate.big : r.armouring.rate.small;
+        const q = Math.min(x.arm!.bal, x.innerS.now, left(m) * rate);
+        if (q <= L.minStageQty) continue;
+        x.arm!.bal -= q;
+        const change = lastArmour !== null && lastArmour !== armour ? " – strip change" : "";
+        lastArmour = armour;
+        const usedA = x.innerS.take(q);
+        job(d, m, x, q, rate, "km", { line: x.arm!.line, feed: feed("inner-sheathed cable", x.innerS, usedA, "km"), job: armour + change, into: x.armoured, jobSpec: armour, change: !!change, feeds: [feedOf("inner-sheathed cable", usedA, "km")] });
+      }
+    }
+
+    // Step 9 – the day's production joins the stock, usable from the next day.
     for (const [stock, piece] of made) {
       stock.pieces.push(piece);
       stock.incoming = 0;
     }
   }
-  return { rows, notPlanned };
+
+  // 27-Nov-26 (change 2): WD14 / WD17 lines, day shift only. A WD machine runs on each day a machine it feeds
+  // (R1 workDaysFrom) runs; its quantity is the rod those jobs need. The rod stays in the jobs' own materials, so the
+  // raw-material totals do not count it twice.
+  for (const w of r.machines.filter((m) => m.workDaysFrom?.length)) {
+    for (const [d, fed] of Map.groupBy(rows.filter((x) => x.qty > 0 && w.workDaysFrom!.includes(x.machine)), (x) => x.d)) {
+      const rod = new Map<string, number>();
+      for (const x of fed) for (const m of x.materials ?? []) if (/\bROD\b/i.test(m.material)) rod.set(m.material, (rod.get(m.material) ?? 0) + m.kg);
+      const fedBy = [...new Set(fed.map((x) => x.machine))].join(", ");
+      rows.push({
+        d, version: "", rowNo: 0, day: addDays(d0, d), process: group(w.machine), machine: w.machine, prodOrder: [...new Set(fed.map((x) => x.prodOrder))].join(", "), mc: "",
+        partyCable: `Aluminium wire for ${fedBy}`, lot: "–", qty: +sum([...rod.values()], (k) => k).toFixed(2), unit: "kg rod", sizeCore: "–",
+        material: rod.size ? [...rod].map(([m, k]) => `${m} ${kgText(k)} kg`).join(" · ") : "Rod – BOM to add", feed: w.feedText ?? "Aluminium rod from store", feedStatus: "ok",
+        job: "Wire drawing (day shift)", drumNote: null, materials: [], timeUsed: 0, customer: "–", cable: `Wire for ${fedBy}`, jobSpec: "Wire drawing", change: false,
+        feeds: [...rod.keys()].map((m) => ({ item: m, source: "RM_STORE" as const })),
+      });
+    }
+  }
+
+  // Blanks found while building (3, CardToConfirm).
+  const noMen = r.machines.filter((m) => !t.men.some((x) => x.machine === m.s4Name && x.menPerShift !== null)).map((m) => m.machine);
+  if (noMen.length) confirm(`Men per shift blank in “KHG Machines to Run Daily” for ${noMen.join(", ")} – MD to fill.`);
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- d is only the sort key; the stored row has no such column
+  const out = rows.toSorted((a, b) => a.d - b.d).map(({ d, ...row }, i) => ({ ...row, rowNo: i + 1 }));
+  const work = out.filter((x) => x.qty > 0);
+  const timeOf = (m: string) => sum(out.filter((x) => x.machine === m), (x) => x.timeUsed ?? 0);
+  const bottleneck = work.length ? r.cardFormat.bottleneckCandidates.toSorted((a, b) => timeOf(b) - timeOf(a))[0] : null;
+  return { rows: out, notPlanned, toConfirm, periodEnd: work.length ? work.map((x) => x.day).sort().at(-1)! : null, bottleneck, notPlanned5, bomMissing, drumMissing, halts, doubtful };
 }

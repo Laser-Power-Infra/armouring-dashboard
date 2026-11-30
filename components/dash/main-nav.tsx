@@ -7,6 +7,7 @@ export const MAIN_NAV = [
   { href: "/cards/labour", label: "Labour card" },
   { href: "/cards/drum-requirement", label: "Drum requirement" },
   { href: "/cards/drum-assembly", label: "Drum assembly" },
+  { href: "/ppc", label: "PPC" },
   { href: "/connectors", label: "Connectors" },
 ] as const;
 

@@ -3,7 +3,8 @@
 // 'use cache: remote' keeps one copy shared by every server instance (in-memory would miss on each new instance).
 import { cacheLife, cacheTag, refresh, revalidateTag, updateTag } from "next/cache";
 import { db } from "@/lib/db";
-import { getCard1Sources, getCardPlan, getDrums, getIssues, getLabour } from "@/lib/cards/data";
+import { getCard1Extras, getCardPlan, getDrums, getIssues, getLabour } from "@/lib/cards/data";
+import { getCards5 } from "@/lib/cards/v5/data";
 import { isStock } from "@/lib/club/insight";
 import { loadClub, plantToday, prevEtas } from "@/lib/club/load";
 
@@ -52,10 +53,10 @@ export async function cachedCardPlan(issueId: number) {
   return getCardPlan(db, issueId);
 }
 
-export async function cachedCard1Sources() {
+export async function cachedCard1Extras(issueId: number, rulesVersion: number | null) {
   "use cache: remote";
   life();
-  return getCard1Sources(db);
+  return getCard1Extras(db, issueId, rulesVersion);
 }
 
 export async function cachedDrums(issueId: number) {
@@ -68,4 +69,11 @@ export async function cachedLabour(issueId: number) {
   "use cache: remote";
   life();
   return getLabour(db, issueId);
+}
+
+/** One issue as the 8 cards read it (guides v1, 26-Nov-26). */
+export async function cachedCards5(issueId: number) {
+  "use cache: remote";
+  life();
+  return getCards5(db, issueId);
 }

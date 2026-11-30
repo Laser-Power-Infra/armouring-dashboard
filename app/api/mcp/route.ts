@@ -3,6 +3,9 @@ import { changedOutside } from "@/lib/cached";
 import { originOf, verify } from "@/lib/mcp/oauth";
 import { handleRpc } from "@/lib/mcp/server";
 
+// generate_cards syncs every source and plans the cards: as long as the scheduled sync.
+export const maxDuration = 300;
+
 /** MCP endpoint for MD sir's rules. Claude connects here; sign-in is the OAuth flow under /oauth. */
 export async function POST(req: Request) {
   const claims = verify(req.headers.get("authorization")?.replace(/^Bearer /i, ""), "access");

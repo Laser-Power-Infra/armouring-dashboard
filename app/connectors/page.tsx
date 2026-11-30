@@ -15,7 +15,7 @@ import { AccountMenu } from "@/components/dash/account-menu";
 // Every Google Sheet the sync reads, and when each was last read without error (sync_runs). Admins can sync now.
 export const metadata = { title: "Connectors" };
 export const instant = false;
-// A full sync (all sheets + the four cards) can take a while: same limit as the scheduled job.
+// A full sync (all sheets + SFG, no cards) can take a while: same limit as the scheduled job.
 export const maxDuration = 300;
 
 const sheet = (id: string) => `https://docs.google.com/spreadsheets/d/${id}/edit`;
@@ -34,14 +34,14 @@ export default async function ConnectorsPage() {
   const at = new Map(last.map((r) => [r.source, r._max.at]));
   const sources = [
     { code: "S1", name: SHEETS.S1.name, href: sheet(SHEETS.S1.id), use: isMaster ? "Club & Run: compared only (kept in the dashboard)" : "Club & Run lots and orders" },
-    { code: "S3", name: SHEETS.S3.name, href: sheet(SHEETS.S3.id), use: "Raw material stock" },
     { code: "S4", name: SHEETS.S4.name, href: sheet(SHEETS.S4.id), use: "Machines and men per shift" },
     // The roster's ID changes with every revision: the sync takes the newest sheet with this text in its title.
     { code: "S5", name: roster?.tab ?? `Newest sheet titled “${ROSTER_TITLE}”`, href: `https://drive.google.com/drive/search?q=${encodeURIComponent(ROSTER_TITLE)}`, use: "Machine roster" },
     { code: "S6", name: S6.name, href: sheet(S6.id), use: "Skills" },
     { code: "S7", name: DRUM_SHEETS.S7.name, href: sheet(DRUM_SHEETS.S7.id), use: "Drum stock and flanges, by drum code" },
-    { code: "S8", name: SHEETS.S8.name, href: sheet(SHEETS.S8.id), use: "Order lines, material per item" },
-    { code: "RM", name: SHEETS.RM.name, href: sheet(SHEETS.RM.id), use: "FG drum size and metres per drum, by contract and item" },
+    process.env.SFG_DATA_API_URL
+      ? { code: "SFG clone", name: "SFG Data API (sfg tables) + SFG clone (ED production, split lines)", href: process.env.SFG_DATA_API_URL, use: "Order lines, done qty, BOM, FG drums, ERP RM stock" }
+      : { code: "SFG clone", name: "SFG clone (LAN snapshot of laser-sfg)", href: process.env.SFG_CLONE_URL ?? "#", use: "Order lines, BOM, FG drums, ERP RM stock" },
     { code: "S10", name: S10.name, href: sheet(S10.id), use: "Punch blocked list" },
   ];
   const cell = "h-11 border-b border-r border-line-2 px-3";

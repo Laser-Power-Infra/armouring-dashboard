@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { approveLot, changeClub } from "../club/club.ts";
+import { approveLot, changeClub, ORDER_STAGES } from "../club/club.ts";
+import { buildCards } from "../cards/load.ts";
+import { changeValue, editRules, latestRules, RulesError, setMachineOrders, setOrderDecision, setRunOrder } from "../cards/rules.ts";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.ts";
 
 // The MCP server: MD sir's rules (read and write) and the synced data (read only). JSON-RPC over one POST, no session, no streaming.
@@ -21,11 +23,14 @@ const DATA = {
   card_spare_men: { model: "cardSpareMen", about: "Card 2 spare men rows, per card issue", fields: Prisma.CardSpareMenScalarFieldEnum },
   card_drum_need: { model: "cardDrumNeed", about: "Card 3 finished goods drum requirement rows, per card issue", fields: Prisma.CardDrumNeedScalarFieldEnum },
   card_drum_assembly: { model: "cardDrumAssembly", about: "Card 4 drum assembly rows, per card issue", fields: Prisma.CardDrumAssemblyScalarFieldEnum },
+  card_not_planned: { model: "cardNotPlanned", about: "Card 1 cover: orders not planned and why, per card issue", fields: Prisma.CardNotPlannedScalarFieldEnum },
+  card_to_confirm: { model: "cardToConfirm", about: "Card 1 cover: values to confirm, per card issue", fields: Prisma.CardToConfirmScalarFieldEnum },
+  card1_rules: { model: "card1Rules", about: "Every version of the MD's Card 1 rules: rules, who, why, when, values changed", fields: Prisma.Card1RulesScalarFieldEnum },
   card_drum_stock: { model: "cardDrumStock", about: "Card 4 drum stock by size, per card issue", fields: Prisma.CardDrumStockScalarFieldEnum },
 } as const;
 type DataName = keyof typeof DATA;
 
-type Db = Pick<PrismaClient, "mdRules" | "setting" | "$transaction" | (typeof DATA)[DataName]["model"]>;
+type Db = Pick<PrismaClient, "mdRules" | "setting" | "$transaction" | "card1Rules" | "kgpOrder" | "kgpOrderLine" | (typeof DATA)[DataName]["model"]>;
 type Reader = { findMany: (a: object) => Promise<unknown[]>; count: (a: object) => Promise<number> };
 
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -37,7 +42,10 @@ const INSTRUCTIONS =
   "A rule is never edited in place: update_rule stores the new wording and keeps the old one as replaced; delete_rule only marks a rule deleted. " +
   "The synced data (Club & Run, SFG, stock, cards) is read through list_data and read_data. " +
   "Only Club & Run planning fields can be changed (update_club_lot, update_club_order); every change is logged. " +
-  "Until the cutover the next sync from the sheet overwrites them; after it the dashboard is the master and syncs never touch them.";
+  "Until the cutover the next sync from the sheet overwrites them; after it the dashboard is the master and syncs never touch them. " +
+  "Card 1 (machine production card) rules are read with list_card_rules and changed only on the MD's word with change_card_rule, " +
+  "set_machine_run_order, set_order_decision and set_machine_orders; each change is a new version with the reason, old values kept. " +
+  "Production cards are never made automatically: generate_cards makes a new version from the data at that moment, earlier versions kept.";
 
 class ToolError extends Error {}
 
@@ -195,16 +203,57 @@ export const TOOLS = {
       on_hold: z.boolean().optional().describe("MD holds the order out of the new-order inbox"),
       urgent: z.boolean().optional().describe("MD marks the order urgent (CR-G-40)"),
       customer_date: z.iso.date().nullable().optional().describe("Customer's delivery date, YYYY-MM-DD"),
+      md_complete: z.array(z.enum(ORDER_STAGES)).max(6).optional().describe("CR-B-08: stages the MD marked Complete; never planned even if SFG shows a small balance. Empty list clears. Kept across syncs."),
     }),
-    async ({ prod_order, lot_no, supply_from, remarks, run_order_in_lot, on_hold, urgent, customer_date }, db, by) => {
+    async ({ prod_order, lot_no, supply_from, remarks, run_order_in_lot, on_hold, urgent, customer_date, md_complete }, db, by) => {
       const data = {
-        lotNo: lot_no, supplyFrom: supply_from, remarks, runOrderInLot: run_order_in_lot, onHold: on_hold, urgent,
+        lotNo: lot_no, supplyFrom: supply_from, remarks, runOrderInLot: run_order_in_lot, onHold: on_hold, urgent, mdComplete: md_complete,
         customerDate: customer_date === undefined ? undefined : customer_date === null ? null : new Date(customer_date),
       };
       if (Object.values(data).every((v) => v === undefined)) throw new ToolError("Nothing to change: give at least one field.");
       if (!(await changeClub(db, by, "order", prod_order, data))) throw new ToolError(`No order ${prod_order} in Club & Run.`);
       return db.kgpOrder.findUnique({ where: { prodOrder: prod_order } });
     },
+  ),
+  // Card 1 rules (guide v4): every change is a new version with who, when and why; old values are kept. Each value is
+  // checked, and an unknown machine or order is refused.
+  list_card_rules: tool(
+    "List the MD's Card 1 (machine production card) rules in force: machines, routes, rates, run orders, limits, order decisions, Extruder 51 list. " +
+      "Paths for change_card_rule are the dotted keys of `rules`, array items by index (e.g. acsr.2.rate, limits.horizonDays). Also returns the last changes.",
+    z.object({ history: z.int().min(0).max(50).default(10).describe("How many past versions to list with their changes") }),
+    async (a, db) => {
+      const cur = await latestRules(db);
+      const past = await db.card1Rules.findMany({ orderBy: { version: "desc" }, take: a.history, select: { version: true, by: true, why: true, at: true, changes: true } });
+      return { version: cur.version, rules: cur.rules, history: past };
+    },
+  ),
+  change_card_rule: tool(
+    "Change one Card 1 rule value (a rate, a limit, a text) on the MD's word. The path must already exist; the new value is checked. Logged as a new version.",
+    z.strictObject({ path: z.string().trim().min(1).max(200).describe("Dotted path from list_card_rules, e.g. conductorRoute.4.rate"), value: z.unknown().describe("New value, same type as the old one"), why: z.string().trim().min(1).max(1000).describe("Why the MD changed it") }),
+    (a, db, by) => cardEdit(db, changeValue(a.path, a.value), by, a.why),
+  ),
+  set_machine_run_order: tool(
+    "Set the run order on one machine on the MD's word. Skip 8 / Skip 10: reorder its ACSR orders; Sioplas 4 / MS-11: reorder the HT sequence; " +
+      "any other machine: the orders it makes first (MD-first), in this order; an empty list clears it. Logged as a new version.",
+    z.strictObject({ machine: z.string().trim().min(1).max(60), orders: z.array(z.string().trim().min(1).max(20)).max(50).describe("Production orders, in full or the last 3 digits"), why: z.string().trim().min(1).max(1000) }),
+    (a, db, by) => cardEdit(db, setRunOrder(a.machine, a.orders), by, a.why),
+  ),
+  set_order_decision: tool(
+    "Record the MD's decision on one order for Card 1: plan it or not (with the reason shown on the card), and optionally its conductor split " +
+      "(e.g. first 30 core km IS, then Normal). Logged as a new version.",
+    z.strictObject({
+      prod_order: z.string().trim().min(1).max(20).describe("e.g. P726Y-00298"),
+      plan: z.boolean(),
+      reason: z.string().trim().min(1).max(500).describe("Shown on the card, e.g. MD 23-Nov: small quantity, check dead stock first"),
+      conductor_split: z.array(z.strictObject({ tag: z.string().trim().min(1).max(20), firstCoreKm: z.number().positive().optional(), rest: z.boolean().optional() })).nullable().optional().describe("null removes the split"),
+      why: z.string().trim().min(1).max(1000),
+    }),
+    (a, db, by) => cardEdit(db, setOrderDecision(a.prod_order, { plan: a.plan, reason: a.reason, conductorSplit: a.conductor_split }), by, a.why),
+  ),
+  set_machine_orders: tool(
+    "Set the list of orders a machine takes on the MD's word: Extruder 51 (sheathing), Extruder 35 (insulation), or a conductor machine with one route (MS-14, Buncher 4). Logged as a new version.",
+    z.strictObject({ machine: z.string().trim().min(1).max(60), orders: z.array(z.string().trim().min(1).max(20)).max(100).describe("Production orders, in full or the last 3 digits"), why: z.string().trim().min(1).max(1000) }),
+    (a, db, by) => cardEdit(db, setMachineOrders(a.machine, a.orders), by, a.why),
   ),
   list_data: tool("List the read-only data tables: what each holds and its columns.", z.object({}), async () =>
     Object.entries(DATA).map(([table, d]) => ({ table, about: d.about, columns: Object.keys(d.fields) })),
@@ -234,7 +283,26 @@ export const TOOLS = {
       return { table: a.table, total, offset: a.offset, rows };
     },
   ),
+  generate_cards: tool(
+    "Make a new version of the production cards now: syncs the sheets and SFG, plans from the data as it is at this moment and stores it as the next revision with the next Production Card No. Earlier versions stay as they were. Cards are never made automatically, only by this tool or the cards page button. Takes a minute or two.",
+    z.object({ note: z.string().trim().max(500).optional().describe("Why this version is made, shown with it") }),
+    async (a, db, by) => {
+      // The MCP route hands in the full Prisma client; Db only narrows what the other tools touch.
+      const r = await buildCards(db as unknown as PrismaClient, { note: a.note ?? "", by });
+      return { version: r.version, card_no: r.cardNo, issue_id: r.issueId, day_0: r.d0, job_lines: r.jobLines, not_planned: r.notPlanned.length, labour_problem: r.labourProblem, drum_problem: r.drumProblem };
+    },
+  ),
 };
+
+async function cardEdit(db: Db, edit: Parameters<typeof editRules>[1], by: string, why: string) {
+  try {
+    const v = await editRules(db, edit, by, why);
+    return { version: v.version, changes: v.changes, note: "Takes effect on the next card made (Regenerate)." };
+  } catch (e) {
+    if (e instanceof RulesError) throw new ToolError(e.message);
+    throw e;
+  }
+}
 
 async function setApproval(db: Db, by: string, lotNo: string, approve: boolean) {
   const why = await approveLot(db, by, lotNo, approve);

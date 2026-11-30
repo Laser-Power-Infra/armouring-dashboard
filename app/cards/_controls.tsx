@@ -23,7 +23,7 @@ export function IssuePicker({ current, issues }: { current: number; issues: { id
   );
 }
 
-/** Syncs the source sheets and stores a new revision of today's four cards; the reason shows here when it cannot. */
+/** Syncs every source and stores a new version of the cards from that data (versions are made only here or by MCP generate_cards). */
 export function RegenerateButton() {
   const [error, run, pending] = useActionState(regenerateCards, null);
   const [note, setNote] = useState("");

@@ -1,9 +1,12 @@
 // Reads stored card issues. The client is passed in so the same code serves the pages and the tests.
 import type { PrismaClient } from "../generated/prisma/client.ts";
 import { ddMonYy } from "./calendar.ts";
-import type { Day, DrumAssemblyRow, DrumNeedRow, DrumStockRow, LabourRow, PlanRow, SpareRow } from "./sheet.ts";
+import type { Halt } from "./plan.ts";
+import { latestRules, RulesSchema } from "./rules.ts";
+import type { Day, DrumAssemblyRow, DrumNeedRow, DrumStockRow, Feed, LabourRow, PlanRow, SpareRow } from "./sheet.ts";
 
-export type Issue = { id: number; version: string; issueDate: Day; rev: number; d0: Day; loadedAt: Date; /** Set on issues built in the app. */ s8PulledAt: string | null; notPlanned: string[]; prevIssueId: number | null; issueNote: string; /** Not confirmed yet: every page prints the review mark. */ review: boolean; rosterName: string | null; labourProblem: string | null; drumProblem: string | null };
+export type Issue = { id: number; version: string; issueDate: Day; rev: number; d0: Day; loadedAt: Date; /** Set on issues built in the app. */ s8PulledAt: string | null; notPlanned: string[]; prevIssueId: number | null; issueNote: string; /** Not confirmed yet: every page prints the review mark. */ review: boolean; rosterName: string | null; labourProblem: string | null; drumProblem: string | null;
+  /** Card 1 guide v4; null on issues made before it. */ cardNo: number | null; periodEnd: Day | null; rulesVersion: number | null; bottleneck: string | null; /** Off days with a note (no job line). */ halts?: Halt[] };
 
 type Db = Pick<PrismaClient, "cardIssue" | "cardPlan" | "cardLabour" | "cardSpareMen" | "cardDrumNeed" | "cardDrumAssembly" | "cardDrumStock">;
 const day = (d: Date): Day => d.toISOString().slice(0, 10);
@@ -17,12 +20,12 @@ export const versionLabel = (i: Pick<Issue, "issueDate" | "rev">) => `VERSION ${
 /** Every stored issue, newest first. */
 export async function getIssues(db: Db): Promise<Issue[]> {
   const rows = await db.cardIssue.findMany({ orderBy: [{ issueDate: "desc" }, { rev: "desc" }] });
-  return rows.map((r) => ({ id: r.id, version: r.version, issueDate: day(r.issueDate), rev: r.rev, d0: day(r.d0), loadedAt: r.loadedAt, s8PulledAt: r.s8PulledAt, notPlanned: r.notPlanned, prevIssueId: r.prevIssueId, issueNote: r.issueNote, review: r.review, rosterName: r.rosterName, labourProblem: r.labourProblem, drumProblem: r.drumProblem }));
+  return rows.map((r) => ({ id: r.id, version: r.version, issueDate: day(r.issueDate), rev: r.rev, d0: day(r.d0), loadedAt: r.loadedAt, s8PulledAt: r.s8PulledAt, notPlanned: r.notPlanned, prevIssueId: r.prevIssueId, issueNote: r.issueNote, review: r.review, rosterName: r.rosterName, labourProblem: r.labourProblem, drumProblem: r.drumProblem, cardNo: r.cardNo, periodEnd: r.periodEnd ? day(r.periodEnd) : null, rulesVersion: r.rulesVersion, bottleneck: r.bottleneck, halts: (r.halts as Halt[] | null) ?? [] }));
 }
 
 export async function getCardPlan(db: Db, issueId: number): Promise<PlanRow[]> {
   const [issue, rows] = await Promise.all([db.cardIssue.findUniqueOrThrow({ where: { id: issueId } }), db.cardPlan.findMany({ where: { issueId }, ...order })]);
-  return rows.map((r) => ({ ...r, version: issue.version, day: day(r.day), feedStatus: r.feedStatus as PlanRow["feedStatus"] }));
+  return rows.map((r) => ({ ...r, version: issue.version, day: day(r.day), feedStatus: r.feedStatus as PlanRow["feedStatus"], materials: r.materials as PlanRow["materials"], feeds: r.feeds as Feed[] }));
 }
 
 export async function getLabour(db: Db, issueId: number): Promise<{ labour: LabourRow[]; spare: SpareRow[] }> {
@@ -47,22 +50,15 @@ export async function getDrums(db: Db, issueId: number): Promise<{ need: DrumNee
 }
 
 /**
- * What Card 1 prints beside the plan: men per shift (S4), planning stock by material name (S3, through the BOM's codes),
- * approved lots, and the FG drum of each order (RM Requirement sheet, as of the last sync).
+ * What Card 1 prints beside the plan rows: its not-planned and to-confirm lists, the rules version it was planned with
+ * (the newest for an issue made before guide v4) and men per shift by S4 machine name.
  */
-export async function getCard1Sources(db: Pick<PrismaClient, "machineMen" | "rmStock" | "bomLine" | "kgpLot" | "raccoonDrum">) {
-  const [men, rm, bom, approvedLots, drums] = await Promise.all([
+export async function getCard1Extras(db: Pick<PrismaClient, "cardNotPlanned" | "cardToConfirm" | "card1Rules" | "machineMen">, issueId: number, rulesVersion: number | null) {
+  const [notPlanned, toConfirm, men] = await Promise.all([
+    db.cardNotPlanned.findMany({ where: { issueId }, orderBy: { seq: "asc" } }),
+    db.cardToConfirm.findMany({ where: { issueId }, orderBy: { seq: "asc" } }),
     db.machineMen.findMany(),
-    db.rmStock.findMany(),
-    db.bomLine.findMany({ distinct: ["material"], select: { material: true, materialCode: true } }),
-    db.kgpLot.count({ where: { approvedByMd: true } }),
-    db.raccoonDrum.findMany(),
   ]);
-  const qty = new Map(rm.map((r) => [r.itemCode, r.qtyForPlanning]));
-  return {
-    men: new Map(men.map((m) => [m.machine, m.menPerShift])),
-    stock: new Map(bom.flatMap((b) => (qty.has(b.materialCode) ? [[b.material, qty.get(b.materialCode)!] as const] : []))),
-    approvedLots,
-    drums: new Map(drums.map((d) => [d.prodOrder, d])),
-  };
+  const rules = rulesVersion ? await db.card1Rules.findUniqueOrThrow({ where: { version: rulesVersion } }).then((r) => RulesSchema.parse(r.rules)) : (await latestRules(db)).rules;
+  return { notPlanned, toConfirm: toConfirm.map((t) => t.text), rules, men: new Map(men.map((m) => [m.machine, m.menPerShift])) };
 }

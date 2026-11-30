@@ -1,0 +1,689 @@
+{
+ "ruleset": "KGP Card 1 – Machine Production Cards",
+ "version": "v4 – 26-Nov-2026",
+ "owner": "Deepak Goel (MD)",
+ "how_to_read": "Seed every array into its own table (names in section 2.2 of the developer guide v4). Replace the whole table when a new version of this file is issued. A value written \"to confirm\" is not decided: show it on the card as \"to confirm\", never put a number in its place. Rule changes come only from the MD; each change is a new file version.",
+ "machines": [
+  {
+   "seq": 1,
+   "machine": "WD14",
+   "s4Name": "Wire Drawing No 14",
+   "group": "Wire drawing",
+   "runs": "Day shift only",
+   "makes": "Drawn aluminium wire for the skip, buncher and multistrand machines",
+   "speedText": "Runs on every day a conductor machine it feeds runs",
+   "feedText": "Aluminium rod from store",
+   "note": "",
+   "orderWise": false,
+   "workDaysFrom": [
+    "Skip 7",
+    "Skip (12+7)-1",
+    "Skip (12+7)-2",
+    "Skip 10",
+    "Skip 11",
+    "Buncher 4",
+    "MS-14",
+    "MS-11",
+    "MS-18"
+   ]
+  },
+  {
+   "seq": 2,
+   "machine": "WD17",
+   "s4Name": "Wire Drawing No 17",
+   "group": "Wire drawing",
+   "runs": "Day shift only",
+   "makes": "Drawn aluminium wire for ACSR on Skip 8",
+   "speedText": "Runs on every Skip 8 day",
+   "feedText": "Aluminium rod from store",
+   "note": "",
+   "orderWise": false,
+   "workDaysFrom": [
+    "Skip 8"
+   ]
+  },
+  {
+   "seq": 3,
+   "machine": "Skip 7",
+   "s4Name": "Skip Machine (1+6)-7",
+   "group": "Skip strander",
+   "runs": "Day and night on the days it has work",
+   "makes": "7-wire core for 19-wire conductors made on Skip (12+7) / MS-14 / MS-18",
+   "speedText": "Rate to confirm",
+   "feedText": "Aluminium wire drawn on WD14",
+   "note": "SKIP MACHINE (6+1)-7, ERP U1SK000016. Core is made the day before the 19-wire stranding.",
+   "orderWise": true
+  },
+  {
+   "seq": 4,
+   "machine": "Skip (12+7)-1",
+   "s4Name": "Skip Machine (12+7) - 1",
+   "group": "Skip strander",
+   "runs": "Day and night on the days it has work",
+   "makes": "Only ACSR or compacted conductor (never taped)",
+   "speedText": "10–12 t of aluminium a day (planned at 11 t)",
+   "feedText": "Aluminium wire drawn on WD14",
+   "note": "No approved work at present.",
+   "orderWise": true
+  },
+  {
+   "seq": 5,
+   "machine": "Skip (12+7)-2",
+   "s4Name": "Skip Machine (12-7)",
+   "group": "Skip strander",
+   "runs": "Day and night on the days it has work",
+   "makes": "Adani taped conductor; other conductor without taping",
+   "speedText": "Adani: at most 12 core km a day (24 h). Other conductor 10–12 t Al a day",
+   "feedText": "Aluminium wire drawn on WD14; 7-wire core from Skip 7 for 19-wire",
+   "note": "Free stock 297 machine and rate to confirm.",
+   "orderWise": true
+  },
+  {
+   "seq": 6,
+   "machine": "Skip 8",
+   "s4Name": "Skip Machine No 8",
+   "group": "Skip strander",
+   "runs": "Day and night on the days it has work",
+   "makes": "ACSR: Nucon Raccoon 299, then 300, then Laser Rabbit 115",
+   "speedText": "40 km a day (Rabbit speed to confirm)",
+   "feedText": "Aluminium wire drawn on WD17; steel wire from store",
+   "note": "Wound straight on finished-goods drums – drums must be assembled the day before.",
+   "orderWise": true
+  },
+  {
+   "seq": 7,
+   "machine": "Skip 10",
+   "s4Name": "Skip Machine No 10",
+   "group": "Skip strander",
+   "runs": "Day and night on the days it has work",
+   "makes": "ACSR Raccoon – Laser 263 only (never 19-wire conductor)",
+   "speedText": "About 25 km a day",
+   "feedText": "Aluminium wire drawn on WD14; steel wire from store",
+   "note": "Wound straight on finished-goods drums – drums must be assembled the day before.",
+   "orderWise": true
+  },
+  {
+   "seq": 8,
+   "machine": "Skip 11",
+   "s4Name": "Skip Machine No 11",
+   "group": "Skip strander",
+   "runs": "Day and night on the days it has work",
+   "makes": "Covered conductor first pass; 7-wire core for MS-14 / MS-18",
+   "speedText": "31.9 km a day",
+   "feedText": "Alloy rod from store",
+   "note": "Covered conductor 291–293 cancelled (MD 23-Nov).",
+   "orderWise": true
+  },
+  {
+   "seq": 9,
+   "machine": "Buncher 4",
+   "s4Name": "Buncher No 4",
+   "group": "Skip strander",
+   "runs": "Day and night on the days it has work",
+   "makes": "10 sq mm conductor – Laser 2C×10 298 only",
+   "speedText": "15 core km a day (to confirm)",
+   "feedText": "Aluminium wire drawn on WD14",
+   "note": "MD 23-Nov: 30 core km IS first, then 30 Normal.",
+   "orderWise": true
+  },
+  {
+   "seq": 10,
+   "machine": "MS-14",
+   "s4Name": "Multi Strand No 14",
+   "group": "Multistrand",
+   "runs": "Day and night on the days it has work",
+   "makes": "Power cable conductor 150–300 sq mm: SW Railway 302–305 first, then Adani 294",
+   "speedText": "12.6 core km a day",
+   "feedText": "Aluminium wire drawn on WD14",
+   "note": "37-wire only if the 7-wire core is available from Skip 7 / Skip 11; otherwise 19-wire (rule 25-Nov).",
+   "orderWise": true
+  },
+  {
+   "seq": 11,
+   "machine": "MS-11",
+   "s4Name": "Multi Strand No 11",
+   "group": "Multistrand",
+   "runs": "Day and night on the days it has work",
+   "makes": "HT conductor 300 sq mm for Sioplas 4",
+   "speedText": "Always 12 core km a day",
+   "feedText": "Aluminium wire drawn on WD14",
+   "note": "Kept at most 27 core km (about 3 days of Sioplas 4) ahead.",
+   "orderWise": true
+  },
+  {
+   "seq": 12,
+   "machine": "MS-18",
+   "s4Name": "Multi Strand No 18",
+   "group": "Multistrand",
+   "runs": "Day and night on the days it has work",
+   "makes": "Covered conductor final pass",
+   "speedText": "14.1 km a day",
+   "feedText": "First-pass conductor from Skip 11",
+   "note": "No work – covered conductor cancelled.",
+   "orderWise": true
+  },
+  {
+   "seq": 13,
+   "machine": "Laying 5",
+   "s4Name": "Laying Machine No 5",
+   "group": "Laying",
+   "runs": "Day and night",
+   "makes": "All laying above 35 sq mm",
+   "speedText": "300 sq mm: at most 3 km a day · big cable 5 · small cable 7 km a day",
+   "feedText": "Insulated core from Extruder 22",
+   "note": "Laid + inner-sheathed cable waiting kept at most 22 km.",
+   "orderWise": true
+  },
+  {
+   "seq": 14,
+   "machine": "Laying 7",
+   "s4Name": "Laying Machine No 7",
+   "group": "Laying",
+   "runs": "Day and night",
+   "makes": "All laying up to 35 sq mm, Adani included (2C×10, 4C×25, 3.5C×35)",
+   "speedText": "About 7 km a day",
+   "feedText": "Insulated core from Extruder 35 / Extruder 22",
+   "note": "Laid + inner-sheathed cable waiting kept at most 22 km.",
+   "orderWise": true
+  },
+  {
+   "seq": 15,
+   "machine": "Armouring 5",
+   "s4Name": "Armouring No 5",
+   "group": "Armouring",
+   "runs": "Day and night",
+   "makes": "Armouring of all cables (armour size from ERP BOM)",
+   "speedText": "7 km a day big cable · 10 km a day small cable",
+   "feedText": "Inner-sheathed cable from Extruder 51 / 52, made the day before",
+   "note": "One strip size per campaign; a change is marked \"strip change\".",
+   "orderWise": true
+  },
+  {
+   "seq": 16,
+   "machine": "Extruder 22",
+   "s4Name": "Extruder No 22",
+   "group": "Extruder",
+   "runs": "Day and night",
+   "makes": "All insulation except Adani 4C×25 and Laser 2C×10",
+   "speedText": "≥150 sq mm 16 · 95 sq mm 24 · smaller 30 core km a day · at most 3.5 t XLPE or 5.5 t PVC a day",
+   "feedText": "Conductor from MS-14, Skip (12+7)-2",
+   "note": "XLPE and PVC in long batches (least compound changes).",
+   "orderWise": true
+  },
+  {
+   "seq": 17,
+   "machine": "Extruder 35",
+   "s4Name": "Extruder No 35",
+   "group": "Extruder",
+   "runs": "Day and night",
+   "makes": "Insulation of Adani 4C×25 (295) and Laser 2C×10 (298) only",
+   "speedText": "About 30 core km a day · at most 2.5 t XLPE or 3.5 t PVC a day",
+   "feedText": "Conductor from Skip (12+7)-2 and Buncher 4",
+   "note": "",
+   "orderWise": true
+  },
+  {
+   "seq": 18,
+   "machine": "Extruder 51",
+   "s4Name": "Extruder No 51",
+   "group": "Extruder",
+   "runs": "Day and night",
+   "makes": "Inner and outer sheath of 192, 209, 234, 236, 260, 278, 280, 295, 296, 298, 301",
+   "speedText": "Inner 12 · outer 13 km a day · PVC about 6 t a day",
+   "feedText": "Laid cable · armoured cable",
+   "note": "Round conductor only; inner up to 30 mm, outer up to about 40 mm diameter.",
+   "orderWise": true
+  },
+  {
+   "seq": 19,
+   "machine": "Extruder 52",
+   "s4Name": "Extruder No 52",
+   "group": "Extruder",
+   "runs": "Day and night",
+   "makes": "Inner and outer sheath of all other cables (up to 3.5C×300)",
+   "speedText": "Inner 9 big / 12 small · outer 8 big / 13 small km a day · PVC 7.5 t or HDPE 5.5 t a day",
+   "feedText": "Laid cable · armoured cable",
+   "note": "",
+   "orderWise": true
+  },
+  {
+   "seq": 20,
+   "machine": "Sioplas 3",
+   "s4Name": "Sioplass Line 3",
+   "group": "Sioplas",
+   "runs": "–",
+   "makes": "No work at present (covered conductor cancelled)",
+   "speedText": "–",
+   "feedText": "–",
+   "note": "",
+   "orderWise": true
+  },
+  {
+   "seq": 21,
+   "machine": "Sioplas 4",
+   "s4Name": "Sioplass Line 4",
+   "group": "Sioplas",
+   "runs": "Day and night",
+   "makes": "HT core: Jaipur → Montecarlo → TPCODL → Chandigarh",
+   "speedText": "33 kV 6 · 11 kV 10 core km a day · 1-day halt at each 33/11 kV change",
+   "feedText": "Conductor from MS-11",
+   "note": "Jakson 993, 995 already complete.",
+   "orderWise": true
+  },
+  {
+   "seq": 22,
+   "machine": "Boiler 7",
+   "s4Name": "Boiler 7",
+   "group": "Curing",
+   "runs": "Day and night",
+   "makes": "Curing of the HT core made on Sioplas 4 the day before",
+   "speedText": "Same quantity, next day",
+   "feedText": "HT core from Sioplas 4",
+   "note": "After curing the core goes to Poly Park (HT Core Transfer Card).",
+   "orderWise": true
+  }
+ ],
+ "conductorRoute": [
+  {
+   "orders": [
+    "302",
+    "303",
+    "304",
+    "305",
+    "294"
+   ],
+   "machine": "MS-14",
+   "rate": 12.6,
+   "unit": "core km/day"
+  },
+  {
+   "orders": [
+    "295"
+   ],
+   "machine": "Skip (12+7)-2",
+   "rate": 12.0,
+   "unit": "core km/day",
+   "note": "Adani taped: at most 12 core km a day"
+  },
+  {
+   "orders": [
+    "297"
+   ],
+   "sizeSqmm": 95,
+   "machine": "Skip (12+7)-2",
+   "rate": 25.0,
+   "unit": "core km/day",
+   "note": "machine and rate to confirm; 19-wire → 7-wire core on Skip 7 the day before",
+   "coreFirstOn": "Skip 7"
+  },
+  {
+   "orders": [
+    "297"
+   ],
+   "sizeSqmm": 50,
+   "machine": "Skip (12+7)-2",
+   "rate": 13.0,
+   "unit": "core km/day",
+   "note": "machine and rate to confirm"
+  },
+  {
+   "orders": [
+    "298",
+    "260"
+   ],
+   "machine": "Buncher 4",
+   "rate": 15.0,
+   "unit": "core km/day",
+   "note": "rate to confirm; first 30 core km IS, then Normal"
+  },
+  {
+   "htAll": true,
+   "machine": "MS-11",
+   "rate": 12.0,
+   "unit": "core km/day"
+  }
+ ],
+ "mdFirst": {
+  "MS-14": [
+   "305",
+   "304",
+   "303",
+   "302"
+  ],
+  "Skip (12+7)-2": [
+   "295"
+  ],
+  "Buncher 4": [
+   "298"
+  ]
+ },
+ "insulationRoute": {
+  "Extruder 35": {
+   "orders": [
+    "295",
+    "298"
+   ],
+   "rate": 30.0,
+   "tonnesPerDay": {
+    "XLPE": 2.5,
+    "PVC": 3.5
+   }
+  },
+  "Extruder 22": {
+   "orders": "all other LT orders",
+   "rateBySize": [
+    {
+     "minSqmm": 150,
+     "rate": 16.0
+    },
+    {
+     "minSqmm": 95,
+     "rate": 24.0
+    },
+    {
+     "minSqmm": 0,
+     "rate": 30.0
+    }
+   ],
+   "tonnesPerDay": {
+    "XLPE": 3.5,
+    "PVC": 5.5
+   }
+  },
+  "Sioplas 4": {
+   "orders": "all HT orders",
+   "rateByKv": {
+    "33": 6.0,
+    "11": 10.0
+   },
+   "haltDaysAtKvChange": 1
+  }
+ },
+ "htSequence": [
+  {
+   "seq": 1,
+   "order": "P126Y-00872",
+   "kv": 33
+  },
+  {
+   "seq": 2,
+   "order": "P126Y-00873",
+   "kv": 33
+  },
+  {
+   "seq": 3,
+   "order": "P126Y-00874",
+   "kv": 33
+  },
+  {
+   "seq": 4,
+   "order": "P126Y-00745",
+   "kv": 11
+  },
+  {
+   "seq": 5,
+   "order": "P126Y-00749",
+   "kv": 11
+  },
+  {
+   "seq": 6,
+   "order": "P126Y-00820",
+   "kv": 11
+  },
+  {
+   "seq": 7,
+   "order": "P126Y-00946",
+   "kv": 11
+  },
+  {
+   "seq": 8,
+   "order": "P126Y-00792",
+   "kv": 11
+  },
+  {
+   "seq": 9,
+   "order": "P126Y-00948",
+   "kv": 11
+  }
+ ],
+ "htDone": [
+  "P126Y-00993",
+  "P126Y-00995"
+ ],
+ "acsr": [
+  {
+   "machine": "Skip 8",
+   "seq": 1,
+   "order": "P726Y-00299",
+   "rate": 40.0
+  },
+  {
+   "machine": "Skip 8",
+   "seq": 2,
+   "order": "P726Y-00300",
+   "rate": 40.0
+  },
+  {
+   "machine": "Skip 8",
+   "seq": 3,
+   "order": "P726Y-00115",
+   "rate": 40.0,
+   "note": "Rabbit speed to confirm"
+  },
+  {
+   "machine": "Skip 10",
+   "seq": 1,
+   "order": "P726Y-00263",
+   "rate": 25.0
+  }
+ ],
+ "layingRoute": {
+  "Laying 7": {
+   "rule": "largest conductor size ≤ 35 sq mm (Adani included)",
+   "rate": 7.0
+  },
+  "Laying 5": {
+   "rule": "all other LT orders",
+   "ratesKmPerDay": {
+    "size300": 3.0,
+    "big": 5.0,
+    "small": 7.0
+   }
+  },
+  "wipCapKm": 22
+ },
+ "sheathRoute": {
+  "Extruder 51": {
+   "orders": [
+    "192",
+    "209",
+    "234",
+    "236",
+    "260",
+    "278",
+    "280",
+    "295",
+    "296",
+    "298",
+    "301"
+   ],
+   "innerRate": 12.0,
+   "outerRate": 13.0,
+   "tonnesPerDay": {
+    "PVC": 6.0,
+    "HDPE": 5.0
+   },
+   "hdpeNote": "HDPE rate to confirm"
+  },
+  "Extruder 52": {
+   "orders": "all other LT orders",
+   "innerRate": {
+    "big": 9.0,
+    "small": 12.0
+   },
+   "outerRate": {
+    "big": 8.0,
+    "small": 13.0
+   },
+   "tonnesPerDay": {
+    "PVC": 7.5,
+    "HDPE": 5.5
+   }
+  },
+  "innerStockTargetKm": {
+   "first": 9,
+   "max": 16
+  }
+ },
+ "armouring": {
+  "machine": "Armouring 5",
+  "rate": {
+   "big": 7.0,
+   "small": 10.0
+  },
+  "campaign": "keep the current armour size while any order of that size has inner-sheathed stock"
+ },
+ "bigSmall": {
+  "rule": "sfg_order_lines.fgType contains BIG → big; contains SMALL → small; HT → big",
+  "overrides": {
+   "P726Y-00301": "big",
+   "P726Y-00297": "big"
+  }
+ },
+ "limits": {
+  "minQty": 0.05,
+  "completeBelow": 0.05,
+  "layingAheadStopConductorKm": 40,
+  "layingAheadStopInsulationKm": 28,
+  "conductorWaitingCap": {
+   "Extruder 22": {
+    "b": 32,
+    "m": 45,
+    "s": 40
+   },
+   "Extruder 35": {
+    "b": 40,
+    "m": 40,
+    "s": 40
+   }
+  },
+  "conductorOwnCapCoresTimes": {
+   "b": 6,
+   "m": 9,
+   "s": 9
+  },
+  "mdFirstOwnCap": "cores × 9 + 40 core km",
+  "insulatedClassCap": {
+   "b": 26,
+   "s": 44
+  },
+  "insulatedOwnCapCoresTimes": {
+   "b": 4,
+   "s": 9
+  },
+  "htConductorAheadCap": 27,
+  "compoundMinDayWork": 0.5,
+  "compoundMaxDaysBeforeSwitch": 4,
+  "sizeClass": {
+   "b": "≥150 sq mm",
+   "m": "95 to <150 sq mm",
+   "s": "<95 sq mm"
+  },
+  "horizonDays": 90
+ },
+ "orderDecisions": [
+  {
+   "order": "P726Y-00203",
+   "plan": false,
+   "reason": "Club & Run \"Supply from\" = issue from free stock order – not manufactured"
+  },
+  {
+   "order": "P126Y-00761",
+   "plan": false,
+   "reason": "MD 23-Nov: small quantity, check dead stock first – MD to decide"
+  },
+  {
+   "order": "P126Y-00762",
+   "plan": false,
+   "reason": "MD 23-Nov: small quantity, check dead stock first – MD to decide"
+  },
+  {
+   "order": "P126Y-00817",
+   "plan": false,
+   "reason": "MD 23-Nov: small quantity, check dead stock first – MD to decide"
+  },
+  {
+   "order": "P726Y-00235",
+   "plan": false,
+   "reason": "MD 23-Nov: Kharagpur work complete – goes to Poly Park for armouring and outer"
+  },
+  {
+   "order": "P726Y-00291",
+   "plan": false,
+   "reason": "Covered conductor cancelled at Kharagpur (MD 23-Nov)"
+  },
+  {
+   "order": "P726Y-00292",
+   "plan": false,
+   "reason": "Covered conductor cancelled at Kharagpur (MD 23-Nov)"
+  },
+  {
+   "order": "P726Y-00293",
+   "plan": false,
+   "reason": "Covered conductor cancelled at Kharagpur (MD 23-Nov)"
+  },
+  {
+   "order": "P726Y-00298",
+   "conductorSplit": [
+    {
+     "firstCoreKm": 30,
+     "tag": "IS"
+    },
+    {
+     "rest": true,
+     "tag": "Normal"
+    }
+   ],
+   "reason": "MD 23-Nov"
+  }
+ ],
+ "acsrDrums": {
+  "source": "RAW MATERIALS REQUIREMENT sheet",
+  "chain": "order → contractNo + fgItemCode → col A key → col AR drum code, col AS drum name, col AO metres per drum",
+  "notFound": "Drum size not in RM Requirement sheet – Samrat to fill (no drums counted)"
+ },
+ "cardFormat": {
+  "title": "KGP Machine Production Cards",
+  "serial": "Production Card No. n (next number on every card shown or sent; all cards of one issue share it)",
+  "action": "FOR ACTION – Shift supervisors and machine operators (machine with no work: FOR INFORMATION ONLY)",
+  "rmAction": "FOR ACTION – KGP RM store (Prabhat Ranjan Pal, Santosh Ratho)",
+  "review": "FOR REVIEW PURPOSE ONLY – one large watermark per page on review copies",
+  "period": "D0 to the last day with any planned job (no fixed 15 days)",
+  "lowLoadDays": 3,
+  "bottleneckCandidates": [
+   "Laying 5",
+   "Laying 7",
+   "Armouring 5",
+   "Extruder 51",
+   "Extruder 52"
+  ],
+  "labourWording": "the labour can be utilized for some other purposes"
+ },
+ "partyShort": {
+  "Adani Electricity Mumbai Ltd.": "Adani",
+  "South Eastern Railway": "SE Railway",
+  "South Western Railway": "SW Railway",
+  "Efkon India Pvt. Ltd": "Efkon",
+  "G.R. Infraprojects Ltd.": "G.R. Infra",
+  "Laser Power & Infra Ltd.": "Laser",
+  "FREE STOCK": "Free stock",
+  "Nucon Switchgears P. Ltd.": "Nucon",
+  "Jaipur Vidyut Vitran Nigam Limited": "Jaipur (JVVNL)",
+  "Montecarlo Limited": "Montecarlo",
+  "TP Central Odisha Distribution Limited": "TPCODL",
+  "Chandigarh Power Distribution Ltd.": "Chandigarh Power",
+  "T & T Projects Ltd.": "T&T",
+  "Jakson Limited": "Jakson",
+  "_default": "first word of the party name"
+ }
+}

@@ -11,7 +11,9 @@ export const CLUB_COMPARE = "club_compare";
 /** Settings key: Kharagpur orders in SFG not yet approved in ERP (shown apart, never lotted). */
 export const CLUB_UNAPPROVED = "club_unapproved";
 
-export const SUPPLY_FROM = ["Manufacture", "Dead stock", "Old stock", "Free stock"] as const;
+/** SFG stages in process order: what the MD can mark Complete on an order (CR-B-08). */
+export const ORDER_STAGES = ["CONDUCTOR", "INSULATION", "LAYING", "INNER", "ARMOURING", "FINISH"] as const;
+export const SUPPLY_FROM =["Manufacture", "Dead stock", "Old stock", "Free stock"] as const;
 /** Kharagpur orders; P126Y is Poly Park. The series alone decides the plant. */
 export const KGP_SERIES = "P726Y";
 
@@ -36,7 +38,7 @@ const PENDING_NAME: Record<BalField, string> = {
 export type Bal = Record<BalField, number>;
 
 type Line = { prodOrder: string; stage: string; balance: number; fgType?: string | null };
-export type SfgOrder = { prodOrder: string; mcNo: string | null; party: string | null; fgItem: string | null; orderDate: Date | null; approved: string | null };
+export type SfgOrder = { prodOrder: string; mcNo: string | null; party: string | null; fgItem: string | null; orderDate: Date | null; approved: string | null; fgNet?: number; fgDone?: number };
 type OrderRow = { prodOrder: string; toConfirm?: unknown; pendingFrom?: string | null } & Partial<Record<BalField, number | null>>;
 type LotRow = { lotNo: string; approvedByMd: boolean; sentToPlant: boolean | null; status: string | null; runOrder: number };
 

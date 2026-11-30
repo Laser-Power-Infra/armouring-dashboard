@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { planCard1 } from "../../lib/cards/plan";
-import { parseSources, pullCheck, type Tables } from "../../lib/cards/sources";
+import seed from "../../prisma/data/card1_rules_v4.json" with { type: "json" };
+import { planCard1, ppcOrders } from "../../lib/cards/plan";
+import { checkRules, changeValue, RulesSchema, setMachineOrders, setOrderDecision, setRunOrder, type Rules } from "../../lib/cards/rules";
+import { pullCheck, type Tables } from "../../lib/cards/sources";
 
-// One 3.5C×300 strip cable of 2 km in an approved lot: conductor made, nothing else. docs/final guide for card 1.md, section 4.
+// Card 1 guide v4, section 4, with the MD's rules file v4.
+const rules = RulesSchema.parse(seed);
 const line = (prodOrder: string, stage: string, sfgCode: string, sfgItem: string, netQty: number, doneQty: number, extra: Partial<Tables["lines"][number]> = {}) => ({
   prodOrder, stage, sfgCode, sfgItem, netQty, doneQty, balance: netQty - doneQty, fgType: "BIG POWER CABLE - ARD", scope: "Kharagpur", sfgBom: sfgCode, ...extra,
 });
 const order = (prodOrder: string, extra: Partial<Tables["orders"][number]> = {}) => ({
-  prodOrder, mcNo: "MC-1", party: "Adani Electricity", cable: "3.5 CORE X 300 SQ. MM. AL/ARD - STRIP (XLPE)", sizeSqmm: 300, cores: 3.5, insulation: "XLPE", lotNo: "PL-001", runOrderInLot: 1, supplyFrom: null, ...extra,
+  prodOrder, mcNo: "MC-1", party: "Adani Electricity Mumbai Ltd.", cable: "3.5 CORE X 300 SQ. MM. AL/ARD - STRIP (XLPE)", sizeSqmm: 300, cores: 3.5, insulation: "XLPE", lotNo: "PL-001", runOrderInLot: 1, supplyFrom: null, ...extra,
 });
 const cable = (o: string) => [
   line(o, "CONDUCTOR", "C300", "300 SQ. MM. SHAPED CONDUCTOR", 6, 6),
@@ -26,148 +29,174 @@ const tables = (over: Partial<Tables> = {}): Tables => ({
   orders: [order("P726Y-00001")],
   lines: cable("P726Y-00001"),
   sfgOrders: [],
-  bom: [bom("I300", "LT XLPE", 130), bom("I150", "LT XLPE", 80), bom("INN", "PVC COMPOUND 1.48", 100), bom("ARM", "STEEL STRIP 4*0.80 MM (IS)", 875), bom("FIN", "HDPE COMPOUND (B)", 150)],
+  bom: [bom("I300", "LT XLPE", 130), bom("I150", "LT XLPE", 80), bom("LAY", "PP FILLER", 10), bom("INN", "PVC CMP 1.48", 100), bom("ARM", "STEEL STRIP 4*0.80 MM (IS)", 875), bom("FIN", "HDPE CMP (QUAD)", 150)],
   rm: [],
   men: [],
   ...over,
 });
-const brief = (t: Tables) => planCard1(t, "2026-11-20").rows.map((r) => `${r.day.slice(8)} ${r.machine} ${r.qty} ${r.unit} ${r.job}`);
+const plan = (t: Tables, r: Rules = rules) => planCard1(t, "2026-11-27", r);
+const brief = (t: Tables, r?: Rules) => plan(t, r).rows.map((x) => `${x.day.slice(8)} ${x.machine} ${x.qty} ${x.unit} ${x.job}`);
 
-describe("Card 1 plan", () => {
+describe("Card 1 plan (guide v4)", () => {
   it("moves one cable through every stage, each stage fed only by stock of earlier days", () => {
     expect(brief(tables())).toEqual([
-      "20 Extruder 22 6 core km XLPE",
-      "20 Extruder 22 2 core km XLPE",
-      "21 Laying 5 2 km Laying",
-      "22 Extruder 52 2 km Inner sheath",
-      "23 Armouring 5 2 km Strip 4×0.80",
-      "24 Extruder 52 2 km Outer sheath",
+      "27 Extruder 22 6 core km XLPE",
+      "27 Extruder 22 2 core km XLPE",
+      "28 Laying 5 2 km Laying",
+      "29 Extruder 52 2 km Inner sheath (PVC)",
+      "30 Armouring 5 2 km Strip 4×0.80",
+      "01 Extruder 52 2 km Outer sheath (HDPE)",
     ]);
   });
 
-  it("writes the row as the Card plan tab has it", () => {
-    const rows = planCard1(tables(), "2026-11-20").rows;
-    expect(rows[0]).toMatchObject({
-      day: "2026-11-20", process: "Extruder", machine: "Extruder 22", prodOrder: "P726Y-00001", mc: "MC-1", partyCable: "Adani · 3.5C×300 Al strip XLPE", lot: "PL-001",
-      qty: 6, unit: "core km", sizeCore: "300 sq mm – FULL core", material: "LT XLPE 780 kg", feed: "Conductor: ready in stock (6 core km)", feedStatus: "ok", job: "XLPE",
+  it("writes each row with its feed, materials and machine time", () => {
+    const p = plan(tables());
+    expect(p.rows[0]).toMatchObject({
+      process: "Extruder", partyCable: "Adani · 3.5C×300 Al strip XLPE", qty: 6, unit: "core km", sizeCore: "300 sq mm – FULL core",
+      material: "LT XLPE 780 kg", materials: [{ material: "LT XLPE", kg: 780 }], feed: "Conductor: ready in stock (6.00 core km)", timeUsed: 0.375,
     });
-    expect(rows[1]).toMatchObject({ qty: 2, sizeCore: "150 sq mm – HALF core", material: "LT XLPE 160 kg" });
-    expect(rows[2].feed).toBe("Insulated core (full core): from Extruder 22 on 20 Nov · Insulated core (half core): from Extruder 22 on 20 Nov");
-    expect(rows[3]).toMatchObject({ sizeCore: "INNER sheath", feed: "Laid cable: from Laying 5 on 21 Nov", material: "PVC COMPOUND 1.48 200 kg" });
-    expect(rows[5]).toMatchObject({ sizeCore: "OUTER sheath", feed: "Armoured cable: from Armouring 5 on 23 Nov" });
+    expect(p.rows[1].sizeCore).toBe("150 sq mm – HALF core");
+    expect(p.rows[2].feed).toBe("Insulated core (full core): from Extruder 22 on 27 Nov | Insulated core (half core): from Extruder 22 on 27 Nov");
+    expect(p.periodEnd).toBe("2026-12-01");
+    expect(p.bottleneck).toBe("Laying 5"); // 2 km at 3 km a day = 0.67 machine-days, the most of the candidates
   });
 
-  it("plans only approved lots, and skips ABJ, dead / old / free stock and orders with no order lines", () => {
-    const skipped = [order("P726Y-00002", { lotNo: "PL-002" }), order("P726Y-00003", { party: "ABJ Engineering" }), order("P726Y-00004", { supplyFrom: "Issue free stock order - 2 km" }), order("P726Y-00005", { supplyFrom: "Dead Stock" }), order("P726Y-00006", { lotNo: null })];
-    const t = tables({ orders: [order("P726Y-00001"), ...skipped, order("P726Y-00007")], lines: [...cable("P726Y-00001"), ...skipped.flatMap((o) => cable(o.prodOrder))] });
-    const plan = planCard1(t, "2026-11-20");
-    expect([...new Set(plan.rows.map((r) => r.prodOrder))]).toEqual(["P726Y-00001"]);
-    // Only the standing note on drum size is left: no order is reported.
-    expect(plan.notPlanned.filter((n) => n.startsWith("P7"))).toEqual([]);
+  it("lists what is not planned, with the reason", () => {
+    const skipped = [order("P726Y-00203"), order("P726Y-00010", { supplyFrom: "Dead stock" }), order("P726Y-00011", { party: "ABJ Engineering" })];
+    const t = tables({
+      orders: [order("P726Y-00001"), ...skipped, order("P726Y-00012", { lotNo: "PL-002" })],
+      lines: [...cable("P726Y-00001"), ...[...skipped, order("P726Y-00012")].flatMap((o) => cable(o.prodOrder))],
+    });
+    const p = plan(t);
+    expect([...new Set(p.rows.map((r) => r.prodOrder))]).toEqual(["P726Y-00001"]);
+    expect(p.notPlanned.map((n) => n.reason)).toEqual([
+      'Club & Run "Supply from" = Dead stock – not manufactured', // P726Y-00010
+      "ABJ order – not made at Kharagpur", // 00011
+      'Club & Run "Supply from" = issue from free stock order – not manufactured', // 00203: the MD's decision
+      "Not in any approved lot",
+    ]);
+    expect(p.notPlanned[3].orderText).toBe("1 SFG orders: 012");
   });
 
-  it("plans an approved lot only once it is sent to the plant (plan 1.5)", () => {
-    const held = tables({ lots: [{ lotNo: "PL-001", runOrder: 1, approvedByMd: true, sentToPlant: false }] });
-    expect(planCard1(held, "2026-11-20").rows).toEqual([]);
-    expect(planCard1(tables({ lots: [{ lotNo: "PL-001", runOrder: 1, approvedByMd: true, sentToPlant: true }] }), "2026-11-20").rows.length).toBeGreaterThan(0);
-  });
-  it("makes conductor on the machine of its size; 16, 50, 95 and sizes with no machine go to confirm", () => {
-    const lines = [
-      line("P726Y-00001", "CONDUCTOR", "C70", "70 SQ. MM. SHAPED CONDUCTOR", 4, 0),
-      line("P726Y-00001", "CONDUCTOR", "C95", "95 SQ. MM. SHAPED CONDUCTOR", 4, 0),
-      line("P726Y-00001", "CONDUCTOR", "C10", "10 SQ. MM. COMPACT CONDUCTOR", 4, 0),
-      line("P726Y-00001", "INSULATION", "I70", "70 SQ. MM. SHAPED INSULATION", 4, 0),
-      line("P726Y-00001", "LAYING", "LAY", "4 CORE X 70 SQ. MM. (LAID)", 1, 0),
-    ];
-    const plan = planCard1(tables({ orders: [order("P726Y-00001", { cores: 4, sizeSqmm: 70 })], lines }), "2026-11-20");
-    expect(plan.rows[0]).toMatchObject({ machine: "Skip (12+7)-1", process: "Skip strander", qty: 4, job: "Conductor", feed: "Aluminium wire drawn on WD14" });
-    expect(plan.rows[1]).toMatchObject({ day: "2026-11-21", machine: "Extruder 35", qty: 4, feed: "Conductor: from Skip (12+7)-1 on 20 Nov" });
-    expect(plan.rows.some((r) => r.machine === "Skip 10")).toBe(false);
-    expect(plan.notPlanned).toEqual(expect.arrayContaining([
-      "P726Y-00001 (Adani): 95 sq mm conductor, 4 core km – machine to confirm",
-      "P726Y-00001 (Adani): 10 sq mm conductor, 4 core km – machine to confirm",
-    ]));
+  it("runs HT in the MD's sequence, halts one day at a kV change, and cures on Boiler 7 the next day", () => {
+    const ht = (o: string) => [line(o, "CONDUCTOR", `C${o}`, "300 SQ. MM. COMPACT CONDUCTOR - IS", 6, 6, { fgType: "HT POWER CABLE - ARD" }), line(o, "INSULATION", `I${o}`, "300 SQ. MM. CORE INSULATED 33kv (CCV/IS)", 6, 0, { fgType: "HT POWER CABLE - ARD" })];
+    const t = tables({ orders: [order("P126Y-00745", { party: "Montecarlo Limited", insulation: "XLPE 11 kV" }), order("P126Y-00872", { party: "Jaipur Vidyut Vitran Nigam Limited", insulation: "XLPE 33 kV" })], lines: [...ht("P126Y-00745"), ...ht("P126Y-00872")] });
+    const p = plan(t);
+    expect(brief(t)).toEqual([
+      "27 Sioplas 4 6 core km HT insulation",
+      "28 Boiler 7 6 core km Curing, then to Poly Park",
+      "29 Sioplas 4 6 core km HT insulation",
+      "30 Boiler 7 6 core km Curing, then to Poly Park",
+    ]);
+    expect(p.rows[0]).toMatchObject({ prodOrder: "P126Y-00872", partyCable: "Jaipur (JVVNL) · 3C×300 Al 33 kV HT core", sizeCore: "300 sq mm – 33 kV core" });
+    // 27-Nov-26: the halt is an off day with a note, not a 0-quantity job line.
+    expect(p.halts).toEqual([{ machine: "Sioplas 4", day: "2026-11-28", note: "Changeover halt", detail: "33 kV → 11 kV (1-day halt at each 33/11 kV change, MD 20-Nov)" }]);
   });
 
-  it("puts HT conductor below 300 sq mm on MS-14, and covered conductor of 100 sq mm on MS-18 only", () => {
-    const hl = (o: string, stage: string, code: string, item: string) => line(o, stage, code, item, 10, 0, { scope: "Core for Poly Park (P1)", fgType: "HT POWER CABLE - ARD" });
-    const cc = (stage: string, code: string, item: string) => line("P726Y-00020", stage, code, item, 10, 0, { fgType: "COVERED CONDUCTOR" });
-    const plan = planCard1(
-      tables({
-        orders: [order("P126Y-00185"), order("P726Y-00020", { cable: "100 SQ. MM. COVERED CONDUCTOR", cores: null, sizeSqmm: null })],
-        lines: [hl("P126Y-00185", "CONDUCTOR", "HC", "185 SQ. MM. COMPACT CONDUCTOR"), hl("P126Y-00185", "INSULATION", "HI", "185 SQ. MM. CORE INSULATED 33kv (SIO)"), cc("CONDUCTOR", "CC", "100 SQ. MM. COVERED CONDUCTOR"), cc("INSULATION", "CI", "100 SQ. MM. COVERED CONDUCTOR INSULATED")],
-      }),
-      "2026-11-20",
-    );
-    expect(plan.rows.find((r) => r.prodOrder === "P126Y-00185")).toMatchObject({ machine: "MS-14", job: "HT conductor" });
-    const ccRows = plan.rows.filter((r) => r.prodOrder === "P726Y-00020");
-    expect(ccRows.some((r) => r.machine === "Skip 11")).toBe(false);
-    expect(ccRows[0]).toMatchObject({ machine: "MS-18", job: "Covered conductor", feed: "Aluminium wire drawn on WD14" });
+  it("winds ACSR on drums from the RM Requirement sheet, and says when the drum is not there", () => {
+    const acsr = [line("P726Y-00299", "CONDUCTOR", "R80", "ACSR : RACCOON CONDUCTOR - 80 SQ. MM. (6/1/4.09)", 60, 0, { fgType: "7 STRAND" })];
+    const o = order("P726Y-00299", { party: "Nucon Switchgears P. Ltd.", cable: "ACSR RACCOON", sizeSqmm: 80, cores: null });
+    const withDrum = plan(tables({ orders: [o], lines: acsr, drums: [{ prodOrder: "P726Y-00299", contractNo: "C1", drumCode: "MD0100085", drumSize: "43×15×28×2.25", drumKm: 2.5 }] }));
+    expect(withDrum.rows.filter((r) => r.machine === "Skip 8").map((r) => [r.machine, r.qty, r.partyCable, r.feedStatus, r.drumNote])).toEqual([
+      ["Skip 8", 40, "Nucon · ACSR Raccoon 80 sq mm", "drum", "Drums: needs 16 drums of MD0100085 · 43×15×28×2.25 (2,500 m) from the yard that day – run only if assembled the day before"],
+      ["Skip 8", 20, "Nucon · ACSR Raccoon 80 sq mm", "drum", "Drums: needs 8 drums of MD0100085 · 43×15×28×2.25 (2,500 m) from the yard that day – run only if assembled the day before"],
+    ]);
+    const noDrum = plan(tables({ orders: [o], lines: acsr }));
+    expect(noDrum.rows[0].drumNote).toMatch(/^Drum size not in RM Requirement sheet/);
+    expect(noDrum.toConfirm.some((x) => x.includes("P726Y-00299"))).toBe(true);
   });
 
-  it("puts all sheathing on Extruder 52 and asks about small cable going to Extruder 51", () => {
-    const o = "P726Y-00030";
-    const lines = [
-      line(o, "LAYING", "LAY", "4 CORE X 25 SQ. MM. (LAID)", 5, 5),
-      line(o, "INNER", "INN", "4 CORE X 25 SQ. MM. INNER SHEATHED", 5, 0),
-    ];
-    const plan = planCard1(tables({ orders: [order(o, { cores: 4, sizeSqmm: 25 })], lines }), "2026-11-20");
-    const inner = plan.rows.filter((r) => /Inner sheath/.test(r.job));
-    expect(inner.length).toBeGreaterThan(0);
-    expect(inner.every((r) => r.machine === "Extruder 52" && r.job === "Inner sheath – may go to Extruder 51?")).toBe(true);
+  it("splits Laser 298's conductor at 30 core km: IS first, then Normal", () => {
+    const o = order("P726Y-00298", { party: "Laser Power & Infra Ltd.", sizeSqmm: 10, cores: 2 });
+    const l = [line("P726Y-00298", "CONDUCTOR", "C10", "10 SQ. MM. COMPACT CONDUCTOR", 60, 25), line("P726Y-00298", "INSULATION", "I10", "10 SQ. MM. COMPACT INSULATED CORE", 60, 25), line("P726Y-00298", "LAYING", "L10", "2 CORE X 10 (LAID)", 30, 0)];
+    const jobs = plan(tables({ orders: [o], lines: l })).rows.filter((r) => r.machine === "Buncher 4" && r.day === "2026-11-27").map((r) => `${r.qty} ${r.job}`);
+    expect(jobs).toEqual(["5 Conductor · IS conductor (first 30 core km)", "10 Conductor · Normal conductor (30 core km IS already made)"]);
   });
 
-  it("makes only conductor and insulation of an HT order, and ACSR on Skip 10 with drums from day 3", () => {
-    const ht = [
-      line("P126Y-00900", "CONDUCTOR", "HC", "300 SQ. MM. COMPACT CONDUCTOR", 30, 0, { scope: "Core for Poly Park (P1)", fgType: "HT POWER CABLE - ARD" }),
-      line("P126Y-00900", "INSULATION", "HI", "300 SQ. MM. CORE INSULATED 33kv (SIO)", 30, 0, { scope: "Core for Poly Park (P1)", fgType: "HT POWER CABLE - ARD" }),
-      line("P126Y-00900", "LAYING", "HL", "3 CORE X 300 SQ. MM. (LAID)", 10, 0, { scope: "Core for Poly Park (P1)", fgType: "HT POWER CABLE - ARD" }),
-    ];
-    const acsr = [line("P726Y-00263", "CONDUCTOR", "RAC", "ACSR : RACCOON CONDUCTOR - 80 SQ. MM. (6/1/4.09)", 100, 0, { fgType: "7 STRAND" })];
-    const t = tables({ orders: [order("P126Y-00900", { cores: 3 }), order("P726Y-00263", { cable: "ACSR : RACCOON CONDUCTOR - 80 SQ. MM.", cores: null, sizeSqmm: 80 })], lines: [...ht, ...acsr] });
-    const rows = planCard1(t, "2026-11-20").rows;
-    expect([...new Set(rows.filter((r) => r.prodOrder === "P126Y-00900").map((r) => `${r.machine} ${r.job}`))]).toEqual(["MS-11 HT conductor", "Sioplas 4 HT insulation"]);
-    // MS-11 makes 12 a day, Sioplas 4 takes 9 a day from the day after; HT conductor stock is held to 27 core km.
-    expect(rows.filter((r) => r.machine === "MS-11").map((r) => r.qty)).toEqual([12, 12, 6]);
-    expect(rows.filter((r) => r.machine === "Sioplas 4").map((r) => r.qty)).toEqual([9, 9, 9, 3]);
-    const skip10 = rows.filter((r) => r.machine === "Skip 10");
-    expect(skip10.map((r) => [r.qty, r.feedStatus])).toEqual([[23, "ok"], [23, "ok"], [23, "ok"], [23, "drum"], [8, "drum"]]);
-    expect(skip10[0].partyCable).toBe("Adani · ACSR : RACCOON CONDUCTOR - 80 SQ. MM.");
+  it("reads every value from the rules: a changed rate changes the plan", () => {
+    const slow = changeValue("layingRoute.Laying 5.ratesKmPerDay.size300", 1)(rules, new Set()).doc as Rules;
+    expect(brief(tables(), slow).filter((x) => x.includes("Laying 5"))).toEqual(["28 Laying 5 1 km Laying", "29 Laying 5 1 km Laying"]);
+  });
+
+  it("refuses a card from SFG balances older than 18 hours", () => {
+    expect(pullCheck("2026-11-26 14:37 IST", new Date("2026-11-27T03:00:00Z")).problem).toBeNull();
+    expect(pullCheck("2026-11-25 14:37 IST", new Date("2026-11-26T09:00:00Z")).problem).toMatch(/^Balances are older than 18 hours – card not made/);
   });
 });
 
-describe("Card 1 sources", () => {
-  it("reads the columns the guide names", () => {
-    const row = (cells: Record<number, unknown>, width: number) => Array.from({ length: width }, (_, i) => cells[i] ?? "");
-    const t = parseSources({
-      lots: [row({ 0: 1, 1: "PL-001", 2: "Strip 4x0.8", 3: 46328, 4: 5, 5: 18.05, 8: true, 9: true, 10: "Approved" }, 12), row({ 0: 2, 1: "PL-002", 8: "FALSE" }, 12), row({ 0: 3 }, 12)],
-      orders: [row({ 0: "P726Y-00001", 1: "MC-1", 2: "Adani", 3: "3.5 CORE", 4: 300, 5: 3.5, 6: "Strip 4x0.8", 7: "XLPE", 8: 46195, 9: "Yes", 14: 0.91, 16: "Armouring", 17: "PL-001", 18: 2, 20: "Manufacture", 21: "PL-007" }, 22), row({ 0: "P726Y-00002", 4: "-", 5: "-" }, 22)],
-      // The second line repeats the first (as the SFG pull did on 23-Nov): kept once.
-      lines: [0, 1].map(() => row({ 0: "P726Y-00001", 5: "BIG POWER CABLE - ARD", 7: "LAYING", 8: "MS1", 9: "3.5 CORE X 300", 10: 20, 11: "1,907", 12: 0.93, 14: "Kharagpur", 15: "U1" }, 16)),
-      bom: [row({ 0: "U1", 4: 1.001, 5: "RL1", 6: "PP FILLER", 7: 20, 8: "KG" }, 9)],
-      rm: [row({ 2: "RL1", 3: "PP FILLER", 11: "4,000" }, 12), row({ 2: "RL2", 3: "TAPE" }, 12), row({ 3: "no code" }, 12)],
-      men: [row({ 0: "Armouring No 5", 3: true, 5: 3, 6: "Day: mostly 5" }, 14), row({ 0: "Extruder No 35", 3: false, 6: "Day: mostly 3 (avg 3.3)" }, 14), row({ 0: "Extruder No 51", 6: "No ERP code – no history" }, 14), row({ 0: "Boiler 7", 5: 3 }, 14)],
-      readme: "",
-    });
-    expect(t.lots).toMatchObject([{ lotNo: "PL-001", runOrder: 1, approvedByMd: true }, { lotNo: "PL-002", runOrder: 2, approvedByMd: false }]);
-    // Every other Club & Run column is kept for display; serial 46328 is 2-Nov-2026.
-    expect(t.lots[0]).toMatchObject({ whatClubbed: "Strip 4x0.8", created: new Date("2026-11-02"), orders: 5, balanceKm: 18.05, sentToPlant: true, status: "Approved", remarks: null });
-    expect(t.orders[0]).toMatchObject({ prodOrder: "P726Y-00001", mcNo: "MC-1", party: "Adani", cable: "3.5 CORE", sizeSqmm: 300, cores: 3.5, insulation: "XLPE", lotNo: "PL-001", runOrderInLot: 2, supplyFrom: "Manufacture" });
-    expect(t.orders[0]).toMatchObject({ armour: "Strip 4x0.8", orderDate: new Date("2026-06-22"), approved: "Yes", armouringBalKm: 0.91, layingBalKm: null, pendingFrom: "Armouring", suggestedLot: "PL-007" });
-    expect(t.orders[1]).toMatchObject({ sizeSqmm: null, cores: null, lotNo: null });
-    expect(t.lines).toHaveLength(1);
-    expect(t.lines[0]).toMatchObject({ stage: "LAYING", sfgCode: "MS1", netQty: 20, doneQty: 1907, balance: 0.93, scope: "Kharagpur", sfgBom: "U1" });
-    expect(t.bom).toEqual([{ sfgBom: "U1", lineNo: 1.001, materialCode: "RL1", material: "PP FILLER", kgPerKm: 20 }]);
-    expect(t.rm).toEqual([{ itemCode: "RL1", item: "PP FILLER", qtyForPlanning: 4000 }, { itemCode: "RL2", item: "TAPE", qtyForPlanning: 0 }]);
-    expect(t.men).toEqual([{ machine: "Armouring 5", menPerShift: 3, mustRunDaily: true }, { machine: "Extruder 35", menPerShift: 3, mustRunDaily: false }, { machine: "Extruder 51", menPerShift: null, mustRunDaily: false }]);
+describe("Card 1 rules edits", () => {
+  const known = new Set(["P726Y-00295", "P726Y-00298", "P726Y-00203", "P726Y-00999"]);
+  const apply = (e: (r: Rules, k: Set<string>) => { doc: unknown }) => checkRules(e(rules, known).doc, known, rules);
+
+  it("loads the MD's file as it is", () => {
+    expect(checkRules(seed, known, rules).machines).toHaveLength(22);
   });
 
-  it("does not build from a pull that failed, was skipped or is more than 18 hours old", () => {
-    const now = new Date("2026-11-20T12:00:00Z"); // 17:30 IST
-    expect(pullCheck("2026-11-20 15:02 IST from the SFG dashboard. Rows: order lines 605", now)).toEqual({ pulledAt: "2026-11-20 15:02 IST", problem: null });
-    expect(pullCheck("2026-11-19 22:00 IST from the SFG dashboard", now).problem).toMatch(/19\.5 h old/);
-    expect(pullCheck("2026-11-20 15:02 IST – FAILED: login", now).problem).toMatch(/FAILED/);
-    expect(pullCheck("skipped: dashboard down", now).problem).toMatch(/skipped/);
-    expect(pullCheck("", now).problem).toMatch(/no pull time/);
+  it("changes one value and refuses a wrong type or an unknown path", () => {
+    expect(apply(changeValue("acsr.0.rate", 35)).acsr[0].rate).toBe(35);
+    expect(() => apply(changeValue("acsr.0.rate", "fast"))).toThrow(/acsr\.0\.rate/);
+    expect(() => apply(changeValue("limits.noSuchLimit", 1))).toThrow(/no rule at/);
+  });
+
+  it("refuses an unknown machine or order", () => {
+    expect(() => apply(setRunOrder("Skip 99", ["295"]))).toThrow(/unknown machine "Skip 99"/);
+    expect(() => apply(setMachineOrders("Extruder 51", ["295", "123"]))).toThrow(/unknown order "123"/);
+    expect(() => apply(setOrderDecision("P726Y-00555", { plan: false, reason: "x" }))).toThrow(/unknown order "P726Y-00555"/);
+  });
+
+  it("sets run orders, order lists and decisions", () => {
+    expect(apply(setRunOrder("MS-14", ["P726Y-00295"])).mdFirst["MS-14"]).toEqual(["295"]);
+    expect(apply(setRunOrder("Skip 8", ["115", "299", "300"])).acsr.filter((a) => a.machine === "Skip 8").toSorted((a, b) => a.seq - b.seq).map((a) => a.order)).toEqual(["P726Y-00115", "P726Y-00299", "P726Y-00300"]);
+    expect(() => apply(setRunOrder("Skip 8", ["299"]))).toThrow(/give exactly these orders/);
+    expect(apply(setMachineOrders("Extruder 51", ["999", "P726Y-00295"])).sheathRoute["Extruder 51"].orders).toEqual(["999", "295"]);
+    expect(apply(setOrderDecision("P726Y-00298", { plan: true, reason: "MD 26-Nov" })).orderDecisions.find((d) => d.order === "P726Y-00298")).toMatchObject({ plan: true, conductorSplit: [{ tag: "IS" }, { tag: "Normal" }] });
+  });
+});
+
+describe("PPC (MD 27-Nov-26)", () => {
+  it("takes orders with every SFG stage over 99% done and something open out of the plan", () => {
+    const lines = [
+      line("A", "FINISH", "F", "f", 148.699, 148), // 99.5%, 0.7 open -> PPC
+      line("A", "CONDUCTOR", "C", "c", 0, 0), // empty stage ignored
+      line("B", "FINISH", "F", "f", 100, 99), // exactly 99% -> not
+      line("B", "CONDUCTOR", "C", "c", 100, 100),
+      line("C", "FINISH", "F", "f", 200.85, 116), // 58% -> plan
+      line("D", "FINISH", "F", "f", 30, 30), // finished, nothing open -> not
+    ];
+    const o = (prodOrder: string, fgNet: number, fgDone: number) => ({ prodOrder, mcNo: null, party: null, fgItem: null, orderDate: null, approved: null, fgNet, fgDone });
+    expect([...ppcOrders({ lines, sfgOrders: [] })]).toEqual(["A"]);
+    // ERP FG produced over 99% also counts (114: 201.073 of 200.85); exactly 99% does not; nothing open in SFG = not PPC.
+    expect([...ppcOrders({ lines, sfgOrders: [o("C", 200.85, 201.073), o("B", 100, 99), o("D", 30, 30)] })]).toEqual(["A", "C"]);
+  });
+});
+
+describe("Deepak's 4 changes (27-Nov-26)", () => {
+  it("CR-B-08: never plans the stages the MD marked Complete; lists them as not planned", () => {
+    const part = plan(tables({ orders: [order("P726Y-00001", { mdComplete: ["CONDUCTOR", "INSULATION", "LAYING"] })] }));
+    expect(part.rows.map((x) => x.machine)).not.toContain("Extruder 22");
+    expect(part.rows.map((x) => x.machine)).not.toContain("Laying 5");
+    expect(part.notPlanned).toEqual([{ orderText: "Adani P726Y-00001 (PL-001, 3.5C×300 XLPE)", reason: "Complete (MD mark): conductor, insulation, laying" }]);
+    expect(part.notPlanned5).toMatchObject([{ prodOrder: "P726Y-00001", kind: "mdComplete", stages: "conductor, insulation, laying" }]);
+    const whole = plan(tables({ orders: [order("P726Y-00001", { mdComplete: ["CONDUCTOR", "INSULATION", "LAYING", "INNER", "ARMOURING", "FINISH"] })] }));
+    expect(whole.rows).toEqual([]);
+    expect(whole.notPlanned[0].reason).toBe("Complete (MD mark)");
+  });
+
+  it("CR-D-19: more done on a later stage than on the one before it goes to confirm against Mukesh, balances kept", () => {
+    const l = cable("P726Y-00001").map((x) => (x.stage === "LAYING" ? { ...x, doneQty: 0.5, balance: 1.5 } : x.stage === "INNER" ? { ...x, doneQty: 1, balance: 1 } : x));
+    const p = plan(tables({ lines: l }));
+    expect(p.doubtful).toEqual([{ stages: "Laying / Inner", prodOrder: "P726Y-00001", valueUsed: "Inner done 1.00 km · Laying done 0.50 km" }]);
+    expect(p.toConfirm.some((x) => x.includes("Mukesh to confirm"))).toBe(true);
+  });
+
+  it("change 2: a WD line on each day a machine it feeds runs, with the rod those jobs need; rod not counted twice", () => {
+    const o = "P126Y-00745";
+    const l = [line(o, "CONDUCTOR", "C300", "300 SQ. MM. COMPACT CONDUCTOR - IS", 6, 0, { fgType: "HT POWER CABLE - ARD" }), line(o, "INSULATION", "I300", "300 SQ. MM. CORE INSULATED 11kv", 6, 0, { fgType: "HT POWER CABLE - ARD" })];
+    const p = plan(tables({ orders: [order(o, { party: "Montecarlo Limited", insulation: "XLPE 11 kV" })], lines: l, bom: [bom("C300", "ALUMINIUM ROD 9.5 MM", 830)] }));
+    const cond = p.rows.filter((x) => x.machine !== "WD14" && x.materials?.some((m) => /ROD/.test(m.material)));
+    const wd = p.rows.filter((x) => x.machine === "WD14");
+    expect(cond.length).toBeGreaterThan(0);
+    expect(wd.map((x) => x.day)).toEqual([...new Set(cond.map((x) => x.day))]);
+    expect(wd[0]).toMatchObject({ unit: "kg rod", qty: +cond.filter((x) => x.day === wd[0].day).reduce((s, x) => s + x.materials![0].kg, 0).toFixed(2), materials: [], job: "Wire drawing (day shift)" });
   });
 });

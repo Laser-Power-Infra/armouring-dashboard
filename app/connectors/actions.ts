@@ -3,14 +3,14 @@
 import { changed } from "@/lib/cached";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { buildCards } from "@/lib/cards/load";
+import { syncSources } from "@/lib/cards/load";
 import { CLUB_MASTER } from "@/lib/club/club";
 
-/** Sync every connected sheet now, as the scheduled job does (a new card revision only if the cards changed). Admins only. */
+/** Sync every connected sheet and SFG now, as the scheduled job does. Data only: no card version is made. Admins only. */
 export async function syncNow(): Promise<string | null> {
   if ((await auth())?.user?.role !== "admin") return "Only an admin can start a sync. Sign in again.";
   try {
-    await buildCards(db, { ifChanged: true });
+    await syncSources(db);
   } catch (e) {
     // The sheets may still have been read and stored before the cards failed: show the new times anyway.
     changed();

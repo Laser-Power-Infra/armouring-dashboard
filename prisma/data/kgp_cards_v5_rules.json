@@ -1,0 +1,833 @@
+{
+ "version": "cards-v5.1",
+ "date": "2026-11-30",
+ "note_for_devs": "Seed every array into its table. Values marked to confirm stay as they are. v5.1 (30-Nov-26, Card No. 2 templates): sections title/head/supervisors, machines inspection (checklist variant; null = no inspection card), actionBy, RUN_* / ERP_ENTRY labels, cardFormat.inspectionReviewTime.",
+ "sections": [
+  {
+   "seq": 1,
+   "section": "Drawing & Conductor",
+   "groups": [
+    "Wire drawing",
+    "Skip strander",
+    "Multistrand"
+   ],
+   "cardNo": 4,
+   "fileKey": "Drawing_Conductor",
+   "title": "Drawing & Conductor",
+   "head": "Conductor division head",
+   "supervisors": "Shift supervisors · Abhijit Mallick"
+  },
+  {
+   "seq": 2,
+   "section": "Insulation & Sheath",
+   "groups": [
+    "Extruder"
+   ],
+   "cardNo": 5,
+   "fileKey": "Insulation_Sheath",
+   "title": "Insulation & Sheath",
+   "head": "Insulation head",
+   "supervisors": "Shift supervisors · Kousik Adhikary · Ragesh Samadder"
+  },
+  {
+   "seq": 3,
+   "section": "Sioplas",
+   "groups": [
+    "Sioplas",
+    "Curing"
+   ],
+   "cardNo": 6,
+   "fileKey": "Sioplas",
+   "title": "Sioplas & Curing",
+   "head": "Sioplas & curing head",
+   "supervisors": "Shift supervisors · Kuntal Khanra"
+  },
+  {
+   "seq": 4,
+   "section": "Laying",
+   "groups": [
+    "Laying"
+   ],
+   "cardNo": 7,
+   "fileKey": "Laying",
+   "title": "Laying",
+   "head": "Laying head",
+   "supervisors": "Shift supervisors · Kousik Adhikary · Ragesh Samadder · Indrani Sashmal"
+  },
+  {
+   "seq": 5,
+   "section": "Armouring",
+   "groups": [
+    "Armouring"
+   ],
+   "cardNo": 8,
+   "fileKey": "Armouring",
+   "title": "Armouring",
+   "head": "Armouring head",
+   "supervisors": "Shift supervisors · Kousik Adhikary · Ragesh Samadder · Indrani Sashmal"
+  }
+ ],
+ "machines": [
+  {
+   "seq": 1,
+   "machine": "WD14",
+   "group": "Wire drawing",
+   "section": "Drawing & Conductor",
+   "shift": "Day",
+   "feedFromIfNoJobs": [
+    "RM store"
+   ],
+   "inspection": "Wire drawing"
+  },
+  {
+   "seq": 2,
+   "machine": "WD17",
+   "group": "Wire drawing",
+   "section": "Drawing & Conductor",
+   "shift": "Day",
+   "feedFromIfNoJobs": [
+    "RM store"
+   ],
+   "inspection": "Wire drawing"
+  },
+  {
+   "seq": 3,
+   "machine": "Skip 7",
+   "group": "Skip strander",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 4,
+   "machine": "Skip (12+7)-1",
+   "group": "Skip strander",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 5,
+   "machine": "Skip (12+7)-2",
+   "group": "Skip strander",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [
+    "Skip 7"
+   ],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 6,
+   "machine": "Skip 8",
+   "group": "Skip strander",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [
+    "RM store"
+   ],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 7,
+   "machine": "Skip 10",
+   "group": "Skip strander",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [
+    "RM store"
+   ],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 8,
+   "machine": "Skip 11",
+   "group": "Skip strander",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [
+    "RM store"
+   ],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 9,
+   "machine": "Buncher 4",
+   "group": "Skip strander",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 10,
+   "machine": "MS-14",
+   "group": "Multistrand",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 11,
+   "machine": "MS-11",
+   "group": "Multistrand",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 12,
+   "machine": "MS-18",
+   "group": "Multistrand",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [
+    "Skip 11"
+   ],
+   "inspection": "Conductor"
+  },
+  {
+   "seq": 13,
+   "machine": "Laying 5",
+   "group": "Laying",
+   "section": "Laying",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Laying"
+  },
+  {
+   "seq": 14,
+   "machine": "Laying 7",
+   "group": "Laying",
+   "section": "Laying",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Laying"
+  },
+  {
+   "seq": 15,
+   "machine": "Armouring 5",
+   "group": "Armouring",
+   "section": "Armouring",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Armouring"
+  },
+  {
+   "seq": 16,
+   "machine": "Extruder 22",
+   "group": "Extruder",
+   "section": "Insulation & Sheath",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [
+    "MS-14"
+   ],
+   "inspection": "Insulation"
+  },
+  {
+   "seq": 17,
+   "machine": "Extruder 35",
+   "group": "Extruder",
+   "section": "Insulation & Sheath",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Insulation"
+  },
+  {
+   "seq": 18,
+   "machine": "Extruder 51",
+   "group": "Extruder",
+   "section": "Insulation & Sheath",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Sheath"
+  },
+  {
+   "seq": 19,
+   "machine": "Extruder 52",
+   "group": "Extruder",
+   "section": "Insulation & Sheath",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Sheath"
+  },
+  {
+   "seq": 20,
+   "machine": "Sioplas 3",
+   "group": "Sioplas",
+   "section": "Sioplas",
+   "shift": "–",
+   "feedFromIfNoJobs": [],
+   "inspection": "Sioplas (HT insulation)"
+  },
+  {
+   "seq": 21,
+   "machine": "Sioplas 4",
+   "group": "Sioplas",
+   "section": "Sioplas",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [
+    "MS-11"
+   ],
+   "inspection": "Sioplas (HT insulation)"
+  },
+  {
+   "seq": 22,
+   "machine": "Boiler 7",
+   "group": "Curing",
+   "section": "Sioplas",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [
+    "Sioplas 4"
+   ],
+   "inspection": null
+  }
+ ],
+ "machineRates": [
+  {
+   "machine": "WD14",
+   "seq": 1,
+   "condition": "All",
+   "value": "Follows fed machines",
+   "unit": ""
+  },
+  {
+   "machine": "WD17",
+   "seq": 1,
+   "condition": "All",
+   "value": "Follows Skip 8",
+   "unit": ""
+  },
+  {
+   "machine": "Skip 7",
+   "seq": 1,
+   "condition": "All",
+   "value": "to confirm",
+   "unit": ""
+  },
+  {
+   "machine": "Skip (12+7)-1",
+   "seq": 1,
+   "condition": "All",
+   "value": "11",
+   "unit": "t Al/day"
+  },
+  {
+   "machine": "Skip (12+7)-2",
+   "seq": 1,
+   "condition": "Adani",
+   "value": "12",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "Skip (12+7)-2",
+   "seq": 2,
+   "condition": "Other",
+   "value": "11",
+   "unit": "t Al/day"
+  },
+  {
+   "machine": "Skip 8",
+   "seq": 1,
+   "condition": "All",
+   "value": "40",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Skip 10",
+   "seq": 1,
+   "condition": "All",
+   "value": "25",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Skip 11",
+   "seq": 1,
+   "condition": "All",
+   "value": "31.9",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Buncher 4",
+   "seq": 1,
+   "condition": "All",
+   "value": "15 (to confirm)",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "MS-14",
+   "seq": 1,
+   "condition": "All",
+   "value": "12.6",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "MS-11",
+   "seq": 1,
+   "condition": "All",
+   "value": "12",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "MS-18",
+   "seq": 1,
+   "condition": "All",
+   "value": "14.1",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Laying 5",
+   "seq": 1,
+   "condition": "300 sq mm",
+   "value": "3",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Laying 5",
+   "seq": 2,
+   "condition": "Big",
+   "value": "5",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Laying 5",
+   "seq": 3,
+   "condition": "Small",
+   "value": "7",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Laying 7",
+   "seq": 1,
+   "condition": "All",
+   "value": "7",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Armouring 5",
+   "seq": 1,
+   "condition": "Big",
+   "value": "7",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Armouring 5",
+   "seq": 2,
+   "condition": "Small",
+   "value": "10",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Extruder 22",
+   "seq": 1,
+   "condition": "≥150 sq mm",
+   "value": "16",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "Extruder 22",
+   "seq": 2,
+   "condition": "95 sq mm",
+   "value": "24",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "Extruder 22",
+   "seq": 3,
+   "condition": "Smaller",
+   "value": "30",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "Extruder 22",
+   "seq": 4,
+   "condition": "XLPE max",
+   "value": "3.5",
+   "unit": "t/day"
+  },
+  {
+   "machine": "Extruder 22",
+   "seq": 5,
+   "condition": "PVC max",
+   "value": "5.5",
+   "unit": "t/day"
+  },
+  {
+   "machine": "Extruder 35",
+   "seq": 1,
+   "condition": "All",
+   "value": "30",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "Extruder 35",
+   "seq": 2,
+   "condition": "XLPE max",
+   "value": "2.5",
+   "unit": "t/day"
+  },
+  {
+   "machine": "Extruder 35",
+   "seq": 3,
+   "condition": "PVC max",
+   "value": "3.5",
+   "unit": "t/day"
+  },
+  {
+   "machine": "Extruder 51",
+   "seq": 1,
+   "condition": "Inner",
+   "value": "12",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Extruder 51",
+   "seq": 2,
+   "condition": "Outer",
+   "value": "13",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Extruder 51",
+   "seq": 3,
+   "condition": "PVC",
+   "value": "6",
+   "unit": "t/day"
+  },
+  {
+   "machine": "Extruder 52",
+   "seq": 1,
+   "condition": "Inner big / small",
+   "value": "9 / 12",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Extruder 52",
+   "seq": 2,
+   "condition": "Outer big / small",
+   "value": "8 / 13",
+   "unit": "km/day"
+  },
+  {
+   "machine": "Extruder 52",
+   "seq": 3,
+   "condition": "PVC",
+   "value": "7.5",
+   "unit": "t/day"
+  },
+  {
+   "machine": "Extruder 52",
+   "seq": 4,
+   "condition": "HDPE",
+   "value": "5.5",
+   "unit": "t/day"
+  },
+  {
+   "machine": "Sioplas 3",
+   "seq": 1,
+   "condition": "All",
+   "value": "–",
+   "unit": ""
+  },
+  {
+   "machine": "Sioplas 4",
+   "seq": 1,
+   "condition": "33 kV",
+   "value": "6",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "Sioplas 4",
+   "seq": 2,
+   "condition": "11 kV",
+   "value": "10",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "Sioplas 4",
+   "seq": 3,
+   "condition": "kV change",
+   "value": "1",
+   "unit": "day halt"
+  },
+  {
+   "machine": "Boiler 7",
+   "seq": 1,
+   "condition": "All",
+   "value": "= Sioplas 4 qty",
+   "unit": "D+1"
+  }
+ ],
+ "loadStatus": [
+  {
+   "code": "BOTTLENECK",
+   "label": "Bottleneck",
+   "rule": "machine = CardIssue.bottleneck"
+  },
+  {
+   "code": "NO_WORK",
+   "label": "No work",
+   "rule": "workingDays = 0"
+  },
+  {
+   "code": "LOW",
+   "label": "Low",
+   "rule": "workingDays <= cardFormat.lowLoadDays (3)"
+  },
+  {
+   "code": "NORMAL",
+   "label": "Normal",
+   "rule": "otherwise"
+  }
+ ],
+ "feedSources": [
+  {
+   "code": "STOCK",
+   "label": "Stock"
+  },
+  {
+   "code": "MACHINE",
+   "label": "Machine"
+  },
+  {
+   "code": "STOCK_MACHINE",
+   "label": "Stock + Machine"
+  },
+  {
+   "code": "RM_STORE",
+   "label": "RM store"
+  },
+  {
+   "code": "DRUM_YARD",
+   "label": "Drum yard"
+  },
+  {
+   "code": "HALT",
+   "label": "HALT"
+  },
+  {
+   "code": "COND_TYPE_IS",
+   "label": "IS"
+  },
+  {
+   "code": "COND_TYPE_NORMAL",
+   "label": "Normal"
+  }
+ ],
+ "reasonCodes": [
+  {
+   "code": "COMPLETE_MD",
+   "label": "Complete (MD mark)"
+  },
+  {
+   "code": "SUPPLY_FREE_STOCK",
+   "label": "Supply from free stock"
+  },
+  {
+   "code": "MD_DECISION_DEAD_STOCK",
+   "label": "MD decision – dead stock check"
+  },
+  {
+   "code": "KGP_COMPLETE_TO_PP",
+   "label": "KGP complete – to Poly Park"
+  },
+  {
+   "code": "BALANCE_MISMATCH",
+   "label": "Balance mismatch C&R {crQty} km vs SFG {sfgQty}"
+  },
+  {
+   "code": "NOT_IN_LOT",
+   "label": "Not in any lot"
+  },
+  {
+   "code": "CANCELLED_KGP",
+   "label": "Cancelled at KGP"
+  },
+  {
+   "code": "NOT_IN_APPROVED_LOT",
+   "label": "Not in approved lot"
+  }
+ ],
+ "orderDecisionReasonCodes": [
+  {
+   "prodOrder": "P726Y-00265",
+   "reasonCode": "COMPLETE_MD"
+  },
+  {
+   "prodOrder": "P726Y-00266",
+   "reasonCode": "COMPLETE_MD"
+  },
+  {
+   "prodOrder": "P726Y-00268",
+   "reasonCode": "COMPLETE_MD",
+   "stagesText": "insulation + laying"
+  },
+  {
+   "prodOrder": "P126Y-00761",
+   "reasonCode": "MD_DECISION_DEAD_STOCK"
+  },
+  {
+   "prodOrder": "P126Y-00762",
+   "reasonCode": "MD_DECISION_DEAD_STOCK"
+  },
+  {
+   "prodOrder": "P126Y-00817",
+   "reasonCode": "MD_DECISION_DEAD_STOCK"
+  },
+  {
+   "prodOrder": "P726Y-00235",
+   "reasonCode": "KGP_COMPLETE_TO_PP"
+  },
+  {
+   "prodOrder": "P726Y-00291",
+   "reasonCode": "CANCELLED_KGP"
+  },
+  {
+   "prodOrder": "P726Y-00292",
+   "reasonCode": "CANCELLED_KGP"
+  },
+  {
+   "prodOrder": "P726Y-00293",
+   "reasonCode": "CANCELLED_KGP"
+  }
+ ],
+ "toConfirm": [
+  {
+   "seq": 1,
+   "machine": "Skip (12+7)-2 · Skip 7",
+   "orderRef": "P726Y-00297 (Free stock)",
+   "field": "Machine + rate",
+   "valueUsed": "25 / 13 core km/day",
+   "who": "Mukesh"
+  },
+  {
+   "seq": 2,
+   "machine": "MS-14",
+   "orderRef": "240, 300 sq mm",
+   "field": "Wire construction",
+   "valueUsed": "19-wire",
+   "who": "Mukesh"
+  },
+  {
+   "seq": 3,
+   "machine": "Skip 8",
+   "orderRef": "P726Y-00115 (Rabbit)",
+   "field": "Rate",
+   "valueUsed": "40 km/day",
+   "who": "Mukesh"
+  },
+  {
+   "seq": 4,
+   "machine": "Buncher 4",
+   "orderRef": "P726Y-00298",
+   "field": "Rate",
+   "valueUsed": "15 core km/day",
+   "who": "Mukesh"
+  },
+  {
+   "seq": 5,
+   "machine": "Extruder 51",
+   "orderRef": "P726Y-00295",
+   "field": "HDPE rate · diameter",
+   "valueUsed": "13 km/day · 5 t/day",
+   "who": "Mukesh"
+  },
+  {
+   "seq": 6,
+   "machine": "Armouring 5",
+   "orderRef": "P726Y-00301",
+   "field": "Armour size",
+   "valueUsed": "BOM 4×0.80 · Lot 4×0.6",
+   "who": "MD"
+  },
+  {
+   "seq": 7,
+   "machine": "Laying / Extruder",
+   "orderRef": "P726Y-00303",
+   "field": "SFG entry",
+   "valueUsed": "Inner 1.0 km · Laying 0.5 km",
+   "who": "Mukesh"
+  }
+ ],
+ "autoToConfirm": [
+  {
+   "when": "MachineMen.menPerShift is null",
+   "machine": "<list of machines, joined by \", \">",
+   "orderRef": "–",
+   "field": "Men per shift",
+   "valueUsed": "blank",
+   "who": "MD"
+  },
+  {
+   "when": "job item has no BomLine",
+   "machine": "<machine>",
+   "orderRef": "<prodOrder>",
+   "field": "BOM",
+   "valueUsed": "not in ERP BOM",
+   "who": "Samrat"
+  },
+  {
+   "when": "S9 drum key not found",
+   "machine": "<machine>",
+   "orderRef": "<prodOrder>",
+   "field": "Drum size",
+   "valueUsed": "not in RM Requirement sheet",
+   "who": "Samrat"
+  }
+ ],
+ "actionOwners": {
+  "SETUP_CHANGE": "Shift supervisor",
+  "ASSEMBLE_FG_DRUM": "Drum assembly",
+  "VOLTAGE_HALT": "Shift supervisor",
+  "FILL_MEN": "MD",
+  "LABOUR_OTHER_USE": "Mukesh",
+  "CONFIRM": "(from the to-confirm row)",
+  "RM_ISSUE": "KGP RM store"
+ },
+ "actionLabels": {
+  "SETUP_CHANGE": "Setup change",
+  "ASSEMBLE_FG_DRUM": "Assemble FG drum",
+  "VOLTAGE_HALT": "Voltage change halt",
+  "FILL_MEN": "Fill value",
+  "LABOUR_OTHER_USE": "Utilize for other purposes",
+  "CONFIRM": "Confirm",
+  "RM_ISSUE_FIRST": "Issue to machines",
+  "RM_ISSUE_DAILY": "Issue + tick Done",
+  "NONE": "None",
+  "RUN_MACHINE_PAGES": "Run machine pages · date order",
+  "RUN_JOBS": "Run jobs · date order",
+  "ERP_ENTRY": "ERP production entry · same shift"
+ },
+ "actionBy": {
+  "RUN_MACHINE_PAGES": "Daily",
+  "RUN_JOBS": "Daily",
+  "ERP_ENTRY": "Each shift"
+ },
+ "pageLabels": {
+  "Summary": "FOR INFORMATION ONLY – shift supervisors · action: Mukesh, MD",
+  "All machines at a glance": "FOR INFORMATION ONLY – shift supervisors · action: Mukesh, MD",
+  "All machines at a glance p2": "FOR INFORMATION ONLY – shift supervisors",
+  "Raw material": "FOR ACTION – KGP RM store (Prabhat Ranjan Pal, Santosh Ratho)",
+  "Section": "FOR ACTION – Shift supervisors and machine operators"
+ },
+ "colours": {
+  "primary": "#1c3a6b",
+  "primaryTint": "#e6ecf5",
+  "secondary": "#c2410c",
+  "secondaryTint": "#fbe9df",
+  "line": "#9aa7bd",
+  "muted": "#5b6577",
+  "grey": "#f4f6f9"
+ },
+ "cardFormat": {
+  "lowLoadDays": 3,
+  "actionByTime": "08:00",
+  "sectionOverviewMaxActions": 12,
+  "watermark": "FOR REVIEW PURPOSE ONLY",
+  "inspectionReviewTime": "10:00"
+ }
+}

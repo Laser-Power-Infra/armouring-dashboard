@@ -1,19 +1,28 @@
 import { cachedIssues } from "@/lib/cached";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ddMonYy } from "@/lib/cards/calendar";
-import type { CalCell } from "@/lib/cards/calendar";
+import { addDays, type CalCell } from "@/lib/cards/calendar";
 import { issueName, versionLabel, type Issue } from "@/lib/cards/data";
 import { MainNav } from "@/components/dash/main-nav";
+import { buttonClass } from "@/components/ui/button";
 import { AccountMenu } from "@/components/dash/account-menu";
 import { ConfirmButton, IssuePicker, PrintButton, RegenerateButton } from "./_controls";
 
 export const CARD_TABS = [
-  { href: "/cards/production", label: "Production", title: "KGP Machine Production Cards" },
-  { href: "/cards/labour", label: "Labour", title: "KGP Labour Allocation Card" },
-  { href: "/cards/drum-requirement", label: "Drum requirement", title: "KGP Finished Goods Drum Requirement Card" },
-  { href: "/cards/drum-assembly", label: "Drum assembly", title: "KGP Drum Assembly Card" },
+  { href: "/cards/production", label: "Production", title: "KGP Machine Production Cards", file: "KGP_Machine_Production_Cards" },
+  { href: "/cards/labour", label: "Labour", title: "KGP Labour Allocation Card", file: "KGP_Labour_Allocation_Card" },
+  { href: "/cards/drum-requirement", label: "Drum requirement", title: "KGP Finished Goods Drum Requirement Card", file: "KGP_Finished_Goods_Drum_Requirement_Card" },
+  { href: "/cards/drum-assembly", label: "Drum assembly", title: "KGP Drum Assembly Card", file: "KGP_Drum_Assembly_Cards" },
 ] as const;
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** PDF file name of the build spec 2.1: <card>_<DD>-<DD+14><Mon>_V<DDMon>-R<n>. */
+export function pdfName(file: string, i: Pick<Issue, "d0" | "issueDate" | "rev">) {
+  const end = addDays(i.d0, 14);
+  return `${file}_${i.d0.slice(8)}-${end.slice(8)}${MON[+end.slice(5, 7) - 1]}_V${i.issueDate.slice(8)}${MON[+i.issueDate.slice(5, 7) - 1]}-R${i.rev}`;
+}
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -47,7 +56,18 @@ export function CardShell({ active, picked, variant = "", children }: { active: 
           <div className="ml-auto flex items-center gap-2">
             {picked && <IssuePicker current={picked.issue.id} issues={picked.issues.map((i) => ({ id: i.id, name: issueName(i) }))} />}
             {active === "/cards/production" && <RegenerateButton />}
+            {active === "/cards/production" && <Link href="/cards/rules" className={buttonClass()}>Card 1 rules</Link>}
             {picked?.issue.review && <ConfirmButton id={picked.issue.id} />}
+            {picked && (
+              // The server prints the card with headless Chrome (app/cards/pdf) and sends it as a file.
+              <a
+                className={buttonClass()}
+                href={`/cards/pdf?${new URLSearchParams({ card: active.slice(7), issue: String(picked.issue.id), name: pdfName(CARD_TABS.find((t) => t.href === active)!.file, picked.issue) })}`}
+                download
+              >
+                Download PDF
+              </a>
+            )}
             {picked && <PrintButton />}
             <AccountMenu />
           </div>

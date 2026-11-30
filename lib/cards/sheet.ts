@@ -20,8 +20,31 @@ export type PlanRow = {
   sizeCore: string;
   material: string;
   feed: string;
-  feedStatus: "ok" | "drum" | "wait";
+  feedStatus: "ok" | "drum" | "wait" | "halt";
   job: string;
+  /** Card 1 guide v4: ACSR drum line, materials for the raw-material tables, share of the machine day used. */
+  drumNote?: string | null;
+  materials?: { material: string; kg: number }[];
+  timeUsed?: number;
+  /** The 8 cards (guides v1, 26-Nov-26, section 3): structured fields; absent on rows from before them. */
+  customer?: string | null;
+  cable?: string | null;
+  jobSpec?: string | null;
+  change?: boolean;
+  feeds?: Feed[];
+};
+/** One feed of a job (guides v1, 3.2). Days are yyyy-mm-dd, or a fixed text ("1 day"). */
+export type Feed = {
+  item: string;
+  source: "STOCK" | "MACHINE" | "STOCK_MACHINE" | "RM_STORE" | "DRUM_YARD" | "HALT" | "COND_TYPE_IS" | "COND_TYPE_NORMAL";
+  fromMachine?: string | null;
+  firstDay?: string | null;
+  lastDay?: string | null;
+  stockQty?: number | null;
+  unit?: string | null;
+  drumCode?: string | null;
+  drumName?: string | null;
+  drumMetres?: number | null;
 };
 export type LabourRow = {
   version: string;

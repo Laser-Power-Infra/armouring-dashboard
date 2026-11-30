@@ -4,9 +4,13 @@ import type { PrismaClient } from "../generated/prisma/client.ts";
 import { batchGet } from "../sheets/client.ts";
 import { allocateLabour, readLabourSources, type LabourGrids } from "./build-labour.ts";
 import { planDrums, readDrumSources, type DrumGrids } from "./build-drums.ts";
-import { ddMonYy, dMon } from "./calendar.ts";
-import { planCard1 } from "./plan.ts";
+import { addDays, ddMonYy, dMon } from "./calendar.ts";
+import { planCard1, ppcOrders } from "./plan.ts";
 import { parseSources, pullCheck, readSources, storeSources, type Grids } from "./sources.ts";
+import { readSfg, withClone } from "./clone.ts";
+import { latestRules, rulesToConfirm } from "./rules.ts";
+import { notPlannedRows, toConfirmRows } from "./v5/lists.ts";
+import { loadR2 } from "./v5/rules.ts";
 import { parseCardPlan, parseDrumAssembly, parseDrumNeed, parseDrumStock, parseLabour, parseSpareMen, parseVersion } from "./sheet.ts";
 
 export type CardTabs = Record<"plan" | "labour" | "spare" | "need" | "assembly" | "stock", unknown[][]>;
@@ -105,40 +109,96 @@ export type BuildOptions = {
   now?: Date;
   /** The issuer's text for this version. */
   note?: string;
-  /** Scheduled runs: store no new revision when the cards would come out the same as the latest issue. */
-  ifChanged?: boolean; read?: () => Promise<Grids>; readLabour?: () => Promise<LabourGrids>; readDrums?: () => Promise<DrumGrids> };
+  /** Who asked for this version: "<user email>" from the cards page, "MCP <email>" from the MCP tool. */
+  by?: string;
+  read?: () => Promise<Grids>; readLabour?: () => Promise<LabourGrids>; readDrums?: () => Promise<DrumGrids> };
 
 /** A sync_runs row for a tab read without error. */
 const readOk = (source: string, tab: string, grid: unknown[]) => ({ source, tab, rows: grid.length, ok: true });
 
 /** Settings key: how long the last full sync took, in ms. The Connectors page shows it as the estimate. */
 export const LAST_SYNC_MS = "last_sync_ms";
+/** Settings key: orders over 99% done in SFG (every stage) or ERP (FG produced) but still open in SFG, kept out of the plan (PPC page). */
+export const PPC_ORDERS = "ppc_orders";
+export type PpcRow = { prodOrder: string; party: string | null; fgItem: string | null; lowestPct: number; erpPct: number | null; lot: string | null; clubStatus: string | null; left: string[] };
 
-/**
- * The four cards built in the app: sync the sheets, plan Card 1, then place the men (Card 2) and count the
- * drums (Cards 3 and 4) from that plan. Day 0 is today in plant time. Every build is a new revision of today's issue.
- * A run that finishes records how long it took.
- */
-export async function buildCards(db: PrismaClient, opts: BuildOptions = {}) {
+/** Runs `f` and records how long it took: the Connectors page shows it as the estimate. */
+async function timed<T>(db: PrismaClient, f: () => Promise<T>) {
   const start = Date.now();
-  const r = await build(db, opts);
+  const r = await f();
   const value = Date.now() - start;
   await db.setting.upsert({ where: { key: LAST_SYNC_MS }, create: { key: LAST_SYNC_MS, value, description: "Duration of the last full sync, ms", updatedBy: "sync" }, update: { value, updatedBy: "sync" } });
   return r;
 }
 
-async function build(db: PrismaClient, { now = new Date(), note = "", ifChanged = false, read = readSources, readLabour = readLabourSources, readDrums = readDrumSources }: BuildOptions) {
+/**
+ * Data only: reads the sheets and SFG and stores the source tables (Club & Run, order lines, BOM, stock…). Makes no card.
+ * The scheduled job and the Connectors "Sync now" button run this; cards are made only when someone asks (buildCards).
+ */
+export const syncSources = (db: PrismaClient, { now = new Date(), read = readSources }: Pick<BuildOptions, "now" | "read"> = {}) =>
+  timed(db, async () => {
+    const { pull } = await sync(db, now, read);
+    return { pulledAt: pull.pulledAt, problem: pull.problem };
+  });
+
+/**
+ * A new version of the cards, made only on request (cards page button or the MCP tool generate_cards, 30-Nov-26): syncs
+ * every source, plans Card 1 from the data as it is at that moment, places the men (Card 2), counts the drums (Cards 3
+ * and 4) and stores it all as the next revision with the next Production Card No. Earlier versions are kept as they were.
+ */
+export const buildCards = (db: PrismaClient, opts: BuildOptions = {}) => timed(db, () => build(db, opts));
+
+async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>) {
   const grids = await read().catch(async (e) => {
     await db.syncRun.create({ data: { source: "S1 S3 S4 S8 RM", tab: "*", rows: 0, ok: false } });
     throw e;
   });
-  const pull = pullCheck(grids.readme, now);
-  const tables = await storeSources(db, parseSources(grids), pull.pulledAt);
+  // SFG (Data API or clone), when set and readable, replaces the sheets it holds (clone.ts); unreadable = the sheets alone, logged.
+  const clone = await readSfg().catch(async (e) => {
+    await db.syncRun.create({ data: { source: "SFG clone", tab: (e as Error).message.slice(0, 200), rows: 0, ok: false } });
+    return null;
+  });
+  // The sheets no longer give order lines (S8 dropped): without the clone there is nothing to plan from.
+  if (!clone && !grids.lines.length) throw new Error("Cards not built: SFG could not be read (SFG_DATA_API_URL / SFG_CLONE_URL). See SFG on the Connectors page.");
+  const pull = pullCheck(clone?.pulledAt ?? grids.readme, now);
+  const sheet = parseSources(grids);
+  // Every order of Club & Run (sheet and dashboard) is pulled from the clone, P1 HT core orders included (guide v4, 1.1).
+  const clubOrders = new Set([...sheet.orders, ...(await db.kgpOrder.findMany({ select: { prodOrder: true } }))].map((o) => o.prodOrder));
+  const tables = await storeSources(db, clone ? withClone(sheet, clone, clubOrders) : sheet, pull.pulledAt);
+  const ppc = ppcOrders(tables);
+  const clubBy = new Map(tables.orders.map((o) => [o.prodOrder, o]));
+  const ppcRows: PpcRow[] = tables.sfgOrders
+    .filter((o) => ppc.has(o.prodOrder))
+    .map((o) => {
+      const ls = tables.lines.filter((l) => l.prodOrder === o.prodOrder && l.netQty > 0);
+      return {
+        prodOrder: o.prodOrder, party: o.party, fgItem: o.fgItem, lowestPct: Math.min(...ls.map((l) => (l.doneQty / l.netQty) * 100)), erpPct: o.fgNet ? ((o.fgDone ?? 0) / o.fgNet) * 100 : null,
+        lot: clubBy.get(o.prodOrder)?.lotNo ?? null, clubStatus: clubBy.get(o.prodOrder)?.pendingFrom ?? null,
+        left: ls.filter((l) => l.balance > 0.05).map((l) => `${l.stage} ${l.doneQty}/${l.netQty} (${l.balance.toFixed(2)} left)`),
+      };
+    })
+    .sort((a, b) => a.prodOrder.localeCompare(b.prodOrder));
+  const ppcValue = { at: pull.pulledAt, rows: ppcRows };
+  await db.setting.upsert({ where: { key: PPC_ORDERS }, create: { key: PPC_ORDERS, value: ppcValue, description: "Orders over 99% FG produced, kept out of the plan", updatedBy: "sync" }, update: { value: ppcValue, updatedBy: "sync" } });
+  return { tables, pull };
+}
+
+async function build(db: PrismaClient, { now = new Date(), note = "", by, read = readSources, readLabour = readLabourSources, readDrums = readDrumSources }: BuildOptions) {
+  const { tables, pull } = await sync(db, now, read);
   if (pull.problem) throw new Error(`Cards not built: ${pull.problem}`);
 
-  const d0 = new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
-  const { rows, notPlanned } = planCard1(tables, d0);
-  if (!rows.length) throw new Error("Cards not built: the plan has no job lines");
+  // Day 0 = the day after the SFG pull (guide v4, 3); the pull is at most 18 hours old.
+  const d0 = addDays(/^\d{4}-\d{2}-\d{2}/.exec(pull.pulledAt)?.[0] ?? new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10), 1);
+  const rules = await latestRules(db);
+  const plan = planCard1(tables, d0, rules.rules);
+  const { rows } = plan;
+  if (!plan.periodEnd) throw new Error("Cards not built: the plan has no job lines");
+  const notPlanned = plan.notPlanned.map((n) => `${n.orderText}: ${n.reason}`);
+  const toConfirm = [...rulesToConfirm(rules.rules), ...plan.toConfirm];
+  // The 8 cards (guides v1, 26-Nov-26): their not-planned and to-confirm rows.
+  const r2 = await loadR2(db);
+  const notPlanned5 = notPlannedRows(plan.notPlanned5, r2);
+  const toConfirm5 = toConfirmRows(plan, r2, rules.rules, tables.men);
   const [men, drums] = await Promise.all([
     attempt(async () => {
       const g = await readLabour();
@@ -153,20 +213,31 @@ async function build(db: PrismaClient, { now = new Date(), note = "", ifChanged 
       return planDrums(rows, g, d0, tables.drums);
     }),
   ]);
-  // Same day 0 and the same rows and reasons = the same cards. The SFG pull time is left out: a new pull of the same data changes nothing.
-  const fingerprint = createHash("sha256").update(JSON.stringify({ d0, rows, notPlanned, men, drums })).digest("hex");
+  // Stored with the issue: two versions with the same fingerprint planned the same cards (the SFG pull time is left out).
+  // The 8 cards' extra fields are left out, so the first build after they came does not count as a change.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const oldRows = rows.map(({ customer, cable, jobSpec, change, feeds, ...r }) => r);
+  const fingerprint = createHash("sha256").update(JSON.stringify({ d0, rows: oldRows, notPlanned, toConfirm, rules: rules.version, men, drums, halts: plan.halts })).digest("hex");
   return db.$transaction(
     async (tx) => {
-      const prev = await tx.cardIssue.findFirst({ orderBy: [{ issueDate: "desc" }, { rev: "desc" }], select: { id: true, version: true, fingerprint: true } });
-      if (ifChanged && prev?.fingerprint === fingerprint) return { issueId: prev.id, version: prev.version, d0, unchanged: true as const, jobLines: rows.length, notPlanned, labourProblem: men.problem ?? men.ok?.warning ?? null, drumProblem: drums.problem };
+      const prev = await tx.cardIssue.findFirst({ orderBy: [{ issueDate: "desc" }, { rev: "desc" }], select: { id: true } });
       const last = await tx.cardIssue.aggregate({ where: { issueDate: date(d0) }, _max: { rev: true } });
       const rev = (last._max.rev ?? 0) + 1;
       const version = `${ddMonYy(d0)} / Rev ${rev}`;
+      // Production Card No.: the next number on every card made (guide v4, 3); all four cards of the issue share it.
+      const cardNo = ((await tx.cardIssue.aggregate({ _max: { cardNo: true } }))._max.cardNo ?? 0) + 1;
       const issue = await tx.cardIssue.create({
-        data: { version, issueDate: date(d0), rev, d0: date(d0), s8PulledAt: pull.pulledAt, notPlanned, fingerprint, prevIssueId: prev?.id, issueNote: note.trim(), review: true, rosterName: men.ok?.rosterName, labourProblem: men.problem ?? men.ok?.warning, drumProblem: drums.problem },
+        data: {
+          version, issueDate: date(d0), rev, d0: date(d0), s8PulledAt: pull.pulledAt, notPlanned, fingerprint, prevIssueId: prev?.id, issueNote: note.trim(), issuedBy: by ?? null, review: true, rosterName: men.ok?.rosterName, labourProblem: men.problem ?? men.ok?.warning, drumProblem: drums.problem,
+          cardNo, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts,
+        },
       });
       const issueId = issue.id;
-      await tx.cardPlan.createMany({ data: rows.map((r) => ({ ...drop(r), issueId, day: date(r.day) })) });
+      await tx.cardPlan.createMany({ data: rows.map((r) => ({ ...drop(r), issueId, day: date(r.day), materials: r.materials ?? [] })) });
+      await tx.cardNotPlanned.createMany({ data: plan.notPlanned.map((n, seq) => ({ ...n, issueId, seq })) });
+      await tx.cardToConfirm.createMany({ data: toConfirm.map((text, seq) => ({ text, issueId, seq })) });
+      await tx.card5NotPlanned.createMany({ data: notPlanned5.map((n, seq) => ({ ...n, issueId, seq })) });
+      await tx.card5ToConfirm.createMany({ data: toConfirm5.map((t, i) => ({ ...t, issueId, seq: i + 1 })) });
       if (men.ok) {
         await tx.cardLabour.createMany({ data: men.ok.labour.map((r) => ({ ...drop(r), issueId, day: date(r.day) })) });
         await tx.cardSpareMen.createMany({ data: men.ok.spare.map((r) => ({ ...drop(r), issueId, day: date(r.day) })) });
@@ -176,7 +247,7 @@ async function build(db: PrismaClient, { now = new Date(), note = "", ifChanged 
         await tx.cardDrumAssembly.createMany({ data: drums.ok.assembly.map((r) => ({ ...drop(r), issueId, assembleBy: date(r.assembleBy), was: r.was ? date(r.was) : null, usedOn: date(r.usedOn) })) });
         await tx.cardDrumStock.createMany({ data: drums.ok.stock.map((r) => ({ ...r, issueId })) });
       }
-      return { issueId, version, d0, unchanged: false as const, jobLines: rows.length, notPlanned, labourProblem: men.problem ?? men.ok?.warning ?? null, drumProblem: drums.problem };
+      return { issueId, version, cardNo, d0, jobLines: rows.length, notPlanned, labourProblem: men.problem ?? men.ok?.warning ?? null, drumProblem: drums.problem };
     },
     { timeout: 60_000, maxWait: 20_000 }, // maxWait: a suspended Neon database takes several seconds to wake
   );

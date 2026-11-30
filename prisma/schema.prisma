@@ -262,11 +262,17 @@ model CardIssue {
   notPlanned  String[]  @default([]) @map("not_planned") // orders / items the build could not plan, with the reason
   prevIssueId   Int?    @map("prev_issue_id") // the issue this one replaces (Card 3 guide v4, section 2)
   issueNote     String  @default("") @map("issue_note") // the text the issuer writes for this version
+  issuedBy      String? @map("issued_by") // who asked for this version: user email, or "MCP <email>" (versions are made only on request)
   review        Boolean @default(false) // true until the issue is confirmed: prints the review mark
   rosterName    String? @map("roster_name") // title of the roster sheet Card 2 was built from
   labourProblem String? @map("labour_problem") // why Card 2 could not be built, if so
   drumProblem   String? @map("drum_problem") // why Cards 3 and 4 could not be built, if so
   fingerprint   String? // hash of what was built: a scheduled run stores no new revision when it is unchanged
+  cardNo        Int?      @unique @map("card_no") // Card 1 guide v4: "Production Card No. n"; null on issues before v4
+  periodEnd     DateTime? @map("period_end") @db.Date // last day with a planned job
+  rulesVersion  Int?      @map("rules_version") // card1_rules version the plan used
+  bottleneck    String? // slowest step: the candidate machine with the most machine-days of work
+  halts         Json?   // [{ machine, day, note }]: off days with a note, e.g. the Sioplas kV changeover (no job line)
 
   plan         CardPlan[]
   labour       CardLabour[]
@@ -274,6 +280,10 @@ model CardIssue {
   drumNeed     CardDrumNeed[]
   drumAssembly CardDrumAssembly[]
   drumStock    CardDrumStock[]
+  notPlannedRows CardNotPlanned[]
+  toConfirm      CardToConfirm[]
+  notPlanned5    Card5NotPlanned[]
+  toConfirm5     Card5ToConfirm[]
 
   @@unique([version, d0])
   @@unique([issueDate, rev])
@@ -298,11 +308,169 @@ model CardPlan {
   sizeCore   String    @map("size_core")
   material   String
   feed       String
-  feedStatus String    @map("feed_status") // CHECK: ok | drum | wait
+  feedStatus String    @map("feed_status") // CHECK: ok | drum | wait | halt
   job        String
+  drumNote   String?   @map("drum_note") // ACSR: drums needed from the yard that day
+  materials  Json      @default("[]") // [{material, kg}] for the raw-material tables
+  timeUsed   Float     @default(0) @map("time_used") // share of the machine day used (qty / rate)
+  // The 8 cards (guides v1, 26-Nov-26, section 2); null / empty on issues built before them.
+  customer   String? // party short name
+  cable      String? // cable text
+  jobSpec    String?   @map("job_spec") // job without the change suffix
+  change     Boolean   @default(false) // armour differs from the previous armouring job
+  feeds      Json      @default("[]") // [{item, source, fromMachine, firstDay, lastDay, stockQty, unit, drumCode, drumName, drumMetres}]
 
   @@index([issueId, rowNo])
   @@map("card_plan")
+}
+
+// Card 1 cover: orders not planned, with the reason.
+model CardNotPlanned {
+  id        Int       @id @default(autoincrement())
+  issueId   Int       @map("issue_id")
+  issue     CardIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  seq       Int
+  orderText String    @map("order_text")
+  reason    String
+
+  @@index([issueId, seq])
+  @@map("card_not_planned")
+}
+
+// Card 1 cover: values to confirm (rule notes and blanks found while building).
+model CardToConfirm {
+  id      Int       @id @default(autoincrement())
+  issueId Int       @map("issue_id")
+  issue   CardIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  seq     Int
+  text    String
+
+  @@index([issueId, seq])
+  @@map("card_to_confirm")
+}
+
+// The 8 cards: orders not planned, grouped by customer + lot + reason code (guide 1, section 3).
+model Card5NotPlanned {
+  id         Int       @id @default(autoincrement())
+  issueId    Int       @map("issue_id")
+  issue      CardIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  seq        Int
+  customer   String
+  orders     String
+  lot        String
+  reasonCode String?   @map("reason_code") // one code of c5_reason_code; null = none fits ("to confirm")
+  crQty      Float?    @map("cr_qty") // BALANCE_MISMATCH: Club & Run pending km
+  sfgQty     Float?    @map("sfg_qty")
+
+  @@index([issueId, seq])
+  @@map("card5_not_planned")
+}
+
+// The 8 cards: values to confirm, from c5_to_confirm plus the autoToConfirm rules.
+model Card5ToConfirm {
+  id        Int       @id @default(autoincrement())
+  issueId   Int       @map("issue_id")
+  issue     CardIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  seq       Int
+  machine   String
+  orderRef  String    @map("order_ref")
+  field     String
+  valueUsed String    @map("value_used")
+  who       String
+
+  @@index([issueId, seq])
+  @@map("card5_to_confirm")
+}
+
+// ── The 8 cards' rules (kgp_cards_v5_rules.json, R2), replaced whole on each new version ──
+model C5Section {
+  seq     Int      @id
+  section String   @unique
+  groups  String[]
+  cardNo  Int      @map("card_no")
+  fileKey String   @map("file_key")
+  // Card No. 2 templates (v5.1): card title, the head the section card is for, the shift supervisors who act on it.
+  title       String @default("")
+  head        String @default("")
+  supervisors String @default("")
+
+  @@map("c5_section")
+}
+
+model C5Machine {
+  seq              Int      @id
+  machine          String   @unique
+  grp              String
+  section          String
+  shift            String
+  feedFromIfNoJobs String[] @map("feed_from_if_no_jobs")
+  inspection       String? // checklist variant of its inspection card (Card No. 2); null = no inspection card
+
+  @@map("c5_machine")
+}
+
+model C5MachineRate {
+  id        Int    @id @default(autoincrement())
+  machine   String
+  seq       Int
+  condition String
+  value     String
+  unit      String
+
+  @@map("c5_machine_rate")
+}
+
+// feedSources, actionLabels, pageLabels, loadStatus, cardFormat, colours and the version, keyed "<kind>:<code>".
+model C5Label {
+  key   String @id
+  label String
+
+  @@map("c5_label")
+}
+
+model C5ActionOwner {
+  action String @id
+  who    String
+
+  @@map("c5_action_owner")
+}
+
+model C5ReasonCode {
+  code  String @id
+  label String
+
+  @@map("c5_reason_code")
+}
+
+model C5ToConfirm {
+  seq       Int    @id
+  machine   String
+  orderRef  String @map("order_ref")
+  field     String
+  valueUsed String @map("value_used")
+  who       String
+
+  @@map("c5_to_confirm")
+}
+
+model C5OrderReason {
+  prodOrder  String  @id @map("prod_order")
+  reasonCode String  @map("reason_code")
+  stagesText String? @map("stages_text")
+
+  @@map("c5_order_reason")
+}
+
+// Card 1 rules of the MD (card1_rules_v4.json). Each change is a new version; old versions are kept.
+model Card1Rules {
+  version Int      @id
+  rules   Json
+  by      String // user email, "MCP <email>" or the seed file
+  why     String
+  changes Json     @default("[]") // [{path, old, new}]
+  at      DateTime @default(now()) @db.Timestamptz
+
+  @@map("card1_rules")
 }
 
 // Card 2: operator and helpers per machine per shift.
@@ -459,6 +627,7 @@ model KgpOrder {
   customerDate      DateTime? @map("customer_date") @db.Date
   promisedOn        DateTime? @map("promised_on") @db.Date // FG ready date given when the MD decided
   addedAt           DateTime? @map("added_at") @db.Timestamptz // when the sync added it; null = came from the sheet
+  mdComplete        String[]  @default([]) @map("md_complete") // CR-B-08: stages the MD marked Complete (CONDUCTOR … FINISH); kept across syncs
 
   @@map("kgp_orders")
 }
@@ -492,6 +661,8 @@ model KgpOrderLine {
   sfgBom    String? @map("sfg_bom")
   fgItemCode String? @map("fg_item_code") // S8 Order lines N
   contractNo String? @map("contract_no") // S8 Order lines Q
+  sfgLevel4  String?   @map("sfg_level4") // SFG_LEVEL_4_NAME: 7 STRAND / 37 STRAND / SHAPED / COMPACT
+  pulledAt   DateTime? @map("pulled_at") @db.Timestamptz // time of the SFG pull
 
   @@unique([prodOrder, stage, sfgCode])
   @@map("kgp_order_lines")

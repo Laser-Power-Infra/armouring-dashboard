@@ -2,13 +2,16 @@
 
 import { changed } from "@/lib/cached";
 import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { buildCards } from "@/lib/cards/load";
 
-/** Syncs every source table and stores a new revision of today's four cards. Returns the reason when it cannot. */
+/** Syncs every source table and stores a new version of the cards from that data. Returns the reason when it cannot. */
 export async function regenerateCards(_prev: string | null, note: string): Promise<string | null> {
+  const user = (await auth())?.user;
+  if (!user) return "Sign in to make a new version of the cards.";
   try {
-    await buildCards(db, { note: String(note ?? "").slice(0, 500) });
+    await buildCards(db, { note: String(note ?? "").slice(0, 500), by: user.email ?? user.name ?? "signed-in user" });
   } catch (e) {
     // The sheets may still have been read and stored before the cards failed.
     changed();
