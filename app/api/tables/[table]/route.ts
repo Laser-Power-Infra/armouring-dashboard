@@ -6,5 +6,5 @@ import { fetchFacet, fetchRows } from "@/lib/tables/query";
 /** One page of a dashboard table: paged, sorted, searched and filtered in the database. */
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/tables/[table]">) {
   const { table } = await ctx.params;
-  return handleRows(table, req.nextUrl.searchParams, { env: getTableEnv, fetchRows, fetchFacet });
+  return handleRows(table, req.nextUrl.searchParams, { env: () => getTableEnv(req.nextUrl.searchParams.get("machine") ?? undefined), fetchRows, fetchFacet });
 }

@@ -60,14 +60,14 @@ async function run({ q, issue, machine, order, text }: Ctx): Promise<Reply> {
   const issued = async (title: string, columns: string[], rows: Cell[][]): Promise<Reply> => ({ answer: { title, view: "issued", ...issuedStamp(issue), columns, ...cut(rows) } });
   const live = async (title: string, columns: string[], rows: Cell[][]): Promise<Reply> => ({ answer: { title, view: "live", ...(await liveStamp()), columns, ...cut(rows) } });
   const card = async () => {
-    const d = await cachedCards5(issue.id);
+    const d = await cachedCards5("kgp", issue.id);
     if (!d) throw new Error(`Card ${issue.version} has no data.`);
     return d;
   };
 
   switch (q.id) {
     case "lots_waiting": {
-      const { views } = await clubData();
+      const { views } = await clubData("kgp");
       return live("Lots waiting for the MD's approval", ["Lot", "What is clubbed", "Total km", "Left km"], views.filter(pendingApproval).map((v) => [v.lotNo, v.whatClubbed ?? "", v.totalKm, v.leftKm]));
     }
     case "not_planned": {
@@ -91,16 +91,16 @@ async function run({ q, issue, machine, order, text }: Ctx): Promise<Reply> {
       return live(`SFG changes since ${issue.cardNo ? `Card No. ${issue.cardNo}` : issue.version}`, ["SFG line", "Done (old → new)", "PD (old → new)", "By", "SFG time"], rows.map((r) => [r.lineId, `${r.oldDone ?? "–"} → ${r.newDone ?? "–"}`, `${r.oldPd ?? "–"} → ${r.newPd ?? "–"}`, r.updatedBy ?? "", r.updatedAt ?? ""]));
     }
     case "left_to_make": {
-      const { views } = await clubData();
+      const { views } = await clubData("kgp");
       return live("Left to make now, by lot", ["Lot", "State", "Left km", "Done %", "Expected finish"], views.filter((v) => v.state !== "DONE").map((v) => [v.lotNo, v.state, v.leftKm, v.pctDone, v.finish ?? "not known"]));
     }
     case "orders_no_lot": {
-      const { orders, profiles } = await clubData();
+      const { orders, profiles } = await clubData("kgp");
       const open = orders.filter((o) => !o.lotNo && !o.onHold && o.pendingFrom !== "Done" && !isStock(o));
       return live("Orders waiting with no lot", ["Order", "Party", "Cable", "km", "Pending from"], open.map((o) => [o.prodOrder, o.party ?? "", o.cable ?? "", profiles.get(o.prodOrder)?.km ?? "", profiles.get(o.prodOrder)?.pending ?? ""]));
     }
     case "lot_check": {
-      const d = await clubData();
+      const d = await clubData("kgp");
       const o = d.orders.find((x) => x.prodOrder === order);
       const p = d.profiles.get(order);
       if (!o || !p) return { reply: `No order ${order} in Club & Run.` };
@@ -113,7 +113,7 @@ async function run({ q, issue, machine, order, text }: Ctx): Promise<Reply> {
       return live(`Lot check: ${order} (in no lot) against the best lots`, ["Lot", "Fits", "Failed checks", "FG ready"], sug.map((s) => [s.lotNo, yes(s.fits), failed(s.checks).map((c) => c.code).join(", ") || "none", s.fgReady ?? "not known"]));
     }
     case "drum_shortage": {
-      const { need } = await cachedDrums(issue.id);
+      const { need } = await cachedDrums("kgp", issue.id);
       return issued("Drum need and shortage", ["Used on", "Order", "Party / cable", "Drum size", "Needed", "From stock", "To assemble", "Late"], need.filter((n) => n.toAssemble > 0 || n.late).map((n) => [n.usedOn, n.prodOrder, n.partyCable, n.drumSize, n.drumsNeeded, n.fromStock, n.toAssemble, n.late ? "late" : ""]));
     }
     case "machine_today":
@@ -158,7 +158,7 @@ export async function quickAnswer(id: string, about: { machine?: string; order?:
     machine = r.machine;
   }
   if (q.needs === "order" && !about.order) return { reply: "Give the order number." };
-  const issues = await cachedIssues();
+  const issues = await cachedIssues("kgp");
   const issue = issues.find((i) => i.id === about.issue_id) ?? issues[0];
   if (!issue) return { reply: "No production card has been made yet." };
   return run({ q, issue, machine, order: about.order?.toUpperCase() ?? "", text: about.rule_code ?? "" });
@@ -179,7 +179,7 @@ export async function ask(input: AskInput, user: Asker): Promise<Reply> {
   const params = new URLSearchParams(input.search);
   const allowed = QUESTIONS.filter((q) => canAsk(q, role));
   const q = input.id ? (allowed.find((x) => x.id === input.id) ?? null) : matchQuestion(text, allowed);
-  const issues = await cachedIssues();
+  const issues = await cachedIssues("kgp");
   const issue = issues.find((i) => String(i.id) === params.get("issue")) ?? issues[0];
   const machines = (await db.c5Machine.findMany({ select: { machine: true } })).map((m) => m.machine);
   const pageMachine = machines.find((m) => m === params.get("machine")) ?? null;

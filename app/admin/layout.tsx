@@ -8,10 +8,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <>
       <header className="sticky top-0 z-20 border-b border-line-2 bg-surface">
-        <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
-          <span className="hidden text-body font-semibold sm:inline">Kharagpur</span>
-          <MainNav />
-          <div className="ml-auto flex items-center gap-2">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
+          <MainNav plant="kgp" />
+          <div className="flex items-center gap-2">
             <AccountMenu />
           </div>
         </div>

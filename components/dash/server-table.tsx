@@ -10,7 +10,7 @@ async function firstPage(name: TableName, machineCode: string) {
   "use cache: remote";
   life();
   const def = TABLES[name];
-  return fetchRows(def, defaultParams(def, machineCode), await getTableEnv());
+  return fetchRows(def, defaultParams(def, machineCode), await getTableEnv(machineCode));
 }
 
 /**

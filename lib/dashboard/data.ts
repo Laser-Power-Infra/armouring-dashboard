@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { db } from "@/lib/db";
+import { db, sqlFor } from "@/lib/db";
+import { isPlant } from "@/lib/plants";
 import type { QueryEnv } from "@/lib/tables/query";
 import { avgPerWorkingDay, bobbinPool, bobbinTotals, dailyOutput, dayKey, lastShiftDays, shiftDayOf, sumKm, type Stage } from "./calc";
 import { entryDays, hasOrders, pendingTotals, waitingTotals, type StepKey } from "./totals";
@@ -188,9 +189,11 @@ export const getEntryDays = cache(async (machineCode: string) => {
 });
 
 /** What a table query needs beyond its params: the client, and the first shift day of the latest-entries window. */
-export const getTableEnv = cache(async (): Promise<QueryEnv> => {
+/** `machine`: the Club & Run tables pass the plant there (they have no machine), so each plant reads its own tables. */
+export const getTableEnv = cache(async (machine?: string): Promise<QueryEnv> => {
   const [today, n] = await Promise.all([getToday(), num("latest_entries_shift_days")]);
-  return { client: db, since: new Date(`${lastShiftDays(today, n ?? 7)[0]}T00:00:00Z`) };
+  const plant = machine?.toLowerCase() ?? "";
+  return { client: isPlant(plant) ? sqlFor(plant) : db, since: new Date(`${lastShiftDays(today, n ?? 7)[0]}T00:00:00Z`) };
 });
 
 /** "ARM5" -> "Armouring 5". Other codes are shown as they are. */

@@ -11,6 +11,11 @@ for (const file of [".env.local", ".env"]) {
 const directUrl =
   process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL?.replace("-pooler.", ".");
 
+// A plant other than Kharagpur keeps the same tables in its own Postgres schema (lib/plants.ts):
+//   PLANT_SCHEMA=dhulagori npx prisma migrate deploy
+const schema = process.env.PLANT_SCHEMA;
+const url = directUrl && schema ? `${directUrl}${directUrl.includes("?") ? "&" : "?"}schema=${schema}` : directUrl;
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
@@ -18,5 +23,5 @@ export default defineConfig({
     seed: "node prisma/seed.ts",
   },
   // The app itself uses the pooled DATABASE_URL via lib/db.ts.
-  datasource: { url: directUrl },
+  datasource: { url },
 });

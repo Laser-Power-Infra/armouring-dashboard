@@ -2,7 +2,8 @@
 // one of those clears the tag, so pages read the database once per change instead of on every view.
 // 'use cache: remote' keeps one copy shared by every server instance (in-memory would miss on each new instance).
 import { cacheLife, cacheTag, refresh, revalidateTag, updateTag } from "next/cache";
-import { db } from "@/lib/db";
+import { dbFor } from "@/lib/db";
+import type { PlantId } from "@/lib/plants";
 import { getCard1Extras, getCardPlan, getDrums, getIssues, getLabour } from "@/lib/cards/data";
 import { getCards5 } from "@/lib/cards/v5/data";
 import { isStock } from "@/lib/club/insight";
@@ -26,54 +27,62 @@ export function changed() {
 export const changedOutside = () => revalidateTag(TAG, { expire: 0 });
 
 /** Everything the Club & Run views need, plus yesterday's FG dates for the "moved" column. */
-export async function clubData() {
+export async function clubData(plant: PlantId) {
   "use cache: remote";
   life();
+  const db = dbFor(plant);
   const [club, prev] = await Promise.all([loadClub(db), prevEtas(db, plantToday())]);
   return { ...club, prev };
 }
 
 /** Orders waiting for the MD's decision: in no lot, not held, not given from stock, with work left at Kharagpur. */
-export async function inboxCount() {
+export async function inboxCount(plant: PlantId) {
   "use cache: remote";
   life();
+  const db = dbFor(plant);
   const open = await db.kgpOrder.findMany({ where: { lotNo: null, onHold: false, NOT: { pendingFrom: "Done" } }, select: { supplyFrom: true } });
   return open.filter((o) => !isStock(o)).length;
 }
 
-export async function cachedIssues() {
+export async function cachedIssues(plant: PlantId) {
   "use cache: remote";
   life();
+  const db = dbFor(plant);
   return getIssues(db);
 }
 
-export async function cachedCardPlan(issueId: number) {
+export async function cachedCardPlan(plant: PlantId, issueId: number) {
   "use cache: remote";
   life();
+  const db = dbFor(plant);
   return getCardPlan(db, issueId);
 }
 
-export async function cachedCard1Extras(issueId: number, rulesVersion: number | null) {
+export async function cachedCard1Extras(plant: PlantId, issueId: number, rulesVersion: number | null) {
   "use cache: remote";
   life();
+  const db = dbFor(plant);
   return getCard1Extras(db, issueId, rulesVersion);
 }
 
-export async function cachedDrums(issueId: number) {
+export async function cachedDrums(plant: PlantId, issueId: number) {
   "use cache: remote";
   life();
+  const db = dbFor(plant);
   return getDrums(db, issueId);
 }
 
-export async function cachedLabour(issueId: number) {
+export async function cachedLabour(plant: PlantId, issueId: number) {
   "use cache: remote";
   life();
+  const db = dbFor(plant);
   return getLabour(db, issueId);
 }
 
 /** One issue as the 8 cards read it (guides v1, 26-Nov-26). */
-export async function cachedCards5(issueId: number) {
+export async function cachedCards5(plant: PlantId, issueId: number) {
   "use cache: remote";
   life();
+  const db = dbFor(plant);
   return getCards5(db, issueId);
 }

@@ -825,3 +825,111 @@ model Feedback {
   @@index([userId])
   @@map("feedback")
 }
+
+// ── Dhulagori plant (demo) ──────────────────────────────────────────────
+// Dhulagori's own tables (MD 01-Dec-26: separate plant). Nothing here is read by a Kharagpur page, and no Kharagpur table is used for Dhulagori.
+/// ERP (master): production receipts per day, godown and item, from STK_MOVEMENT_FY (TNATURE = PROD, received > 0).
+/// Kharagpur godowns are never stored.
+model DgErpProd {
+  id         Int      @id @default(autoincrement())
+  day        DateTime @db.Date
+  godownCode String   @map("godown_code")
+  godownName String   @map("godown_name")
+  itemCode   String   @map("item_code")
+  itemName   String   @map("item_name")
+  itemNature String?  @map("item_nature")
+  itemGroup  String?  @map("item_group") // item master L3
+  um         String?
+  qty        Float
+  txnCount   Int      @map("txn_count")
+
+  @@index([godownCode, day])
+  @@map("dhulagori_erp_prod")
+}
+
+/// Grid (cross-check only): one production entry from the shop-floor app. Kharagpur plants are never stored.
+model DgGridProd {
+  id          String   @id
+  day         DateTime @db.Date
+  plantCode   String   @map("plant_code")
+  plantName   String?  @map("plant_name")
+  machineCode String?  @map("machine_code")
+  machineName String   @map("machine_name")
+  machineType String?  @map("machine_type")
+  itemCode    String?  @map("item_code")
+  itemName    String?  @map("item_name")
+  um          String?
+  qtyM        Float    @map("qty_m")
+
+  @@index([machineName, day])
+  @@map("dhulagori_grid_prod")
+}
+
+model DgSyncRun {
+  id         Int       @id @default(autoincrement())
+  source     String // ERP | GRID
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz
+  rows       Int?
+  ok         Boolean   @default(false)
+  error      String?
+
+  @@map("dhulagori_sync_runs")
+}
+
+/// The MD's confirmation of one machine's capacity. Append-only: the latest row for a machine is in force.
+model DgMachineConfirm {
+  id          Int      @id @default(autoincrement())
+  machine     String // ERP godown code
+  um          String
+  confirmed   Boolean // false = confirmation withdrawn
+  figures     Json // the estimate as shown when confirmed
+  note        String? // the MD's reason
+  value       Float? // the MD's capacity per working day, in `um`; replaces the ERP estimate while this row is in force
+  basis       String? // normal | best | custom | entered (entered = by hand, ERP had not enough data)
+  by          String
+  at          DateTime @default(now()) @db.Timestamptz
+
+  @@index([machine, um, at])
+  @@map("dhulagori_machine_confirms")
+}
+
+/// Dhulagori rule set. Starts empty. Never edited in place: every change is a new version with its reason.
+model DgRule {
+  id        Int      @id @default(autoincrement())
+  ruleNo    Int      @map("rule_no")
+  version   Int
+  text      String
+  reason    String
+  status    String // ACTIVE | DELETED
+  by        String
+  at        DateTime @default(now()) @db.Timestamptz
+
+  @@unique([ruleNo, version])
+  @@map("dhulagori_rules")
+}
+
+/// How the capacity estimate is worked out. Append-only: the latest row is in force; none = the defaults (6 months, 20 days, median).
+model DgCapacitySetting {
+  id      Int      @id @default(autoincrement())
+  months  Int // length of the window
+  minDays Int      @map("min_days") // under this many working days = not enough data
+  basis   String // what "normal" means: average | median | best
+  reason  String
+  by      String
+  at      DateTime @default(now()) @db.Timestamptz
+
+  @@map("dhulagori_capacity_settings")
+}
+
+/// One demo card version: the cards exactly as the data stood when the MD asked for it. Never made automatically.
+model DgCardVersion {
+  id      Int      @id @default(autoincrement())
+  version Int      @unique
+  note    String?
+  data    Json
+  by      String
+  at      DateTime @default(now()) @db.Timestamptz
+
+  @@map("dhulagori_card_versions")
+}

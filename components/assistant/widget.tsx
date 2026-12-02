@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { isPlant } from "@/lib/plants";
 import { useEffect, useRef, useState } from "react";
 import { Glyph } from "@/components/dash/glyph";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -68,7 +70,7 @@ const where = () => ({ path: location.pathname, search: location.search });
 const json = (res: Response | null): Promise<Result> => (res ? res.json().catch(() => ({ reply: "Something went wrong. Try again." })) : Promise.resolve({ reply: "No connection. Try again." }));
 
 function suggestions(all: Question[]) {
-  const first = PAGE_FIRST.find(([p]) => location.pathname.startsWith(p))?.[1] ?? [];
+  const first = PAGE_FIRST.find(([p]) => location.pathname.startsWith(`/kgp${p}`))?.[1] ?? [];
   return [...all].sort((a, b) => (first.indexOf(a.id) + 1 || 99) - (first.indexOf(b.id) + 1 || 99)).slice(0, SUGGESTED);
 }
 
@@ -83,7 +85,7 @@ function Switch({ on, onChange, label, hideLabel = false }: { on: boolean; onCha
   );
 }
 
-export function AssistantWidget() {
+function Widget() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"ask" | "report">("ask");
   const [menu, setMenu] = useState<{ signedIn: boolean; questions: Question[]; ai?: boolean } | null>(null);
@@ -560,4 +562,10 @@ function AnswerCard({ result, onSpeak }: { result: Result; onSpeak: () => void }
       </div>
     </article>
   );
+}
+
+/** The assistant answers from Kharagpur's data only, so it is not offered on another plant's pages. */
+export function AssistantWidget() {
+  const plant = usePathname().split("/")[1];
+  return isPlant(plant) && plant !== "kgp" ? null : <Widget />;
 }

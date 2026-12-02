@@ -6,5 +6,5 @@ import { fetchFacet, fetchRows } from "@/lib/tables/query";
 /** The choices for one column's filter dropdown, with counts. */
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/tables/[table]/facets">) {
   const { table } = await ctx.params;
-  return handleFacets(table, req.nextUrl.searchParams, { env: getTableEnv, fetchRows, fetchFacet });
+  return handleFacets(table, req.nextUrl.searchParams, { env: () => getTableEnv(req.nextUrl.searchParams.get("machine") ?? undefined), fetchRows, fetchFacet });
 }
