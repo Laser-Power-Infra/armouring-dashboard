@@ -11,6 +11,7 @@ import { buildModel } from "@/lib/cards/v5/model";
 import { failed, isStock, lotChecks, suggestLots } from "@/lib/club/insight";
 import { plantToday } from "@/lib/club/load";
 import { canAsk, findMachine, findOrder, findRuleCode, matchQuestion, type QuestionDef } from "./match";
+import { pendingApproval } from "@/lib/mcp/sections";
 import { QUESTIONS, resolveMachine, roleOf, STALE_HOURS, STALE_WARNING } from "./questions";
 
 type Cell = string | number;
@@ -67,7 +68,7 @@ async function run({ q, issue, machine, order, text }: Ctx): Promise<Reply> {
   switch (q.id) {
     case "lots_waiting": {
       const { views } = await clubData();
-      return live("Lots waiting for the MD's approval", ["Lot", "What is clubbed", "Total km", "Left km"], views.filter((v) => !v.approved && v.state !== "DONE").map((v) => [v.lotNo, v.whatClubbed ?? "", v.totalKm, v.leftKm]));
+      return live("Lots waiting for the MD's approval", ["Lot", "What is clubbed", "Total km", "Left km"], views.filter(pendingApproval).map((v) => [v.lotNo, v.whatClubbed ?? "", v.totalKm, v.leftKm]));
     }
     case "not_planned": {
       const d = await card();
@@ -144,16 +145,23 @@ async function run({ q, issue, machine, order, text }: Ctx): Promise<Reply> {
   return { reply: "This question has no answer yet." };
 }
 
-/** AI mode: one guided question with the MD's full scope, so the model reuses the same fixed queries and labels. */
-export async function quickAnswer(id: string, about: { machine?: string; order?: string; rule_code?: string; issue_id?: number }): Promise<Reply> {
+/** The LLM's quick_question tool: one fixed question, held to the asker's role and (operators, inspectors) own machine. */
+export async function quickAnswer(id: string, about: { machine?: string; order?: string; rule_code?: string; issue_id?: number }, who: Asker): Promise<Reply> {
+  const role = roleOf(who.role);
   const q = QUESTIONS.find((x) => x.id === id);
   if (!q) return { reply: `No question ${id}.` };
-  if (q.needs === "machine" && !about.machine) return { reply: "Give the machine." };
+  if (!canAsk(q, role)) return { reply: "Not available for this user's role." };
+  let machine = about.machine ?? "";
+  if (q.needs === "machine") {
+    const r = resolveMachine(role, who.machine, about.machine ?? null, null);
+    if ("reply" in r) return r;
+    machine = r.machine;
+  }
   if (q.needs === "order" && !about.order) return { reply: "Give the order number." };
   const issues = await cachedIssues();
   const issue = issues.find((i) => i.id === about.issue_id) ?? issues[0];
   if (!issue) return { reply: "No production card has been made yet." };
-  return run({ q, issue, machine: about.machine ?? "", order: about.order?.toUpperCase() ?? "", text: about.rule_code ?? "" });
+  return run({ q, issue, machine, order: about.order?.toUpperCase() ?? "", text: about.rule_code ?? "" });
 }
 
 /** The signed-in user as the assistant needs them; role and machine are read fresh, as auth.ts reads the role. */

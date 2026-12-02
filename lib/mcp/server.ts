@@ -3,6 +3,7 @@ import { approveLot, changeClub, ORDER_STAGES } from "../club/club.ts";
 import { buildCards } from "../cards/load.ts";
 import { changeValue, editRules, latestRules, RulesError, setMachineOrders, setOrderDecision, setRunOrder } from "../cards/rules.ts";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.ts";
+import { SECTION_TOOLS } from "./sections.ts";
 
 // The MCP server: MD sir's rules (read and write) and the synced data (read only). JSON-RPC over one POST, no session, no streaming.
 // shortcut: hand-written tools; move to @modelcontextprotocol/sdk when resources, prompts or streaming are needed.
@@ -40,7 +41,8 @@ const INSTRUCTIONS =
   "Decide from `rule`, which is the MD's own wording, and from `details`, which holds its exact condition and what to do when it fails. " +
   "list_rules also returns `rulesets`, whose `how_to_read` explains how to read `details`. `summary` is only a short note for finding a rule. " +
   "A rule is never edited in place: update_rule stores the new wording and keeps the old one as replaced; delete_rule only marks a rule deleted. " +
-  "The synced data (Club & Run, SFG, stock, cards) is read through list_data and read_data. " +
+  "Each screen has its own read tool that returns what that screen shows: club_overview, club_lot, club_orders, club_delivery_plan, club_timeline, club_new_orders, " +
+  "list_card_versions, production_card, labour_card, drum_requirement_card, drum_assembly_card. Prefer them; list_data and read_data read the raw synced tables. " +
   "Only Club & Run planning fields can be changed (update_club_lot, update_club_order); every change is logged. " +
   "Until the cutover the next sync from the sheet overwrites them; after it the dashboard is the master and syncs never touch them. " +
   "Card 1 (machine production card) rules are read with list_card_rules and changed only on the MD's word with change_card_rule, " +
@@ -283,6 +285,8 @@ export const TOOLS = {
       return { table: a.table, total, offset: a.offset, rows };
     },
   ),
+  // One read tool per screen (lib/mcp/sections.ts).
+  ...SECTION_TOOLS,
   generate_cards: tool(
     "Make a new version of the production cards now: syncs the sheets and SFG, plans from the data as it is at this moment and stores it as the next revision with the next Production Card No. Earlier versions stay as they were. Cards are never made automatically, only by this tool or the cards page button. Takes a minute or two.",
     z.object({ note: z.string().trim().max(500).optional().describe("Why this version is made, shown with it") }),

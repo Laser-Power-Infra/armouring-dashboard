@@ -5,7 +5,7 @@ import { Glyph } from "@/components/dash/glyph";
 import { Button, buttonClass } from "@/components/ui/button";
 
 // The in-app assistant on every page (root layout). Ask: a chat thread answered by /api/assistant (fixed questions) or,
-// for the MD with AI mode on, /api/assistant/ai. Speech streams into the composer as text; nothing is sent until Send.
+// typed or spoken questions go to /api/assistant/ai (the LLM; AI mode also allows general knowledge). Speech streams into the composer as text; nothing is sent until Send.
 // Report: a bug, change or feature for the admin to approve.
 
 type Answer = { title: string; view: "issued" | "live" | "rule"; asOf: string; warn: string | null; columns: string[]; rows: (string | number)[][]; note?: string };
@@ -125,8 +125,9 @@ export function AssistantWidget() {
     setShowAll(false);
     add({ from: "you", text: shown, spoken: source === "voice" });
     setBusy(true);
-    const url = aiOn && body.text ? "/api/assistant/ai" : "/api/assistant";
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, source, ...where() }) }).catch(() => null);
+    // Typed or spoken: the LLM (app data only; AI mode adds general knowledge). Quick buttons: the fixed query, no LLM.
+    const url = body.text ? "/api/assistant/ai" : "/api/assistant";
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, source, open: aiOn, ...where() }) }).catch(() => null);
     add({ from: "bot", result: await json(res) });
     setBusy(false);
   };
@@ -198,6 +199,8 @@ export function AssistantWidget() {
       put((t) => (t && !t.endsWith(" ") ? `${t} ` : t));
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       for (let c = await reader.read(); !c.done; c = await reader.read()) put((t) => t + c.value);
+      // On silence the speech model can repeat its vocabulary prompt back (lib/assistant/voice.ts); drop that echo.
+      put((t) => t.replace(/Kharagpur cable plant\.\s*Machines:[\s\S]*?km\.?/g, "").trim());
       setVoice({ state: "idle", secs: 0, error: "" });
     };
     rec.current = r;
@@ -291,7 +294,7 @@ export function AssistantWidget() {
               </span>
               <div className="min-w-0">
                 <h2 className="text-body font-semibold">Assistant</h2>
-                <p className="truncate text-caption font-normal text-ink-2">{aiOn ? "AI mode: answers from the plan data" : "Kharagpur plan, read only"}</p>
+                <p className="truncate text-caption font-normal text-ink-2">{aiOn ? "AI mode: plan data and general knowledge" : "Answers from the plan data only"}</p>
               </div>
               <div className="ml-auto flex items-center gap-1">
                 {menu?.ai && tab === "ask" && <Switch on={aiOn} onChange={setAiOn} label="AI" />}
