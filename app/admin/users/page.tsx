@@ -12,6 +12,9 @@ export const metadata = { title: "Users" };
 
 const input = "h-8 rounded-control border border-line bg-surface px-2 text-label";
 
+// Signed-in admin page reading live data: rendered per request, never prerendered.
+export const instant = false;
+
 export default async function UsersPage({ searchParams }: PageProps<"/admin/users">) {
   await connection();
   if ((await auth())?.user?.role !== "admin") notFound();

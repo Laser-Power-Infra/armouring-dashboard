@@ -8,6 +8,9 @@ import { dateTime } from "@/lib/format";
 // to signed-in admins; the check below is the same rule at the data.
 export const metadata = { title: "Assistant questions" };
 
+// Signed-in admin page reading live data: rendered per request, never prerendered.
+export const instant = false;
+
 export default async function AssistantQuestionsPage() {
   await connection();
   if ((await auth())?.user?.role !== "admin") notFound();

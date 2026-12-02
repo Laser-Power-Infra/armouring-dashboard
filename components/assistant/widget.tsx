@@ -9,7 +9,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 // Report: a bug, change or feature for the admin to approve.
 
 type Answer = { title: string; view: "issued" | "live" | "rule"; asOf: string; warn: string | null; columns: string[]; rows: (string | number)[][]; note?: string };
-type Result = { reply?: string; answer?: Answer; ai?: { model: string; cost: number; warn: string | null } };
+type Result = { reply?: string; answer?: Answer; ai?: { model: string } };
 type Msg = { id: number; from: "you"; text: string; spoken: boolean } | { id: number; from: "bot"; result: Result };
 type Question = { id: string; label: string };
 type Report = { id: number; at: string; kind: string; text: string; status: string; reason: string | null; target: string | null; mergedInto: number | null };
@@ -106,7 +106,10 @@ export function AssistantWidget() {
   const canRecord = typeof window !== "undefined" && "MediaRecorder" in window && !!navigator.mediaDevices?.getUserMedia;
   const listening = voice.state === "listening";
 
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [msgs, busy]);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, and an effect may only return a cleanup function.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [msgs, busy]);
 
   const toggle = async () => {
     setOpen(!open);
@@ -367,7 +370,6 @@ export function AssistantWidget() {
                     ))}
                   </div>
                 )}
-                {aiOn && <p className="mb-2 rounded-control bg-secondary-tint px-2.5 py-1.5 text-caption text-secondary">AI mode is on: each typed or spoken question costs money. The fixed questions stay free.</p>}
                 {voiceBar ?? (
                   <textarea
                     value={text}
@@ -552,9 +554,7 @@ function AnswerCard({ result, onSpeak }: { result: Result; onSpeak: () => void }
           <Glyph name="speaker" size={15} />
           Read out
         </button>
-        {result.ai && <span className="num text-caption font-normal text-ink-2">Cost ${result.ai.cost.toFixed(3)}</span>}
       </div>
-      {result.ai?.warn && <p className="mt-1 text-caption text-critical">{result.ai.warn}</p>}
     </article>
   );
 }
