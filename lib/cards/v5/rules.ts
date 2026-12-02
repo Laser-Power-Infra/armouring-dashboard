@@ -69,6 +69,11 @@ export async function loadR2(db: Db): Promise<R2> {
   };
 }
 
+/** R2 as plain JSON (its Maps as [key, value] lists), to store with a card version. */
+export const r2ToJson = (r: R2) => ({ ...r, label: [...r.label], owners: [...r.owners], reasons: [...r.reasons], orderReasons: [...r.orderReasons] });
+export type R2Json = ReturnType<typeof r2ToJson>;
+export const r2FromJson = (j: R2Json): R2 => ({ ...j, label: new Map(j.label), owners: new Map(j.owners), reasons: new Map(j.reasons), orderReasons: new Map(j.orderReasons) });
+
 /** R2 straight from the file, for the planner's tests and scripts that have no database. */
 export function r2FromFile(f: File = seed): R2 {
   const label = new Map(labelRows(f).map((l) => [l.key, l.label]));

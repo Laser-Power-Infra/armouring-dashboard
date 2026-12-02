@@ -1,9 +1,6 @@
-import chromium from "@sparticuz/chromium";
-import puppeteer from "puppeteer-core";
+import { launchChrome, printPdf } from "@/lib/cards/pdf";
 
-// Card as a PDF download: headless Chrome prints the card page itself (its A4 landscape print CSS), so the PDF is the
-// card as shown. Card pages are public (proxy.ts guards /admin only), so no cookie is passed. CHROME_PATH = a local
-// Chrome (Windows dev); unset = the serverless Chromium of @sparticuz/chromium (Vercel).
+// Card as a PDF download. Card pages are public (proxy.ts guards /admin only), so no cookie is passed.
 export const maxDuration = 60;
 
 const CARDS = new Set(["production", "labour", "drum-requirement", "drum-assembly"]);
@@ -20,15 +17,12 @@ export async function GET(req: Request) {
     ? new URL(`/cards/production/v5?${new URLSearchParams({ card: v5, ...(issue ? { issue } : {}), ...Object.fromEntries([...q].filter(([k]) => k === "view" || k === "machine")) })}`, req.url)
     : new URL(`/cards/${card === "production" ? "production/card" : card}${issue ? `?issue=${issue}` : ""}`, req.url);
 
-  const browser = await puppeteer.launch(
-    process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, headless: true } : { args: chromium.args, executablePath: await chromium.executablePath(), headless: true },
-  );
+  const browser = await launchChrome();
   try {
-    const page = await browser.newPage();
-    const res = await page.goto(url.href, { waitUntil: "networkidle0", timeout: 45_000 });
-    if (!res?.ok()) return new Response(`Card page answered ${res?.status()}`, { status: 502 });
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const pdf = await printPdf(browser, url.href);
     return new Response(Buffer.from(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${name}.pdf"` } });
+  } catch (e) {
+    return new Response((e as Error).message, { status: 502 });
   } finally {
     await browser.close();
   }

@@ -107,7 +107,8 @@ export function buildModel(d: Card5Data) {
 
   // Card-level counts (guide 1, section 4).
   const madeFeed = (f: Feed) => f.source === "MACHINE" || f.source === "STOCK_MACHINE";
-  const inStock = work.filter((j) => (j.feeds ?? []).some((f) => f.source === "STOCK" || f.source === "RM_STORE" || (f.fromMachine ?? "").startsWith("WD")));
+  // Card No. 2 reference (30-Nov-26): a line fed by any machine, WD wire included, is "from previous machine"; the rest in stock.
+  const inStock = work.filter((j) => (j.feeds ?? []).length > 0 && !(j.feeds ?? []).some(madeFeed));
   const drumRows = work.filter((j) => (j.feeds ?? []).some((f) => f.source === "DRUM_YARD"));
   const counts = {
     n: work.length,

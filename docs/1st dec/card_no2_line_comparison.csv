@@ -1,0 +1,326 @@
+group,machine,day,prodOrder,qty,unit,job,result,ours
+unaffected,Skip 8,2026-11-28,P726Y-00300,20,km,80 sq mm ACSR on FG drums,same,
+unaffected,Extruder 52,2026-11-28,P726Y-00266,0.1,km,Inner sheath,qty differs,0.05
+unaffected,Extruder 52,2026-11-28,P726Y-00267,0.6,km,Outer sheath,qty differs,0.59
+unaffected,Extruder 52,2026-11-28,P726Y-00268,4.5,km,Outer sheath,qty differs,4.53
+unaffected,Extruder 52,2026-11-28,P726Y-00265,0.3,km,Outer sheath,not in our plan,
+unaffected,Skip 8,2026-11-29,P726Y-00300,40,km,80 sq mm ACSR on FG drums,same,
+unaffected,Skip 8,2026-11-30,P726Y-00300,40,km,80 sq mm ACSR on FG drums,same,
+unaffected,Sioplas 4,2026-11-30,P126Y-00745,2.4,core km,HT insulation 11 kV,qty differs,2.38
+unaffected,Armouring 5,2026-11-30,P726Y-00266,0.1,km,Armouring · Strip 4×0.80,other day,2026-11-29 0.05
+unaffected,Extruder 52,2026-12-01,P726Y-00266,0.1,km,Outer sheath,other day,2026-11-30 0.06
+unaffected,Boiler 7,2026-12-01,P126Y-00745,2.4,core km,Curing,qty differs,2.38
+unaffected,Extruder 22,2026-12-10,P726Y-00234,0.21,core km,Insulation · PVC,other day,2026-12-05 0.21
+unaffected,Extruder 22,2026-12-10,P726Y-00234,0.07,core km,Insulation · PVC,other day,2026-12-05 0.07
+unaffected,Laying 7,2026-12-11,P726Y-00234,0.07,km,Laying,other day,2026-12-06 0.07
+unaffected,Extruder 52,2026-12-12,P726Y-00234,0.07,km,Inner sheath,not in our plan,
+unaffected,Armouring 5,2026-12-14,P726Y-00234,0.07,km,Armouring · Strip 4×0.60,other day,2026-12-08 0.07
+unaffected,Extruder 52,2026-12-15,P726Y-00234,0.07,km,Outer sheath,not in our plan,
+affected,Skip (12+7)-2,2026-11-28,P726Y-00295,12,core km,Conductor · 7-wire · taped,same,
+affected,Skip 8,2026-11-28,P726Y-00299,20,km,80 sq mm ACSR on FG drums,same,
+affected,Skip 10,2026-11-28,P726Y-00263,16,km,80 sq mm ACSR on FG drums,same,
+affected,MS-14,2026-11-28,P726Y-00294,12.6,core km,Conductor · 19-wire,qty differs,6
+affected,MS-11,2026-11-28,P126Y-00946,0.7,core km,HT conductor,same,
+affected,MS-11,2026-11-28,P126Y-00792,9.7,core km,HT conductor,qty differs,9.72
+affected,Extruder 22,2026-11-28,P726Y-00294,2,core km,Insulation · XLPE,qty differs,3
+affected,Extruder 52,2026-11-28,P726Y-00280,2.1,km,Inner sheath,not in our plan,
+affected,Extruder 52,2026-11-28,P726Y-00296,2.42,km,Inner sheath,not in our plan,
+affected,Extruder 52,2026-11-28,P726Y-00260,8,km,Outer sheath,other machine,Extruder 51 8
+affected,Extruder 52,2026-11-28,P726Y-00302,1,km,Inner sheath,qty differs,0.94
+affected,Extruder 52,2026-11-28,P726Y-00277,0.5,km,Outer sheath,same,
+affected,Extruder 52,2026-11-28,P726Y-00279,1.33,km,Outer sheath,qty differs,1.5
+affected,Sioplas 4,2026-11-28,P126Y-00874,3.5,core km,HT insulation 33 kV,same,
+affected,Laying 5,2026-11-28,P726Y-00301,1,km,Laying,same,
+affected,Laying 5,2026-11-28,P726Y-00304,1.5,km,Laying,same,
+affected,Laying 5,2026-11-28,P726Y-00305,2.5,km,Laying,qty differs,1.22
+affected,Laying 7,2026-11-28,P726Y-00278,1,km,Laying,other day,2026-12-03 1
+affected,Laying 7,2026-11-28,P726Y-00295,3.8,km,Laying,other day,2026-12-03 0.12
+affected,Armouring 5,2026-11-28,P726Y-00260,10,km,Armouring · Wire 1.40,same,
+affected,Skip (12+7)-2,2026-11-29,P726Y-00295,12,core km,Conductor · 7-wire · taped,same,
+affected,MS-14,2026-11-29,P726Y-00294,7.4,core km,Conductor · 19-wire,qty differs,11.4
+affected,MS-11,2026-11-29,P126Y-00792,3.5,core km,HT conductor,same,
+affected,Extruder 22,2026-11-29,P726Y-00295,11.3,core km,Insulation · XLPE,not in our plan,
+affected,Extruder 22,2026-11-29,P726Y-00294,1,core km,Insulation · XLPE,qty differs,4
+affected,Extruder 22,2026-11-29,P726Y-00294,12.6,core km,Insulation · XLPE,qty differs,6.6
+affected,Extruder 52,2026-11-29,P726Y-00301,1,km,Inner sheath,other machine,Extruder 51 1
+affected,Extruder 52,2026-11-29,P726Y-00296,2.58,km,Inner sheath,not in our plan,
+affected,Extruder 52,2026-11-29,P726Y-00278,0.8,km,Inner sheath,not in our plan,
+affected,Extruder 52,2026-11-29,P726Y-00260,8.25,km,Outer sheath,other machine,Extruder 51 9.86
+affected,Extruder 52,2026-11-29,P726Y-00279,2.07,km,Outer sheath,qty differs,1.9
+affected,Extruder 52,2026-11-29,P726Y-00302,1.5,km,Inner sheath,qty differs,1.56
+affected,Extruder 52,2026-11-29,P726Y-00303,0.5,km,Inner sheath,same,
+affected,Extruder 52,2026-11-29,P726Y-00304,0.5,km,Inner sheath,same,
+affected,Extruder 52,2026-11-29,P726Y-00305,2.5,km,Inner sheath,qty differs,1.22
+affected,Boiler 7,2026-11-29,P126Y-00874,3.5,core km,Curing,same,
+affected,Laying 5,2026-11-29,P726Y-00305,1,km,Laying,other day,2026-12-01 2.28
+affected,Armouring 5,2026-11-29,P726Y-00260,6.1,km,Armouring · Wire 1.40,same,
+affected,Skip (12+7)-2,2026-11-30,P726Y-00295,12,core km,Conductor · 7-wire · taped,same,
+affected,MS-14,2026-11-30,P726Y-00294,12.6,core km,Conductor · 19-wire,qty differs,4
+affected,Extruder 22,2026-11-30,P726Y-00297,6,core km,Insulation · PVC,other day,2026-12-05 6
+affected,Extruder 52,2026-11-30,P726Y-00278,0.2,km,Inner sheath,not in our plan,
+affected,Extruder 52,2026-11-30,P726Y-00295,4.8,km,Inner sheath,other machine,Extruder 51 0.9
+affected,Extruder 52,2026-11-30,P726Y-00260,1.9,km,Inner sheath,other machine,Extruder 51 6.24
+affected,Extruder 52,2026-11-30,P726Y-00260,5.52,km,Outer sheath,other machine,Extruder 51 0.04
+affected,Sioplas 4,2026-11-30,P126Y-00749,4.7,core km,HT insulation 11 kV,same,
+affected,Sioplas 4,2026-11-30,P126Y-00820,2.9,core km,HT insulation 11 kV,qty differs,2.92
+affected,Laying 5,2026-11-30,P726Y-00294,1,km,Laying,qty differs,2.75
+affected,Armouring 5,2026-11-30,P726Y-00301,1,km,Armouring · Strip 4×0.80,other day,2026-12-01 1
+affected,Armouring 5,2026-11-30,P726Y-00296,5,km,Armouring · Strip 4×0.80,other day,2026-12-01 2.14
+affected,Armouring 5,2026-11-30,P726Y-00278,0.8,km,Armouring · Strip 4×0.80,other day,2026-12-05 1
+affected,Skip (12+7)-2,2026-12-01,P726Y-00295,11.3,core km,Conductor · 7-wire · taped,qty differs,12
+affected,Skip 8,2026-12-01,P726Y-00115,28.2,km,50 sq mm ACSR on FG drums,same,
+affected,MS-14,2026-12-01,P726Y-00294,1,core km,Conductor · 19-wire,qty differs,2.24
+affected,MS-11,2026-12-01,P126Y-00792,1.8,core km,HT conductor,qty differs,1.78
+affected,MS-11,2026-12-01,P126Y-00948,8.2,core km,HT conductor,qty differs,8.22
+affected,Extruder 22,2026-12-01,P726Y-00294,6.4,core km,Insulation · XLPE,qty differs,8.4
+affected,Extruder 52,2026-12-01,P726Y-00260,5,km,Inner sheath,other machine,Extruder 51 6.86
+affected,Extruder 52,2026-12-01,P726Y-00301,1,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-01,P726Y-00278,0.8,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-01,P726Y-00260,2.33,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-01,P726Y-00298,3.19,km,Inner sheath,not in our plan,
+affected,Extruder 52,2026-12-01,P726Y-00296,5,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-01,P726Y-00294,1,km,Inner sheath,qty differs,2.75
+affected,Sioplas 4,2026-12-01,P126Y-00820,3.1,core km,HT insulation 11 kV,qty differs,3.08
+affected,Sioplas 4,2026-12-01,P126Y-00946,0.7,core km,HT insulation 11 kV,same,
+affected,Sioplas 4,2026-12-01,P126Y-00792,6.2,core km,HT insulation 11 kV,qty differs,6.22
+affected,Boiler 7,2026-12-01,P126Y-00749,4.7,core km,Curing,same,
+affected,Boiler 7,2026-12-01,P126Y-00820,2.9,core km,Curing,qty differs,2.92
+affected,Laying 5,2026-12-01,P726Y-00297,2,km,Laying,other day,2026-12-06 2
+affected,Laying 7,2026-12-01,P726Y-00295,0.8,km,Laying,other day,2026-12-04 4.95
+affected,Armouring 5,2026-12-01,P726Y-00278,0.2,km,Armouring · Strip 4×0.80,not in our plan,
+affected,Armouring 5,2026-12-01,P726Y-00295,4.8,km,Armouring · Strip 4×0.80,other day,2026-12-02 1
+affected,MS-14,2026-12-02,P726Y-00294,6.4,core km,Conductor · 19-wire,qty differs,8.4
+affected,MS-11,2026-12-02,P126Y-00948,10,core km,HT conductor,same,
+affected,Extruder 22,2026-12-02,P726Y-00295,3.2,core km,Insulation · XLPE,not in our plan,
+affected,Extruder 22,2026-12-02,P726Y-00294,8,core km,Insulation · XLPE,qty differs,1.36
+affected,Extruder 52,2026-12-02,P726Y-00278,0.2,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-02,P726Y-00295,0.8,km,Inner sheath,not in our plan,
+affected,Extruder 52,2026-12-02,P726Y-00298,5.11,km,Inner sheath,other machine,Extruder 51 5.24
+affected,Extruder 52,2026-12-02,P726Y-00295,4.8,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-02,P726Y-00297,2,km,Inner sheath,other day,2026-12-07 2
+affected,Sioplas 4,2026-12-02,P126Y-00792,8.8,core km,HT insulation 11 kV,qty differs,8.78
+affected,Sioplas 4,2026-12-02,P126Y-00948,1.2,core km,HT insulation 11 kV,qty differs,1.22
+affected,Boiler 7,2026-12-02,P126Y-00820,3.1,core km,Curing,qty differs,3.08
+affected,Boiler 7,2026-12-02,P126Y-00946,0.7,core km,Curing,same,
+affected,Boiler 7,2026-12-02,P126Y-00792,6.2,core km,Curing,qty differs,6.22
+affected,Laying 5,2026-12-02,P726Y-00294,2.13,km,Laying,qty differs,2.64
+affected,Laying 7,2026-12-02,P726Y-00295,3.3,km,Laying,other day,2026-12-06 3.01
+affected,Laying 7,2026-12-02,P726Y-00298,1.7,km,Laying,other day,2026-12-04 2.05
+affected,Armouring 5,2026-12-02,P726Y-00280,2.1,km,Armouring · Strip 4×0.60,other day,2026-12-01 2.1
+affected,Armouring 5,2026-12-02,P726Y-00302,3.5,km,Armouring · Strip 4×0.60,other day,2026-11-29 1.94
+affected,Armouring 5,2026-12-02,P726Y-00303,2.03,km,Armouring · Strip 4×0.60,other day,2026-11-29 0.75
+affected,Skip (12+7)-2,2026-12-03,P726Y-00295,3.2,core km,Conductor · 7-wire · taped,qty differs,3.7
+affected,MS-14,2026-12-03,P726Y-00294,8,core km,Conductor · 19-wire,qty differs,1.36
+affected,MS-11,2026-12-03,P126Y-00948,10,core km,HT conductor,same,
+affected,Extruder 22,2026-12-03,P726Y-00295,16.6,core km,Insulation · XLPE,other machine,Extruder 51 1
+affected,Extruder 22,2026-12-03,P726Y-00294,8.53,core km,Insulation · XLPE,qty differs,7.91
+affected,Extruder 52,2026-12-03,P726Y-00280,2.1,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-03,P726Y-00294,2.13,km,Inner sheath,qty differs,2.64
+affected,Extruder 52,2026-12-03,P726Y-00302,3.5,km,Outer sheath,other day,2026-11-30 1.94
+affected,Extruder 52,2026-12-03,P726Y-00303,2.03,km,Outer sheath,other day,2026-11-30 0.75
+affected,Sioplas 4,2026-12-03,P126Y-00948,10,core km,HT insulation 11 kV,same,
+affected,Boiler 7,2026-12-03,P126Y-00792,8.8,core km,Curing,qty differs,8.78
+affected,Boiler 7,2026-12-03,P126Y-00948,1.2,core km,Curing,qty differs,1.22
+affected,Laying 5,2026-12-03,P726Y-00294,2.67,km,Laying,qty differs,1.36
+affected,Armouring 5,2026-12-03,P726Y-00303,1.47,km,Armouring · Strip 4×0.60,other day,2026-11-30 2.75
+affected,Armouring 5,2026-12-03,P726Y-00304,3.5,km,Armouring · Strip 4×0.60,other day,2026-11-30 2.69
+affected,Armouring 5,2026-12-03,P726Y-00305,2.03,km,Armouring · Strip 4×0.60,other day,2026-12-01 2.22
+affected,Skip (12+7)-2,2026-12-04,P726Y-00295,12,core km,Conductor · 7-wire · taped,other day,2026-12-02 12
+affected,MS-14,2026-12-04,P726Y-00294,8.53,core km,Conductor · 19-wire,qty differs,7.91
+affected,MS-11,2026-12-04,P126Y-00948,10,core km,HT conductor,same,
+affected,Extruder 22,2026-12-04,P726Y-00294,10.67,core km,Insulation · XLPE,qty differs,4.09
+affected,Extruder 52,2026-12-04,P726Y-00295,3.3,km,Inner sheath,other machine,Extruder 51 0.12
+affected,Extruder 52,2026-12-04,P726Y-00298,6.7,km,Inner sheath,other machine,Extruder 51 1.8
+affected,Extruder 52,2026-12-04,P726Y-00294,2.4,km,Inner sheath,qty differs,1.36
+affected,Extruder 52,2026-12-04,P726Y-00303,1.47,km,Outer sheath,other day,2026-12-01 2.75
+affected,Extruder 52,2026-12-04,P726Y-00304,3.5,km,Outer sheath,other day,2026-12-01 1.25
+affected,Extruder 52,2026-12-04,P726Y-00305,0.9,km,Outer sheath,other day,2026-12-02 1.28
+affected,Sioplas 4,2026-12-04,P126Y-00948,10,core km,HT insulation 11 kV,same,
+affected,Boiler 7,2026-12-04,P126Y-00948,10,core km,Curing,same,
+affected,Laying 5,2026-12-04,P726Y-00294,2.84,km,Laying,qty differs,2.64
+affected,Armouring 5,2026-12-04,P726Y-00260,6.9,km,Armouring · Wire 1.40,other day,2026-12-02 2.22
+affected,Armouring 5,2026-12-04,P726Y-00298,3.1,km,Armouring · Wire 1.40,qty differs,4.6
+affected,Skip (12+7)-2,2026-12-05,P726Y-00295,1.2,core km,Conductor · 7-wire · taped,not in our plan,
+affected,MS-14,2026-12-05,P726Y-00294,10.67,core km,Conductor · 19-wire,qty differs,4.09
+affected,MS-11,2026-12-05,P126Y-00948,10,core km,HT conductor,same,
+affected,Extruder 22,2026-12-05,P726Y-00294,1.8,core km,Insulation · XLPE,other day,2026-11-30 2.24
+affected,Extruder 22,2026-12-05,P726Y-00294,8.53,core km,Insulation · XLPE,other day,2026-12-01 2.58
+affected,Extruder 52,2026-12-05,P726Y-00298,2.9,km,Inner sheath,other machine,Extruder 51 4.69
+affected,Extruder 52,2026-12-05,P726Y-00260,6.9,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-05,P726Y-00298,2.96,km,Outer sheath,other machine,Extruder 51 2.72
+affected,Extruder 52,2026-12-05,P726Y-00305,1.13,km,Outer sheath,other day,2026-12-02 2.22
+affected,Extruder 52,2026-12-05,P726Y-00294,3.11,km,Inner sheath,qty differs,2.64
+affected,Sioplas 4,2026-12-05,P126Y-00948,10,core km,HT insulation 11 kV,same,
+affected,Boiler 7,2026-12-05,P126Y-00948,10,core km,Curing,same,
+affected,Laying 5,2026-12-05,P726Y-00294,3,km,Laying,qty differs,1.36
+affected,Laying 7,2026-12-05,P726Y-00295,3.1,km,Laying,other day,2026-12-07 3.5
+affected,Armouring 5,2026-12-05,P726Y-00298,10,km,Armouring · Wire 1.40,qty differs,3.28
+affected,MS-14,2026-12-06,P726Y-00294,10.33,core km,Conductor · 19-wire,other day,2026-11-28 6.6
+affected,MS-11,2026-12-06,P126Y-00948,10,core km,HT conductor,same,
+affected,Extruder 22,2026-12-06,P726Y-00295,12.4,core km,Insulation · XLPE,other machine,Extruder 35 14
+affected,Extruder 22,2026-12-06,P726Y-00294,10.67,core km,Insulation · XLPE,qty differs,12
+affected,Extruder 52,2026-12-06,P726Y-00295,3.1,km,Inner sheath,other machine,Extruder 51 0.12
+affected,Extruder 52,2026-12-06,P726Y-00298,9.64,km,Outer sheath,other machine,Extruder 51 1.33
+affected,Extruder 52,2026-12-06,P726Y-00294,3,km,Inner sheath,qty differs,1.36
+affected,Sioplas 4,2026-12-06,P126Y-00948,10,core km,HT insulation 11 kV,same,
+affected,Boiler 7,2026-12-06,P126Y-00948,10,core km,Curing,same,
+affected,Laying 5,2026-12-06,P726Y-00294,1.16,km,Laying,other day,2026-12-01 1.2
+affected,Laying 7,2026-12-06,P726Y-00295,1.85,km,Laying,other day,2026-12-08 5.5
+affected,Laying 7,2026-12-06,P726Y-00298,5.15,km,Laying,qty differs,1.84
+affected,Armouring 5,2026-12-06,P726Y-00295,4.1,km,Armouring · Strip 4×0.80,qty differs,4.95
+affected,Armouring 5,2026-12-06,P726Y-00294,4.13,km,Armouring · Strip 4×0.80,qty differs,1.63
+affected,MS-14,2026-12-07,P726Y-00294,10.67,core km,Conductor · 19-wire,qty differs,12
+affected,MS-11,2026-12-07,P126Y-00948,1.8,core km,HT conductor,qty differs,1.78
+affected,Extruder 22,2026-12-07,P726Y-00295,17.7,core km,Insulation · XLPE,other machine,Extruder 35 22
+affected,Extruder 22,2026-12-07,P726Y-00294,7,core km,Insulation · XLPE,other day,2026-12-02 3.6
+affected,Extruder 52,2026-12-07,P726Y-00295,1.85,km,Inner sheath,other machine,Extruder 51 0.99
+affected,Extruder 52,2026-12-07,P726Y-00298,5.15,km,Inner sheath,other machine,Extruder 51 2.72
+affected,Extruder 52,2026-12-07,P726Y-00298,0.5,km,Outer sheath,other machine,Extruder 51 1.84
+affected,Extruder 52,2026-12-07,P726Y-00294,1.16,km,Inner sheath,qty differs,1.63
+affected,Extruder 52,2026-12-07,P726Y-00295,4.1,km,Outer sheath,other machine,Extruder 51 4.95
+affected,Extruder 52,2026-12-07,P726Y-00294,4.13,km,Outer sheath,other day,2026-12-02 1.2
+affected,Sioplas 4,2026-12-07,P126Y-00948,10,core km,HT insulation 11 kV,same,
+affected,Boiler 7,2026-12-07,P126Y-00948,10,core km,Curing,same,
+affected,Laying 5,2026-12-07,P726Y-00294,3,km,Laying,same,
+affected,Laying 7,2026-12-07,P726Y-00295,3.1,km,Laying,other day,2026-12-09 3.5
+affected,Laying 7,2026-12-07,P726Y-00298,3.9,km,Laying,qty differs,2.91
+affected,Armouring 5,2026-12-07,P726Y-00295,3.1,km,Armouring · Strip 4×0.80,other day,2026-12-05 0.12
+affected,Armouring 5,2026-12-07,P726Y-00294,4.83,km,Armouring · Strip 4×0.80,qty differs,2.37
+affected,MS-14,2026-12-08,P726Y-00294,3.87,core km,Conductor · 19-wire,qty differs,3.4
+affected,MS-14,2026-12-08,P726Y-00294,3.13,core km,Conductor · 19-wire,other day,2026-11-30 6.6
+affected,Extruder 22,2026-12-08,P726Y-00295,2.5,core km,Insulation · XLPE,other machine,Extruder 35 14
+affected,Extruder 22,2026-12-08,P726Y-00294,12,core km,Insulation · XLPE,qty differs,9
+affected,Extruder 52,2026-12-08,P726Y-00295,3.1,km,Inner sheath,other machine,Extruder 51 2.76
+affected,Extruder 52,2026-12-08,P726Y-00298,2.95,km,Inner sheath,other machine,Extruder 51 6.61
+affected,Extruder 52,2026-12-08,P726Y-00294,3,km,Inner sheath,same,
+affected,Extruder 52,2026-12-08,P726Y-00295,3.1,km,Outer sheath,other machine,Extruder 51 0.74
+affected,Extruder 52,2026-12-08,P726Y-00294,3.43,km,Outer sheath,qty differs,2.37
+affected,Sioplas 4,2026-12-08,P126Y-00948,8.8,core km,HT insulation 11 kV,qty differs,8.78
+affected,Boiler 7,2026-12-08,P126Y-00948,10,core km,Curing,same,
+affected,Laying 5,2026-12-08,P726Y-00294,2.89,km,Laying,qty differs,1
+affected,Laying 7,2026-12-08,P726Y-00295,3.2,km,Laying,other day,2026-12-10 0.42
+affected,Armouring 5,2026-12-08,P726Y-00295,1.85,km,Armouring · Strip 4×0.80,qty differs,3.01
+affected,Armouring 5,2026-12-08,P726Y-00294,3.84,km,Armouring · Strip 4×0.80,other day,2026-12-02 2.75
+affected,Armouring 5,2026-12-08,P726Y-00297,1.87,km,Armouring · Strip 4×0.80,qty differs,2
+affected,MS-14,2026-12-09,P726Y-00294,1.8,core km,Conductor · 19-wire,qty differs,9
+affected,Extruder 22,2026-12-09,P726Y-00294,5.13,core km,Insulation · XLPE,qty differs,1.4
+affected,Extruder 22,2026-12-09,P726Y-00294,3.87,core km,Insulation · XLPE,qty differs,3
+affected,Extruder 52,2026-12-09,P726Y-00295,3.1,km,Inner sheath,other machine,Extruder 35 1.67
+affected,Extruder 52,2026-12-09,P726Y-00294,2.89,km,Inner sheath,qty differs,1
+affected,Extruder 52,2026-12-09,P726Y-00295,1.85,km,Outer sheath,other machine,Extruder 51 3.1
+affected,Extruder 52,2026-12-09,P726Y-00294,4.29,km,Outer sheath,other day,2026-12-03 2.75
+affected,Boiler 7,2026-12-09,P126Y-00948,8.8,core km,Curing,qty differs,8.78
+affected,Laying 5,2026-12-09,P726Y-00294,2.44,km,Laying,qty differs,2.6
+affected,Laying 7,2026-12-09,P726Y-00295,1.85,km,Laying,not in our plan,
+affected,Armouring 5,2026-12-09,P726Y-00295,3.1,km,Armouring · Strip 4×0.80,qty differs,3.5
+affected,Armouring 5,2026-12-09,P726Y-00294,3,km,Armouring · Strip 4×0.80,same,
+affected,Armouring 5,2026-12-09,P726Y-00297,0.13,km,Armouring · Strip 4×0.80,not in our plan,
+affected,Extruder 52,2026-12-10,P726Y-00295,1.95,km,Inner sheath,other machine,Extruder 51 2.58
+affected,Extruder 52,2026-12-10,P726Y-00298,0.95,km,Inner sheath,other machine,Extruder 51 2.21
+affected,Extruder 52,2026-12-10,P726Y-00294,2.44,km,Inner sheath,qty differs,2.6
+affected,Extruder 52,2026-12-10,P726Y-00295,3.1,km,Outer sheath,other machine,Extruder 51 3.5
+affected,Extruder 52,2026-12-10,P726Y-00294,3.92,km,Outer sheath,qty differs,3
+affected,Laying 5,2026-12-10,P726Y-00294,3,km,Laying,qty differs,1.4
+affected,Laying 7,2026-12-10,P726Y-00298,3.05,km,Laying,other day,2026-12-05 7
+affected,Armouring 5,2026-12-10,P726Y-00295,3.1,km,Armouring · Strip 4×0.80,qty differs,5.5
+affected,Armouring 5,2026-12-10,P726Y-00294,2.89,km,Armouring · Strip 4×0.80,qty differs,1
+affected,Extruder 22,2026-12-11,P726Y-00294,1.8,core km,Insulation · XLPE,qty differs,4.2
+affected,Extruder 52,2026-12-11,P726Y-00298,2.15,km,Inner sheath,other machine,Extruder 51 0.92
+affected,Extruder 52,2026-12-11,P726Y-00294,3,km,Inner sheath,qty differs,1.4
+affected,Extruder 52,2026-12-11,P726Y-00295,3.1,km,Outer sheath,other machine,Extruder 51 0.42
+affected,Extruder 52,2026-12-11,P726Y-00294,2.92,km,Outer sheath,qty differs,1
+affected,Extruder 52,2026-12-11,P726Y-00297,0.51,km,Outer sheath,other day,2026-12-09 2
+affected,Laying 5,2026-12-11,P726Y-00294,0.27,km,Laying,qty differs,2.6
+affected,Armouring 5,2026-12-11,P726Y-00295,1.95,km,Armouring · Strip 4×0.80,qty differs,3.5
+affected,Armouring 5,2026-12-11,P726Y-00294,2.44,km,Armouring · Strip 4×0.80,qty differs,2.6
+affected,Extruder 52,2026-12-12,P726Y-00298,0.9,km,Inner sheath,other machine,Extruder 51 1.25
+affected,Extruder 52,2026-12-12,P726Y-00294,0.27,km,Inner sheath,qty differs,2.6
+affected,Extruder 52,2026-12-12,P726Y-00295,1.95,km,Outer sheath,other machine,Extruder 51 3.5
+affected,Extruder 52,2026-12-12,P726Y-00294,2.44,km,Outer sheath,qty differs,2.6
+affected,Extruder 52,2026-12-12,P726Y-00297,1.49,km,Outer sheath,not in our plan,
+affected,Laying 5,2026-12-12,P726Y-00294,0.6,km,Laying,qty differs,1.4
+affected,Armouring 5,2026-12-12,P726Y-00298,10,km,Armouring · Wire 1.40,other day,2026-12-03 5.24
+affected,Extruder 52,2026-12-13,P726Y-00298,10,km,Outer sheath,not in our plan,
+affected,Extruder 52,2026-12-13,P726Y-00294,0.6,km,Inner sheath,qty differs,1.4
+affected,Armouring 5,2026-12-13,P726Y-00298,6.9,km,Armouring · Wire 1.40,other day,2026-12-06 2.72
+affected,Extruder 52,2026-12-14,P726Y-00298,6.9,km,Outer sheath,not in our plan,
+affected,Armouring 5,2026-12-14,P726Y-00305,1.47,km,Armouring · Strip 4×0.60,other day,2026-12-05 1.28
+affected,Extruder 52,2026-12-15,P726Y-00305,1.47,km,Outer sheath,other day,2026-12-06 1.28
+affected,Armouring 5,2026-12-15,P726Y-00294,3.87,km,Armouring · Strip 4×0.80,qty differs,1.05
+affected,Extruder 52,2026-12-16,P726Y-00294,3.87,km,Outer sheath,qty differs,1.05
+unaffected,Extruder 22,2026-11-28,P726Y-00268,0.91,core km,XLPE,only in our plan,
+unaffected,Extruder 51,2026-11-28,P726Y-00209,1,km,Outer sheath (PVC),only in our plan,
+unaffected,Extruder 51,2026-12-07,P726Y-00234,0.07,km,Inner sheath (PVC),only in our plan,
+unaffected,Extruder 51,2026-12-09,P726Y-00234,0.07,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 51,2026-11-29,P726Y-00280,1.9,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 51,2026-11-30,P726Y-00280,0.2,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 51,2026-11-30,P726Y-00296,5,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 51,2026-11-30,P726Y-00295,0.1,km,Inner sheath (PVC),only in our plan,
+affected,Armouring 5,2026-11-30,P726Y-00302,1.56,km,Strip 4×0.60,only in our plan,
+affected,Extruder 52,2026-12-01,P726Y-00302,1.56,km,Outer sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-01,P726Y-00304,0.81,km,Strip 4×0.60,only in our plan,
+affected,MS-14,2026-12-02,P726Y-00294,2.58,core km,Conductor,only in our plan,
+affected,Extruder 51,2026-12-02,P726Y-00301,1,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-02,P726Y-00280,2.1,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-02,P726Y-00296,2.14,km,Outer sheath (HDPE),only in our plan,
+affected,Extruder 52,2026-12-02,P726Y-00304,2.25,km,Outer sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-02,P726Y-00296,2.86,km,Strip 4×0.80,only in our plan,
+affected,MS-14,2026-12-03,P726Y-00294,3.6,core km,Conductor,only in our plan,
+affected,Extruder 22,2026-12-03,P726Y-00294,2.64,core km,XLPE,only in our plan,
+affected,Extruder 51,2026-12-03,P726Y-00296,2.86,km,Outer sheath (HDPE),only in our plan,
+affected,Extruder 51,2026-12-03,P726Y-00260,2.22,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-03,P726Y-00298,6.08,km,Inner sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-03,P726Y-00260,4.68,km,Wire 1.40 mm,only in our plan,
+affected,Armouring 5,2026-12-03,P726Y-00294,0.05,km,Strip 4×0.80 – strip change,only in our plan,
+affected,MS-14,2026-12-04,P726Y-00294,2.64,core km,Conductor,only in our plan,
+affected,Extruder 22,2026-12-04,P726Y-00294,1.36,core km,XLPE,only in our plan,
+affected,Extruder 51,2026-12-04,P726Y-00278,1,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-04,P726Y-00260,4.68,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-04,P726Y-00298,5.15,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 52,2026-12-04,P726Y-00294,0.05,km,Outer sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-04,P726Y-00294,3.78,km,Strip 4×0.80,only in our plan,
+affected,MS-14,2026-12-05,P726Y-00294,1.36,core km,Conductor,only in our plan,
+affected,Extruder 35,2026-12-05,P726Y-00295,12.03,core km,XLPE,only in our plan,
+affected,Extruder 51,2026-12-05,P726Y-00295,4.6,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-05,P726Y-00295,0.36,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 52,2026-12-05,P726Y-00294,3.78,km,Outer sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-05,P726Y-00294,1.36,km,Strip 4×0.80,only in our plan,
+affected,Extruder 22,2026-12-06,P726Y-00294,4,core km,XLPE,only in our plan,
+affected,Extruder 51,2026-12-06,P726Y-00278,1,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-06,P726Y-00298,3.28,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-06,P726Y-00298,6.61,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 52,2026-12-06,P726Y-00294,1.36,km,Outer sheath (PVC),only in our plan,
+affected,MS-14,2026-12-07,P726Y-00294,0.6,core km,Conductor,only in our plan,
+affected,Extruder 51,2026-12-07,P726Y-00295,2.01,km,Inner sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-07,P726Y-00298,6.61,km,Wire 1.40 mm – strip change,only in our plan,
+affected,Extruder 22,2026-12-08,P726Y-00294,2.6,core km,XLPE,only in our plan,
+affected,Extruder 51,2026-12-08,P726Y-00298,2.4,km,Inner sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-08,P726Y-00298,3.16,km,Wire 1.40 mm,only in our plan,
+affected,MS-14,2026-12-09,P726Y-00294,2.6,core km,Conductor,only in our plan,
+affected,Extruder 51,2026-12-09,P726Y-00295,3.01,km,Outer sheath (HDPE),only in our plan,
+affected,Extruder 51,2026-12-09,P726Y-00298,3.16,km,Outer sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-09,P726Y-00295,2.4,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-09,P726Y-00298,0.74,km,Inner sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-09,P726Y-00298,2.21,km,Wire 1.40 mm – strip change,only in our plan,
+affected,MS-14,2026-12-10,P726Y-00294,0.45,core km,Conductor,only in our plan,
+affected,MS-14,2026-12-10,P726Y-00294,0.16,core km,Conductor,only in our plan,
+affected,Extruder 22,2026-12-10,P726Y-00294,2.6,core km,XLPE,only in our plan,
+affected,Extruder 22,2026-12-10,P726Y-00294,7.8,core km,XLPE,only in our plan,
+affected,Extruder 51,2026-12-10,P726Y-00295,0.92,km,Inner sheath (PVC),only in our plan,
+affected,Extruder 51,2026-12-10,P726Y-00298,1.25,km,Inner sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-10,P726Y-00298,0.92,km,Wire 1.40 mm,only in our plan,
+affected,Extruder 22,2026-12-11,P726Y-00294,1.4,core km,XLPE,only in our plan,
+affected,Extruder 51,2026-12-11,P726Y-00295,5.5,km,Outer sheath (HDPE),only in our plan,
+affected,Armouring 5,2026-12-11,P726Y-00298,1.25,km,Wire 1.40 mm – strip change,only in our plan,
+affected,Extruder 22,2026-12-12,P726Y-00294,1.05,core km,XLPE,only in our plan,
+affected,Extruder 22,2026-12-12,P726Y-00294,3.16,core km,XLPE,only in our plan,
+affected,Armouring 5,2026-12-12,P726Y-00295,0.42,km,Strip 4×0.80 – strip change,only in our plan,
+affected,Armouring 5,2026-12-12,P726Y-00294,1.4,km,Strip 4×0.80,only in our plan,
+affected,Laying 5,2026-12-13,P726Y-00294,1.05,km,Laying,only in our plan,
+affected,Extruder 51,2026-12-13,P726Y-00295,0.42,km,Outer sheath (HDPE),only in our plan,
+affected,Extruder 52,2026-12-13,P726Y-00294,1.4,km,Outer sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-13,P726Y-00294,2.6,km,Strip 4×0.80,only in our plan,
+affected,Extruder 52,2026-12-14,P726Y-00294,1.05,km,Inner sheath (HDPE),only in our plan,
+affected,Extruder 52,2026-12-14,P726Y-00294,2.6,km,Outer sheath (PVC),only in our plan,
+affected,Armouring 5,2026-12-14,P726Y-00294,1.4,km,Strip 4×0.80,only in our plan,
+affected,Extruder 52,2026-12-15,P726Y-00294,1.4,km,Outer sheath (PVC),only in our plan,

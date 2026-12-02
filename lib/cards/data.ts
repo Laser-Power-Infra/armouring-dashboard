@@ -53,12 +53,14 @@ export async function getDrums(db: Db, issueId: number): Promise<{ need: DrumNee
  * What Card 1 prints beside the plan rows: its not-planned and to-confirm lists, the rules version it was planned with
  * (the newest for an issue made before guide v4) and men per shift by S4 machine name.
  */
-export async function getCard1Extras(db: Pick<PrismaClient, "cardNotPlanned" | "cardToConfirm" | "card1Rules" | "machineMen">, issueId: number, rulesVersion: number | null) {
-  const [notPlanned, toConfirm, men] = await Promise.all([
+export async function getCard1Extras(db: Pick<PrismaClient, "cardIssue" | "cardNotPlanned" | "cardToConfirm" | "card1Rules" | "machineMen">, issueId: number, rulesVersion: number | null) {
+  const [notPlanned, toConfirm, issue] = await Promise.all([
     db.cardNotPlanned.findMany({ where: { issueId }, orderBy: { seq: "asc" } }),
     db.cardToConfirm.findMany({ where: { issueId }, orderBy: { seq: "asc" } }),
-    db.machineMen.findMany(),
+    db.cardIssue.findUniqueOrThrow({ where: { id: issueId }, select: { frozen: true } }),
   ]);
+  // Men per shift as at the build when the version keeps them (card_issues.frozen), else as now.
+  const men = (issue.frozen as { men: [string, number | null][] } | null)?.men ?? (await db.machineMen.findMany()).map((m) => [m.machine, m.menPerShift] as [string, number | null]);
   const rules = rulesVersion ? await db.card1Rules.findUniqueOrThrow({ where: { version: rulesVersion } }).then((r) => RulesSchema.parse(r.rules)) : (await latestRules(db)).rules;
-  return { notPlanned, toConfirm: toConfirm.map((t) => t.text), rules, men: new Map(men.map((m) => [m.machine, m.menPerShift])) };
+  return { notPlanned, toConfirm: toConfirm.map((t) => t.text), rules, men: new Map(men) };
 }

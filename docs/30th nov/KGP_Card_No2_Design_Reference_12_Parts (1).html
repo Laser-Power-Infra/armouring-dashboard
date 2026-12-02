@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KGP Production Card No. 2 ? Design Reference for the Dashboard (12 Parts)</title>
+<style>
+  :root{--ink:#1d2433;--mut:#5b6577;--line:#d5dae3;--bg:#f5f7fa;--hd:#16365c;--act:#b4281e;--info:#1f6f43;--warn:#fff4cc;--ok:#e3f5e8;--grey:#e9ecf1;--vio:#ece3fb;--blue:#e1ecfb}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  header.top{background:var(--hd);color:#fff;padding:22px 28px}
+  header.top h1{margin:0 0 4px;font-size:22px}
+  header.top p{margin:2px 0;color:#cfe0f5;font-size:13px}
+  nav{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:8px 28px;z-index:5;display:flex;flex-wrap:wrap;gap:6px}
+  nav a{font-size:12px;text-decoration:none;color:var(--hd);border:1px solid var(--line);border-radius:14px;padding:3px 10px;background:#fff}
+  nav a:hover{background:var(--blue)}
+  main{max-width:1100px;margin:0 auto;padding:18px 20px 60px}
+  section{background:#fff;border:1px solid var(--line);border-radius:10px;margin:18px 0;padding:18px 22px}
+  h2{margin:0 0 6px;font-size:19px;color:var(--hd)}
+  h3{margin:18px 0 6px;font-size:15px}
+  .tag{display:inline-block;font-size:11px;border-radius:10px;padding:1px 9px;margin-left:6px;vertical-align:middle}
+  .t-act{background:#fde4e1;color:var(--act)} .t-info{background:var(--ok);color:var(--info)} .t-new{background:var(--vio);color:#53308f}
+  table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+  th{background:#eef2f8;font-weight:600}
+  .small{font-size:12px;color:var(--mut)}
+  .box{border-left:4px solid var(--hd);background:#f2f6fc;padding:8px 12px;margin:10px 0;border-radius:4px}
+  .warn{border-left-color:#d49b00;background:var(--warn)}
+  .must{border-left-color:var(--act);background:#fdeceb}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+  .tile{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fafbfd}
+  .tile b{display:block;font-size:18px} .tile span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+  .page{position:relative;border:1.5px solid #8aa0bf;border-radius:6px;margin:10px 0;overflow:hidden;background:#fff}
+  .page .ph{display:flex;justify-content:space-between;background:var(--hd);color:#fff;padding:4px 10px;font-size:11.5px}
+  .page .pb{padding:8px 12px}
+  .page .band{font-weight:700;font-size:12px;padding:3px 8px;margin:6px 0;color:#fff;display:inline-block;border-radius:3px}
+  .band.act{background:var(--act)} .band.info{background:var(--info)}
+  .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:rgba(180,40,30,.10);transform:rotate(-18deg);pointer-events:none;text-align:center}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:11px;margin:6px 0}
+  .cal div{border:1px solid var(--line);padding:2px 4px;min-height:34px;border-radius:3px}
+  .cal .w{background:var(--ok)} .cal .o{background:var(--warn)} .cal .g{background:var(--grey);color:#889}
+  .cal .h{background:#eef2f8;font-weight:600;min-height:0;text-align:center}
+  .chk{font-family:ui-monospace,Menlo,monospace}
+  code{background:#eef1f6;padding:1px 5px;border-radius:3px;font-size:12px}
+  ul{margin:4px 0 8px 20px;padding:0} li{margin:2px 0}
+  .lg span{display:inline-block;padding:1px 8px;border-radius:3px;margin-right:6px;font-size:11px;border:1px solid var(--line)}
+  .vio{background:var(--vio)} .blu{background:var(--blue)} .red{background:#fbd5d1} .wht{background:#fff}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>KGP Production Card No. 2 ? design reference for the dashboard (all 12 parts)</h1>
+  <p>For: Bidyut Das (dashboard) · cc Asmita · From: Deepak Goel (CMD) via Claude · Version 1 · 30-Nov-26</p>
+  <p>Purpose: the dashboard must generate the same cards as Production Card No. 2 ? same parts, same layout, same numbers ? using the same data cut-off and the updated rules.</p>
+</header>
+<nav>
+  <a href="#frame">A. Common page frame</a><a href="#stamp">B. Data cut-off stamp</a><a href="#p1">1 Summary</a><a href="#p2">2 All machines</a><a href="#p3">3 Raw material + RMJ</a>
+  <a href="#p4">4 Drawing &amp; Conductor</a><a href="#p5">5 Insulation &amp; Sheath</a><a href="#p6">6 Sioplas &amp; Curing</a><a href="#p7">7 Laying</a><a href="#p8">8 Armouring</a>
+  <a href="#mc">Machine Card</a><a href="#ic">Inspection Card + app</a><a href="#p9">9 Labour</a><a href="#p10">10 SFG Transfer</a><a href="#p11">11 Control Tower</a><a href="#p12">12 Rewinding</a><a href="#rules">Rules</a><a href="#accept">Acceptance test</a>
+</nav>
+<main>
+
+<section id="frame">
+  <h2>A. Common page frame ? every page of every part</h2>
+  <div class="page">
+    <div class="ph"><span>Insulation &amp; Sheath · Extruder 22 · Production Card No. 2 · Page 2 of 14</span><span>Kharagpur · issued 28-Nov-26 · rev 30-Nov-26</span></div>
+    <div class="wm">FOR REVIEW<br>PURPOSE ONLY</div>
+    <div class="pb">
+      <div class="small">For: Responsible: Kamlesh Sharma | Supervisor: Rajesh Samadar · Kousik Adhikary &nbsp;&nbsp;|&nbsp;&nbsp; <b>Extruder 22</b> · 28 Nov ? 16 Dec 2026 · 19 days</div>
+      <span class="band act">FOR ACTION ? shift supervisors and machine operators · Extruder 22</span>
+      <table><tr><th colspan="5">? ACTION REQUIRED ? who must act, and by when</th></tr>
+      <tr><th>#</th><th>Item</th><th>Action</th><th>Who</th><th>By when</th></tr>
+      <tr><td>1</td><td>Extruder 22</td><td>Run jobs · date order</td><td>Shift supervisors · Rajesh Samadar · Kousik Adhikary</td><td>Daily</td></tr></table>
+      <div class="small">? page body ? &nbsp; Continuation pages repeat the header, heading band and the ACTION box title with "· Page n" (the page where the box started).</div>
+    </div>
+  </div>
+  <table>
+    <tr><th style="width:24%">Element</th><th>Rule</th></tr>
+    <tr><td>Header strip</td><td>Left: <code>&lt;Section&gt; · &lt;Machine&gt; · Production Card No. n · Page x of y</code>. Right: <code>Kharagpur · issued &lt;date&gt; · rev &lt;date&gt;</code>. File name: <code>&lt;part no&gt;_KGP_&lt;Name&gt;_Card_No&lt;n&gt;_Rev&lt;r&gt;.pdf</code>.</td></tr>
+    <tr><td>For / Responsible</td><td>Person responsible for the part (Mukesh Sharma, Kamlesh Sharma, Sanjay Agarwal ?), supervisors, title of the card, period "28 Nov ? 16 Dec 2026 · 19 days". Period always runs to the <b>last planned day</b>.</td></tr>
+    <tr><td>Heading band</td><td><b>FOR ACTION ? &lt;who&gt;</b> (red) when the reader must do something; <b>FOR INFORMATION ONLY ? &lt;who&gt;</b> (green) otherwise. Always followed by the <b>? ACTION REQUIRED ? who must act, and by when</b> box (# · Item · Action · Who · By when).</td></tr>
+    <tr><td>Watermark</td><td>Diagonal <b>FOR REVIEW PURPOSE ONLY</b> only on review copies. The issued (final) card has no watermark.</td></tr>
+    <tr><td>Card number</td><td>"Production Card No. n". Every new rev of the same card keeps n and gets the next Rev. A Rev replaces the previous Rev; keep a one-line "Rev r replaces Rev r-1: &lt;changes&gt;" note at the top of the Summary.</td></tr>
+    <tr><td>Fixed code</td><td>Cards are generated by fixed code from approved data and rules ? no AI in the generation step.</td></tr>
+  </table>
+</section>
+
+<section id="stamp">
+  <h2>B. Data cut-off stamp ? on every card <span class="tag t-act">must</span></h2>
+  <p>Each card must state, on the Summary (page 1 "DATA AS OF" tile and the Sources table on the last page), the time each source was read. Store the same stamps in the card issue record next to the card number and Rev. Times are IST.</p>
+  <table>
+    <tr><th>Source</th><th>Used for</th><th>Production Card No. 2 ? read at</th></tr>
+    <tr><td>SFG dashboard (ERP) ? order balances (written to Club &amp; Run Orders)</td><td>Balances, feed check</td><td><b>28-Nov-26 18:25</b> (= DATA AS OF)</td></tr>
+    <tr><td>Club &amp; Run sheet ? Lots</td><td>Approved lots, run order</td><td>27-Nov-26 19:15</td></tr>
+    <tr><td>KHG Machines to Run Daily</td><td>Men per shift</td><td>27-Nov-26 18:06</td></tr>
+    <tr><td>SFG dashboard ? BOM</td><td>Material kg per km</td><td>27-Nov-26 16:53</td></tr>
+    <tr><td>RAW MATERIALS REQUIREMENT sheet</td><td>ACSR FG drum size, m per drum</td><td>as on Card No. 1</td></tr>
+    <tr><td>KGP card rule set</td><td>Machines, rates, planning logic</td><td>26-Nov-26 rules + MD rules 27-Nov-26</td></tr>
+  </table>
+  <div class="box must"><b>Issue rule:</b> if the SFG data is older than <b>18 hours</b> at the time of generating, do not issue a card (review copy only, watermarked, with a visible "data older than 18 h" line). Today the latest dashboard card (28-Nov Rev 14) is built on SFG data of 27-Nov 16:53, which breaks this rule.</div>
+</section>
+
+<section id="p1">
+  <h2>Part 1 ? Summary <span class="tag t-info">for top management</span></h2>
+  <p class="small">Reference: <code>1_KGP_Summary_Card_No2_Rev1.pdf</code> · 3 pages · "FOR INFORMATION ONLY ? shift supervisors · action: Mukesh, MD".</p>
+  <div class="grid">
+    <div class="tile"><span>Period from ? to</span><b>28 Nov ? 16 Dec</b></div>
+    <div class="tile"><span>Days</span><b>19</b></div>
+    <div class="tile"><span>Data as of</span><b>28-Nov-26 18:25</b></div>
+    <div class="tile"><span>Card parts</span><b>8 files</b></div>
+    <div class="tile"><span>Machines working</span><b>14 of 19</b></div>
+    <div class="tile"><span>Job lines checked</span><b>249</b></div>
+    <div class="tile"><span>Feed in stock</span><b>44 lines</b></div>
+    <div class="tile"><span>Feed from previous machine</span><b>205 lines (? 1 day ahead)</b></div>
+    <div class="tile"><span>Feed missing</span><b>0 lines</b></div>
+    <div class="tile"><span>Slowest step</span><b>Armouring · 18 working days</b></div>
+    <div class="tile"><span>ACSR FG drum lines</span><b>6</b></div>
+    <div class="tile"><span>Not planned / To confirm</span><b>8 groups / 7 items</b></div>
+  </div>
+  <h3>Blocks on the Summary</h3>
+  <ol>
+    <li><b>ACTION REQUIRED</b> box (# · Item · Action · Who · By when) ? e.g. "Armouring 5 ? confirm armour size BOM 4×0.80 vs lot 4×0.6 ? MD".</li>
+    <li><b>Parts of this card</b>: Part · For · Machines · Working · Job lines · Working machines (Drawing &amp; Conductor 11/7/37, Insulation &amp; Sheath 2/2/115, Sioplas &amp; Curing 3/2/30, Laying 2/2/31, Armouring 1/1/36 ?).</li>
+    <li><b>Not planned on this card</b>: Customer · Orders · Lot · Reason code (e.g. "KGP complete ? to Poly Park", "MD decision ? dead stock check", "Supply from free stock", "Hold ? armoured cable not found at plant", "Cancelled at KGP", "Not in any lot / not in approved lot").</li>
+    <li><b>To confirm ? values used on this card</b>: # · Machine/order · Item · Field · Value used · Who (e.g. Skip 8 rate 40 km/day ? Mukesh). Doubtful SFG balances go here and are never overwritten silently.</li>
+    <li><b>Sources</b> table with "Read at" (section B).</li>
+  </ol>
+</section>
+
+<section id="p2">
+  <h2>Part 2 ? All machines at a glance <span class="tag t-act">for action ? Mukesh</span></h2>
+  <p class="small">Reference: <code>2_KGP_All_Machines_at_a_Glance_Card_No2_Rev1.pdf</code> · 2 pages.</p>
+  <ul>
+    <li>ACTION box: slowest step "run every day, no stop" (shift supervisors); each <b>no-work</b> machine ? "labour to Labour Allocation Card" (Mukesh).</li>
+    <li>Table columns: Machine · Group · Section · Working days (n of 19) · Planned (core km / km) · Load (Normal / Low / No work / Slowest step) · Men per shift.</li>
+    <li>Footer totals: <b>working machines (14) = 41 men</b>, <b>all machines (19) = 55 men</b>.</li>
+    <li>Wording rule: never "free / idle" labour ? write "the labour can be utilized for some other purposes".</li>
+  </ul>
+  <div class="lg small">Load colours: <span class="vio">violet ? NO LOAD</span><span class="blu">blue ? LOW LOAD (works ? 3 of 15 days)</span><span class="red">red ? bottleneck</span><span class="wht">white ? normal</span></div>
+</section>
+
+<section id="p3">
+  <h2>Part 3 ? Raw material <span class="tag t-act">for action ? RM store</span> <span class="tag t-new">includes RMJ</span></h2>
+  <p class="small">Reference: <code>3_KGP_Raw_Material_Issue_Card_No2_Rev1.pdf</code> (14 pages) + folder "Raw Material Requirement Justification" (28 PDFs) + <code>RM_Supply_Plan_Card_No2.pdf</code>. Responsible: Sanjay Agarwal · RM store: Prabhat Ranjan Pal, Santosh Ratho.</p>
+  <h3>3a. Raw Material Issue (pages 1?14)</h3>
+  <table>
+    <tr><th>Pages</th><th>Content</th></tr>
+    <tr><td>1?4</td><td>"Raw material issue plan (kg)": date × material matrix (28 Nov ? 16 Dec) with column <b>Issued ?</b> and a Total row. 1 of 2 = main materials (aluminium wire rod, PVC compound 1.60, steel strip, XLPE, steel wire ?), 2 of 2 = tapes, filler, semicon etc. Qty = planned qty × ERP BOM kg/km.</td></tr>
+    <tr><td>5?6</td><td>"Which machine takes each material (kg)": Material · Machine (kg) split · Total kg.</td></tr>
+    <tr><td>7?14</td><td>"Daily issue plan ? machine-wise", one block per date: Machine/to · Material · kg · <b>From</b> (RM store / Poly Park lorry · direct / lorry balance ? RM store) · Issued by · Done tick. Colour: green = unload at machine from lorry, yellow = lorry balance to store.</td></tr>
+  </table>
+  <h3>3b. RMJ ? Raw Material Requirement Justification <span class="tag t-new">new card type, 28 items</span></h3>
+  <p>One 2-page PDF per raw material (RMJ_01 ? RMJ_28). "FOR ACTION ? Mukesh · Top management"; ACTION box: item-wise kg check (Mukesh, next day 11:00), requirement assess/approve (top management, next day 17:00).</p>
+  <ul>
+    <li><b>Page 1 summary:</b> Material · Qty (= planned qty × ERP BOM kg/km) · Period · Orders · machines · Total kg · Date-wise (date, need kg) · Machine-wise (machine, need kg).</li>
+    <li><b>Page 2 item-wise:</b> Machine · Production order · MC · Party · item · job · Core · Planned qty · <b>BOM kg/km</b> · kg · Dates; Grand total. Example: LT XLPE (SFG) 13,263 kg = 9,750 + 1,513 + 2,000.</li>
+    <li>Total of an RMJ must equal that material's Total on the Raw Material Issue plan (check in code).</li>
+  </ul>
+</section>
+
+<section id="p4">
+  <h2>Part 4 ? Drawing &amp; Conductor <span class="tag t-act">for action ? Mukesh Sharma</span></h2>
+  <p class="small">Reference: <code>4_KGP_Drawing_Conductor_Card_No2.pdf</code> + machine pages + <code>Inspection_Card_Drawing_Conductor_?pdf</code>. Machines: WD14, WD17, Skip (12+7)-1, Skip (12+7)-2, Skip 8, Skip 10, Skip 11, Buncher 4, MS-14, MS-11, MS-18. Subfolders: 1 For section head · 2 For machine · 3 For inspection.</p>
+  <p>Page structure = <b>section-card pattern</b> (see Part 5): page 1 = section summary table of machines; then one block per machine (strip, calendar, day-by-day job table).</p>
+</section>
+
+<section id="p5">
+  <h2>Part 5 ? Insulation &amp; Sheath <span class="tag t-act">for action ? Kamlesh Sharma · shift supervisors</span></h2>
+  <p class="small">Reference: <code>5_KGP_Insulation_Sheath_Card_No2_Rev1.pdf</code> (14 pages: p1 section summary, p2?4 Extruder 22, p5?14 Extruder 52). This is the <b>master pattern</b> for Parts 4?8.</p>
+  <h3>Machine block</h3>
+  <table>
+    <tr><th>Strip (key?value)</th><th>Example (Extruder 52)</th></tr>
+    <tr><td>Machine group</td><td>Extruder</td></tr>
+    <tr><td>Makes (order sequence)</td><td>Laser 280 ? Adani 266 ? Adani 296 ? ? ? G.R. Infra 234</td></tr>
+    <tr><td>Rate / limit</td><td>Inner 9 big / 12 small · outer 8 big / 13 small km/day</td></tr>
+    <tr><td>Feed from</td><td>Laid cable · armoured cable</td></tr>
+    <tr><td>Men per shift</td><td>4 · names: Labour Allocation Card</td></tr>
+    <tr><td>Working days / Planned / Load</td><td>19 of 19 · 243.7 km · Normal</td></tr>
+  </table>
+  <p><b>Calendar</b> (Mon?Sun weeks; each day shows planned qty; ? = job change):</p>
+  <div class="cal"><div class="h">Mon</div><div class="h">Tue</div><div class="h">Wed</div><div class="h">Thu</div><div class="h">Fri</div><div class="h">Sat</div><div class="h">Sun</div>
+    <div class="g">23</div><div class="g">24</div><div class="g">25</div><div class="g">26</div><div class="g">27</div><div class="w">28<br>20.8</div><div class="w">29 ?<br>19.7</div>
+    <div class="w">30 ?<br>12.4</div><div class="w">1 ?<br>18.4</div><div class="w">2 ?<br>12.9</div><div class="w">3 ?<br>9.8</div><div class="w">4 ?<br>18.3</div><div class="o">5 off</div><div class="o">6 off</div></div>
+  <div class="small lg"><span class="w" style="background:var(--ok)">green = working day · qty</span><span class="o" style="background:var(--warn)">yellow = off / halt</span><span class="g" style="background:var(--grey)">grey = outside card period</span></div>
+  <h3>Job table (day by day)</h3>
+  <p>Columns: <b>Date · Production order · MC · Party · cable · job · Core · Lot · Planned qty · Material (item + kg) · Feed</b>. "Feed" = where the input comes from: "In stock" or "&lt;machine&gt; · &lt;date&gt;" (previous process); "Compound change" marker between jobs.</p>
+  <ul>
+    <li>Every job is feed-checked order by order against the previous process (see Rules).</li>
+    <li>ACTION box on each machine page: run jobs in date order; ERP production entry in the same shift; compound-change dates.</li>
+    <li>Extruder 51 is at rest and is not on the card. <b>HDPE outer sheath only on Extruder 52</b> (KGP-M-01).</li>
+  </ul>
+</section>
+
+<section id="p6">
+  <h2>Part 6 ? Sioplas &amp; Curing <span class="tag t-act">for action ? Kamlesh Sharma</span></h2>
+  <p class="small">Reference: <code>6_KGP_Sioplas_Curing_Card_No2.pdf</code> + machine pages (Sioplas 4, Boiler 7; Sioplas 3 has no work) + <code>Inspection_Card_Sioplas_?pdf</code>. Same section-card pattern as Part 5. Sioplas halt day shown as <b>off</b> (yellow). HT core: Kharagpur makes conductor, insulation (Sioplas) and curing only; after curing it goes to Poly Park.</p>
+</section>
+
+<section id="p7">
+  <h2>Part 7 ? Laying <span class="tag t-act">for action ? Kamlesh Sharma</span></h2>
+  <p class="small">Reference: <code>7_KGP_Laying_Card_No2_Rev1.pdf</code> + machine pages (Laying 5, Laying 7) + <code>Inspection_Card_Laying_?pdf</code>. Section-card pattern. Laying 7 takes the largest conductor up to 35 sq mm (Adani included) at 7 km/day; Laying 5 takes the rest.</p>
+</section>
+
+<section id="p8">
+  <h2>Part 8 ? Armouring <span class="tag t-act">for action ? Kamlesh Sharma</span></h2>
+  <p class="small">Reference: <code>8_KGP_Armouring_Card_No2_Rev1.pdf</code> + machine page (Armouring 5) + <code>Inspection_Card_Armouring_?pdf</code>. Section-card pattern. Armouring 5 is the <b>slowest step</b> (red tile; run every day, no stop). Armour size comes from the ERP BOM; if it differs from the lot armour (e.g. P726Y-00301 BOM 4×0.80 vs lot 4×0.6) it goes to "To confirm".</p>
+</section>
+
+<section id="mc">
+  <h2>Machine Card <span class="tag t-new">new card type</span></h2>
+  <p>One page per machine per day, for the operator and shift supervisor (files <code>1_Machine_Card_Extruder_22_?</code>, <code>?Skip_8?</code>, <code>?Laying_5?</code>, <code>?Armouring_5?</code>, <code>?Sioplas_4?</code>, <code>?MS-11/MS-14?</code>). It is the day-slice of the machine block in Parts 4?8: the day's jobs in order, planned qty, material and kg to be issued, feed source, men per shift (names from the Labour Allocation Card), and tick boxes for ERP production entry. Same page frame (section A).</p>
+</section>
+
+<section id="ic">
+  <h2>Inspection Card + separate Inspection mobile app <span class="tag t-new">new card type</span></h2>
+  <p class="small">Reference: <code>Inspection_Card_Insulation_Sheath_28Nov-17Dec_Card_No2_Rev1.pdf</code> (33 pages) and the other four inspection PDFs (Drawing &amp; Conductor, Sioplas, Laying, Armouring).</p>
+  <ul>
+    <li>One page per machine per day. Header: "For: Inspection (QC) ? Day shift: &lt;name (code)&gt; | Night shift: &lt;name (code)&gt;". Line "Planned today: &lt;order · party · item · compound · size · core&gt;".</li>
+    <li>ACTION box: (1) check <b>2 times per shift</b>, fill all rows ? QC inspector; (2) <b>Not OK ? stop and inform shift supervisor</b> ? same time; (3) QC head review and sign ? next day 10:00.</li>
+    <li><b>4 check columns:</b> Day · check 1 | Day · check 2 | Night · check 1 | Night · check 2 (D1/D2/N1/N2).</li>
+    <li>Rows (insulation example): Machine no. · item running · production order no. · item as per card Y/N · core colour · compound (PVC/XLPE) · grade/batch no. · insulation thickness average / minimum · core outer diameter · thickness within spec Y/N · barrel temperature as per setting · cooling water running · spark tester ON + voltage (kV) · spark faults (count) · lumps/scorch/pinholes · drum winding OK/Not OK · drum tag OK/Not OK · footer: time (hh:mm), result OK/Not OK, QC inspector name · sign.</li>
+    <li>Rows differ by machine group (conductor, Sioplas, laying, armouring) ? use the five reference PDFs for the exact rows.</li>
+  </ul>
+  <div class="box must"><b>Inspection mobile app (separate from the dashboard):</b> the QC inspector opens today's machine page on the phone, fills the same rows for check 1 / check 2 of his shift (dropdowns Y/N, OK/Not OK, numeric fields with spec limits), time stamp is automatic, and name/sign is the logged-in inspector. A <b>Not OK</b> immediately alerts the shift supervisor and shows in Control Tower (Part 11). Saved entries feed the paper card print and the QC head's next-day review/sign screen.</div>
+</section>
+
+<section id="p9">
+  <h2>Part 9 ? Labour</h2>
+  <ul>
+    <li><b>Roster</b> ? sheet "KGP Proposed Roster ? Rev 1 (1?16 Dec 2026)" (Drive: Production Card No. 2 ? Part 9 ? Labour). Rules in <code>KGP_Proposed_Roster_Rules_v1.md</code> (mailed): 142 men, home machine, one weekly off, Night?Day next day never, WD14/WD17/WD-18/Tie-rod day shift only, operator/lead checks, attendance below 50% shown purple, machine-wise approval tiles tab. <b>The old roster (Rev 6) ends 30-Nov ? this is the most urgent part.</b></li>
+    <li><b>Labour Requirement ? machine-wise, date-wise</b> ? sheet "KGP Labour Requirement ? Machine-wise, Date-wise ? Card No. 2": men needed per machine per shift per date from the card; the card's "Men / shift" and "labour to Labour Allocation Card" lines read from it.</li>
+  </ul>
+</section>
+
+<section id="p10">
+  <h2>Part 10 ? SFG Transfer (Machine to Machine)</h2>
+  <div class="box warn">Folder created 29-Nov-26 in Drive but <b>no reference file in it yet</b>. Do not build until the MD's spec is sent ? this part is on the list so the 12-part structure is complete.</div>
+</section>
+
+<section id="p11">
+  <h2>Part 11 ? KGP Control Tower <span class="tag t-new">new</span></h2>
+  <p class="small">Files: "KGP Control Tower ? Rules List (Rev 1, 29-Nov-26)" and "KGP Control Tower ? Exception Log".</p>
+  <h3>Rules List columns</h3>
+  <p>Sr · Area · Rule · What is checked daily · Data source · Owner · Escalate after (hours) · Escalate to · Status. All rules: escalate after <b>4 h</b> to <b>MD</b>. Rule 0 (data source ? SFG dashboard/ERP only, never Grid) is <b>Approved by MD 29-Nov-26</b>; rules 1?13 are <b>Draft</b>.</p>
+  <table>
+    <tr><th>Sr</th><th>Area</th><th>Rule</th><th>Owner</th></tr>
+    <tr><td>1</td><td>Roster</td><td>No Night shift followed by Day shift next day</td><td>Debika Pan</td></tr>
+    <tr><td>2</td><td>Roster</td><td>No 24-hour continuous duty</td><td>Debika Pan</td></tr>
+    <tr><td>3</td><td>Roster</td><td>After weekly off the man returns in the other shift</td><td>Debika Pan</td></tr>
+    <tr><td>4</td><td>Roster</td><td>Every running machine-shift has an operator who has run that machine</td><td>Debika Pan</td></tr>
+    <tr><td>5</td><td>Roster</td><td>Wire drawing and Tie-rod run day shift only</td><td>Debika Pan</td></tr>
+    <tr><td>6</td><td>Roster</td><td>ERP machine allocation entered the same day</td><td>Samrat</td></tr>
+    <tr><td>7</td><td>Attendance</td><td>Blocked men do not enter; attendance not marked</td><td>Sujoy Chowdhury</td></tr>
+    <tr><td>8</td><td>Attendance</td><td>Attendance below 50% (last 28 days) is flagged</td><td>Sujoy Chowdhury</td></tr>
+    <tr><td>9</td><td>Production</td><td>Only lots ticked Approved by MD are produced</td><td>Mukesh Sharma / Kamalesh</td></tr>
+    <tr><td>10</td><td>Production</td><td>ABJ Syndicates manufacturing stopped</td><td>Mukesh Sharma / Kamalesh</td></tr>
+    <tr><td>11</td><td>Production</td><td>Order moves to the other plant only after the ERP series is changed</td><td>Jayanta Ghosh / Sambhu</td></tr>
+    <tr><td>12</td><td>Production</td><td>Machine with men allocated must have a production entry (6-hourly check)</td><td>Mukesh Sharma / Kamalesh</td></tr>
+    <tr><td>13</td><td>Drums</td><td>Drum size of every order comes from the RAW MATERIALS REQUIREMENT sheet</td><td>Samrat</td></tr>
+  </table>
+  <h3>Exception Log columns</h3>
+  <p>Exception No · Found on (date &amp; time) · Rule Sr · Area · Rule · What went wrong · Date of the event · Man / machine / order · Owner · Alert sent at · Escalate at (alert + 4 h) · Owner action taken · Reason given by owner · Closed? (Yes/No) · Closed at · Escalated to MD? (Yes/No).</p>
+  <p>Dashboard job: run each rule's daily check from its data source, write an exception row, alert the owner, and escalate to the MD automatically when 4 hours pass without "Closed".</p>
+</section>
+
+<section id="p12">
+  <h2>Part 12 ? Rewinding <span class="tag t-new">new</span></h2>
+  <p class="small">File: "KGP Rewinding Instruction Slip ? Rewinding 22 / 23" (Drive: Part 12 ? Rewinding). <b>MD rule 30-Nov-26: no drum goes to Rewinding 22 or 23 without a slip.</b></p>
+  <h3>Flow</h3>
+  <ol>
+    <li>Person giving the job (Mukesh Sharma / Debika Pan / Kamlesh Sharma / 4th person ? to confirm) fills one slip: Date, Shift, Given by, Machine, Production order no., Drum no., Length on drum (m), Purpose.</li>
+    <li>"Slip check" must show <b>OK</b> (all required fields filled; otherwise shows the missing field). Only then the drum moves.</li>
+    <li>Rewinding operator / shift supervisor fills Status, New drum no., Actual length done (m), Done date.</li>
+    <li>Shift supervisor ticks "Checked by supervisor" at shift end. Mukesh Sharma checks the Summary daily.</li>
+  </ol>
+  <h3>Slip columns</h3>
+  <p>Slip no. (auto RW-0001?, not typed) · Date · Shift (Day/Night) · Given by (only the "Instruction givers" list) · Machine (Rewinding 22 / 23) · Production order no. (P726Y-? or P126Y-?) · Drum no. · Length on drum (m) · Purpose · Slip check · Status (Issued / Running / Done / Not done) · New drum no. · Actual length done (m) · Done date · Checked by supervisor · Remarks.</p>
+  <p><b>Purpose list:</b> Cut to order length · Drum change ? damaged drum · Fault / repair cut-out · Rewind to smaller drums for dispatch · Rewind after stripping · Join short lengths · Re-test (QC) · Other ? write in Remarks.</p>
+  <p><b>Summary:</b> slips by person, slips by purpose (count · open · length m), slips not OK (missing data), done but not checked by supervisor. Header row and formula columns locked ? MD only.</p>
+</section>
+
+<section id="rules">
+  <h2>Rules the generated cards must follow</h2>
+  <table>
+    <tr><th style="width:28%">Rule</th><th>Detail</th></tr>
+    <tr><td>Feed check (stage chain)</td><td>Every job line is linked to the previous process, order by order, per day: cumulative planned qty ? made-and-unused + previous-stage planned up to the day before. Units: core km up to insulation, cable km from laying. Show "Feed" on each line; same-day feed marked "same day ? no margin"; no feed ? "cannot be planned ? feed missing".</td></tr>
+    <tr><td>KGP-M-01 (MD 28-Nov)</td><td>HDPE outer sheath only on Extruder 52 (Ext 51 has no hot-water arrangement). Block with: "Order {prod_order_no}: HDPE outer sheath cannot run on {job.machine} ? put it on Extruder 52." Latest dashboard card still has 296 (3?4 Dec) and 295 (4?12 Dec) HDPE outer on Ext 51 ? wrong.</td></tr>
+    <tr><td>Machine rules (card rules v4, 26-Nov)</td><td>Laying 7: largest conductor ? 35 sq mm, Adani included, 7 km/day. Ext 35: only orders 295 and 298. Ext 51: fixed order list / at rest. Skip 7: 7-wire core for 297. Skip (12+7)-2: Adani at max 12 core km/day. These are <b>correct</b> ? ignore the 27-Nov mail note that said not to change them. Full set in <code>card1_rules_v4.json</code> + <code>KGP_Card1_Developer_Guide_v4.md</code>; load into the editable rule list.</td></tr>
+    <tr><td>Only approved lots</td><td>Only lots ticked "Approved by MD" are planned. MD-complete orders (e.g. Adani 268, 265, 266) are excluded and listed under "Not planned".</td></tr>
+    <tr><td>Doubtful balances</td><td>Where SFG and Club &amp; Run disagree, keep the Club &amp; Run figure and list under "To confirm" ? never overwrite silently.</td></tr>
+    <tr><td>Drum size</td><td>Always from the "RAW MATERIALS REQUIREMENT" sheet (order ? MC ? contract ? drum code), never from the FG Drum Stock sheet.</td></tr>
+    <tr><td>Labour wording</td><td>Never "free / idle"; write "the labour can be utilized for some other purposes".</td></tr>
+    <tr><td>Roster</td><td>Roster Rules v1 (29-Nov) ? see Part 9.</td></tr>
+    <tr><td>Issue rules</td><td>SFG data older than 18 h ? no issue. Watermark only on review copies. FOR ACTION / FOR INFORMATION ONLY heading + ACTION REQUIRED box on every page. Period to the last planned day. Production Card No. n + Rev per issue.</td></tr>
+  </table>
+</section>
+
+<section id="accept">
+  <h2>Acceptance test ? the dashboard card must match Production Card No. 2</h2>
+  <p>Freeze the data at the cut-off in section B (SFG 28-Nov 18:25 · lots 27-Nov 19:15 · men 27-Nov 18:06 · BOM 27-Nov 16:53), apply the rules above, generate, and compare:</p>
+  <table>
+    <tr><th>Check</th><th>Production Card No. 2</th></tr>
+    <tr><td>Period / days</td><td>28 Nov ? 16 Dec 2026 · 19 days</td></tr>
+    <tr><td>Machines working / all</td><td>14 of 19</td></tr>
+    <tr><td>Job lines checked</td><td>249 (feed in stock 44 · from previous machine 205 · missing 0)</td></tr>
+    <tr><td>Men per shift ? working / all machines</td><td>41 / 55</td></tr>
+    <tr><td>Extruder 22</td><td>170.0 core km · 14 of 19 days · 4 men</td></tr>
+    <tr><td>Extruder 52</td><td>243.7 km · 19 of 19 days · 4 men</td></tr>
+    <tr><td>Skip (12+7)-2 / Skip 8 / Skip 10</td><td>63.7 core km / 148.2 km / 16.0 km</td></tr>
+    <tr><td>MS-14 / MS-11</td><td>97.0 core km / 75.7 core km</td></tr>
+    <tr><td>Sioplas 4 / Boiler 7</td><td>92.3 core km each · 10 of 19 days</td></tr>
+    <tr><td>Laying 5 / Laying 7</td><td>33.0 km / 35.9 km</td></tr>
+    <tr><td>Armouring 5</td><td>125.3 km · 18 of 19 days · slowest step</td></tr>
+    <tr><td>RM issue totals (kg)</td><td>Aluminium wire rod 165,686 · PVC compound 1.60 41,501 · steel strip 4×0.80 (IS) 33,754 · HT XLPE Sioplas 25,262 · LT XLPE 13,263 · HDPE (Quad) 7,478</td></tr>
+    <tr><td>Not planned / To confirm</td><td>8 order groups / 7 items</td></tr>
+  </table>
+  <div class="box">Differences are expected only where the dashboard follows a rule newer than Card No. 2 (KGP-M-01 is already respected in Card No. 2; roster v1 is not part of it). List every difference with its reason in your reply.</div>
+  <h3>Reply format requested from Bidyut</h3>
+  <table>
+    <tr><th>Part / item</th><th>In dashboard today? (Yes/No)</th><th>Status (Done / In progress / Not started)</th><th>ETA</th></tr>
+    <tr><td>A Page frame · B Data cut-off stamp</td><td></td><td></td><td></td></tr>
+    <tr><td>1 Summary · 2 All machines</td><td></td><td></td><td></td></tr>
+    <tr><td>3 Raw material issue · RMJ (28)</td><td></td><td></td><td></td></tr>
+    <tr><td>4 Drawing &amp; Conductor · 5 Insulation &amp; Sheath · 6 Sioplas &amp; Curing · 7 Laying · 8 Armouring</td><td></td><td></td><td></td></tr>
+    <tr><td>Machine Card · Inspection Card · Inspection mobile app</td><td></td><td></td><td></td></tr>
+    <tr><td>9 Labour (roster v1 ? urgent)</td><td></td><td></td><td></td></tr>
+    <tr><td>10 SFG Transfer (waiting for spec) · 11 Control Tower · 12 Rewinding</td><td></td><td></td><td></td></tr>
+  </table>
+</section>
+
+</main>
+</body>
+</html>

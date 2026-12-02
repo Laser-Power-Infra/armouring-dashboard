@@ -1,0 +1,90 @@
+prodOrder,party,stage,item,card2Qty,currentQty,difference,reason
+P126Y-00749,Montecarlo,INSULATION,300 SQ. MM. CORE INSULATED 11kv (SIO) (IS),4.7,0,-4.7,"ED production, last entry 2026-12-01 11:06 (ED total now 4.76)"
+P126Y-00792,TPCODL,CONDUCTOR,300 SQ. MM. COMPACT CONDUCTOR - GENERAL(NCWST) (TPNODL),15,0,-15,"ED production, last entry 2026-11-30 17:34 (ED total now 15.15)"
+P126Y-00792,TPCODL,INSULATION,300 SQ. MM. CORE INSULATED 11kv (TPNODL/GENERAL) (XLPE/SIO),15,15,0,(order changed on another line)
+P126Y-00820,Montecarlo,INSULATION,300 SQ. MM. CORE INSULATED 11kv (SIO) (IS),6,1.96,-4.04,"ED production, last entry 2026-12-01 12:56 (ED total now 4.04)"
+P126Y-00874,Jaipur VVNL,INSULATION,300 SQ. MM. CORE INSULATED 33kv (CCV/IS),3.5,0,-3.5,"ED production, last entry 2026-11-29 02:41 (ED total now 6.06)"
+P126Y-00946,Montecarlo,CONDUCTOR,300 SQ. MM. COMPACT CONDUCTOR - IS,0.7,0,-0.7,"manual edit 2026-12-01 12:05 by JAYANTA (now Done 0, PD 0.69)"
+P126Y-00946,Montecarlo,INSULATION,300 SQ. MM. CORE INSULATED 11kv (SIO) (IS),0.7,0,-0.7,"ED production, last entry 2026-12-01 09:53 (ED total now 0.7)"
+P126Y-00948,Chandigarh PDL,INSULATION,300 SQ. MM. CORE INSULATED 11kv (SIO) (IS/CPDL),60,60,0,(order changed on another line)
+P126Y-00948,Chandigarh PDL,CONDUCTOR,300 SQ. MM. COMPACT CONDUCTOR - IS,60,48.89,-11.11,"ED production, last entry 2026-12-01 11:40 (ED total now 11.11)"
+P126Y-00993,JAKSON LIMITED,LAYING,3 CORE X 300 SQ. MM. AL/XLPE/SIO - 33 KV - (LAID/GENERAL),not on Card No. 2,5.84,,"ED production, last entry 2026-11-30 21:39 (ED total now 9.1)"
+P126Y-00993,JAKSON LIMITED,FINISH,3 CORE X 300 SQ. MM. AL/ARM - WIRE (XLPE) - 33 KV,not on Card No. 2,7.49,,"ED production, last entry 2026-12-01 11:45 (ED total now 7.45)"
+P126Y-00993,JAKSON LIMITED,INNER,3 CORE X 300 SQ. MM. AL/XLPE/SIO - 33 KV (INNER/GENERAL),not on Card No. 2,5.28,,"ED production, last entry 2026-12-01 07:27 (ED total now 9.66)"
+P126Y-00993,JAKSON LIMITED,ARMOURING,3 CORE X 300 SQ. MM. AL/ARM - WIRE (XLPE/SIO) - 33 KV (GENERAL),not on Card No. 2,6.85,,"ED production, last entry 2026-12-01 10:40 (ED total now 8.09)"
+P726Y-00115,Laser,CONDUCTOR,ACSR : RABBIT CONDUCTOR - 50 SQ. MM. (6/1/3.35),28.2,0,-28.2,"ED production, last entry 2026-11-30 18:44 (ED total now 37)"
+P726Y-00203,T & T PROJECTS LTD.,INNER,3.5 CORE X 95 SQ. MM. AL/PVC INNER (IS),not on Card No. 2,0,,"ED production, last entry 2026-11-30 06:48 (ED total now 0.21)"
+P726Y-00203,T & T PROJECTS LTD.,LAYING,3.5 CORE X 95 SQ. MM. AL/PVC (LAID) (IS),not on Card No. 2,0,,"ED production, last entry 2026-11-29 23:31 (ED total now 0.21)"
+P726Y-00203,T & T PROJECTS LTD.,INSULATION,95 SQ. MM. SHAPED INSULATION (PVC) - IS,not on Card No. 2,0,,"ED production, last entry 2026-11-28 19:03 (ED total now 0.59)"
+P726Y-00235,G.R.INFRAPROJECTS LTD.,FINISH,3.5 CORE X 300 SQ. MM. AL/ARD - WIRE (XLPE),not on Card No. 2,0.91,,"manual edit 2026-12-01 12:48 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00235,G.R.INFRAPROJECTS LTD.,ARMOURING,3.5 CORE X 300 SQ. MM. AL/ARD - WIRE (XLPE) (AR) (GENERAL),not on Card No. 2,0.91,,"manual edit 2026-12-01 12:48 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00260,Laser,INNER,2 CORE X 10 SQ. MM. AL/XLPE INNER (IS),6.9,0,-6.9,"ED production, last entry 2026-11-30 16:11 (ED total now 31.09)"
+P726Y-00260,Laser,FINISH,2 CORE X 10 SQ. MM. ALU/ARD - WIRE (XLPE),31,12.98,-18.02,"ED production, last entry 2026-12-01 06:52 (ED total now 18.02)"
+P726Y-00260,Laser,ARMOURING,2 CORE X 10 SQ. MM. CU/ARD - WIRE (XLPE) (AR) (IS/KESCO),23,9.95,-13.05,"ED production, last entry 2026-11-30 16:18 (ED total now 21.05)"
+P726Y-00263,Laser,CONDUCTOR,ACSR : RACCOON CONDUCTOR - 80 SQ. MM. (6/1/4.09),16,12,-4,"manual edit 2026-11-30 12:26 by ADMIN-PD:samrat (now Done 0, PD 100.0); ED production, last entry 2026-11-30 18:41 (ED total now 288)"
+P726Y-00277,Laser,FINISH,4 CORE X 95 SQ. MM. AL/ARD - STRIP (XLPE),0.5,0,-0.5,"ED production, last entry 2026-11-28 18:53 (ED total now 4)"
+P726Y-00278,Laser,INNER,4 CORE X 25 SQ. MM. AL/XLPE - INNER (IS),1,0,-1,"ED production, last entry 2026-11-30 06:45 (ED total now 1)"
+P726Y-00278,Laser,FINISH,4 CORE X 25 SQ. MM. ALU/ARD - STRIP (XLPE),1,1,0,(order changed on another line)
+P726Y-00278,Laser,LAYING,4 CORE X 25 SQ. MM. AL/XLPE (LAID) (IS),1,0,-1,"ED production, last entry 2026-11-29 06:49 (ED total now 1)"
+P726Y-00278,Laser,ARMOURING,4 CORE X 25 SQ. MM. AL/ARD - STRIP (XLPE) (AR) (IS),1,0,-1,"ED production, last entry 2026-12-01 11:11 (ED total now 1)"
+P726Y-00279,Laser,FINISH,4 CORE X 95 SQ. MM. AL/ARD - STRIP (XLPE),3.4,0,-3.4,"ED production, last entry 2026-11-29 00:48 (ED total now 3.35)"
+P726Y-00280,Laser,FINISH,4 CORE X 50 SQ. MM. ALU/ARD - STRIP (XLPE),2.1,2.07,-0.03,(order changed on another line)
+P726Y-00280,Laser,ARMOURING,4 CORE X 50 SQ. MM. AL/ARD - STRIP (XLPE) (AR) (IS),2.1,2.07,-0.03,(order changed on another line)
+P726Y-00280,Laser,INNER,4 CORE X 50 SQ. MM. AL/XLPE - INNER (IS),2.1,0.01,-2.09,"ED production, last entry 2026-11-29 03:12 (ED total now 2.05)"
+P726Y-00284,LASER POWER & INFRA LTD.,CONDUCTOR,ACSR : RACCOON CONDUCTOR - 80 SQ. MM. (6/1/4.09),not on Card No. 2,33,,"manual edit 2026-11-30 18:28 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00294,Adani,INNER,3.5 CORE X 300 SQ. MM. AL/XLPE INNER (ADANI/IS),25,25,0,(order changed on another line)
+P726Y-00294,Adani,LAYING,3.5 CORE X 300 SQ. MM. AL/XLPE (LAID) (ADANI/IS),25,23,-2.01,"ED production, last entry 2026-11-30 19:50 (ED total now 2.01)"
+P726Y-00294,Adani,CONDUCTOR,300 SQ. MM. SHAPED CONDUCTOR - IS/NCWST/ADANI,72,45.76,-26.24,"ED production, last entry 2026-12-01 12:03 (ED total now 29.24)"
+P726Y-00294,Adani,ARMOURING,3.5 CORE X 300 SQ. MM. AL/ARD - STRIP (XLPE) (AR) (ADANI/IS),25,25,0,(order changed on another line)
+P726Y-00294,Adani,FINISH,3.5 CORE X 300 SQ. MM. AL/ARD - STRIP (XLPE),25,25,0,(order changed on another line)
+P726Y-00294,Adani,INSULATION,150 SQ. MM. SHAPED INSULATION CORE - XLPE (ADANI/IS),25,15.91,-9.09,"ED production, last entry 2026-11-29 19:10 (ED total now 9.09)"
+P726Y-00294,Adani,INSULATION,300 SQ. MM. SHAPED INSULATION CORE - XLPE (ADANI/IS),75,52.8,-22.2,"ED production, last entry 2026-12-01 12:57 (ED total now 22.2)"
+P726Y-00294,Adani,CONDUCTOR,150 SQ. MM. SHAPED CONDUCTOR - IS/NCWST/ADANI,25,13.89,-11.11,"ED production, last entry 2026-11-29 16:00 (ED total now 11.11)"
+P726Y-00295,Adani,ARMOURING,4 CORE X 25 SQ. MM. AL/ARD - STRIP (XLPE) (AR) (ADANI/IS),22,21.96,-0.04,(order changed on another line)
+P726Y-00295,Adani,FINISH,4 CORE X 25 SQ. MM. ALU/ARD - STRIP (XLPE),22,21.96,-0.04,(order changed on another line)
+P726Y-00295,Adani,CONDUCTOR,25 SQ. MM. SHAPED CONDUCTOR - IS/NCWST/ADANI,63.7,20.26,-43.44,"ED production, last entry 2026-12-01 00:35 (ED total now 67.59)"
+P726Y-00295,Adani,INSULATION,25 SQ. MM. SHAPED INSULATION CORE - XLPE (ADANI/IS),63.7,41.65,-22.05,"ED production, last entry 2026-11-29 14:31 (ED total now 46.2)"
+P726Y-00295,Adani,INNER,4 CORE X 25 SQ. MM. AL/XLPE - INNER (ADANI/IS),22,16.96,-5.04,"ED production, last entry 2026-11-30 06:42 (ED total now 5.01)"
+P726Y-00295,Adani,LAYING,4 CORE X 25 SQ. MM. AL/XLPE (LAID) (ADANI/IS),21,15.95,-5.05,"ED production, last entry 2026-11-30 08:55 (ED total now 6.02)"
+P726Y-00296,Adani,FINISH,4 CORE X 50 SQ. MM. ALU/ARD - STRIP (XLPE),5,5,0,(order changed on another line)
+P726Y-00296,Adani,INNER,4 CORE X 50 SQ. MM. AL/XLPE INNER (ADANI/IS),5,0,-5,"ED production, last entry 2026-11-29 11:16 (ED total now 5)"
+P726Y-00296,Adani,ARMOURING,4 CORE X 50 SQ. MM. AL/ARD - STRIP (XLPE) (AR) (ADANI/IS),5,3,-2,"ED production, last entry 2026-12-01 07:41 (ED total now 2)"
+P726Y-00297,Free stock,FINISH,3.5 CORE X 95 SQ. MM. AL/ARD - STRIP (PVC),2,2,0,(order changed on another line)
+P726Y-00297,Free stock,ARMOURING,3.5 CORE X 95 SQ. MM. AL/ARD - STRIP (PVC) (AR) (IS),2,2,0,(order changed on another line)
+P726Y-00297,Free stock,INSULATION,95 SQ. MM. SHAPED INSULATION (PVC) - IS,6,0,-6,"ED production, last entry 2026-11-28 19:30 (ED total now 6.04)"
+P726Y-00297,Free stock,INNER,3.5 CORE X 95 SQ. MM. AL/PVC INNER (IS),2,0.01,-1.98,"ED production, last entry 2026-11-30 06:48 (ED total now 1.99)"
+P726Y-00297,Free stock,LAYING,3.5 CORE X 95 SQ. MM. AL/PVC (LAID) (IS),2,0,-2,"ED production, last entry 2026-11-29 23:31 (ED total now 2)"
+P726Y-00298,Laser,LAYING,2 CORE X 10 SQ. MM. AL/XLPE (LAID) (GENERAL),13.8,8.79,-5.01,"ED production, last entry 2026-11-30 16:59 (ED total now 21.21)"
+P726Y-00298,Laser,FINISH,2 CORE X 10 SQ. MM. ALU/ARD - WIRE (XLPE),30,30,0,(order changed on another line)
+P726Y-00298,Laser,ARMOURING,2 CORE X 10 SQ. MM. ALU/ARD - WIRE (XLPE) (AR) (GENERAL),30,30,0,(order changed on another line)
+P726Y-00298,Laser,INNER,2 CORE X 10 SQ. MM. AL/XLPE - WIRE (INNER) (GENERAL),30,12.16,-17.84,"ED production, last entry 2026-12-01 06:42 (ED total now 17.84)"
+P726Y-00299,Nucon,CONDUCTOR,ACSR : RACCOON CONDUCTOR - 80 SQ. MM. (6/1/4.09),20,7.5,-12.5,"ED production, last entry 2026-11-28 19:51 (ED total now 192.5)"
+P726Y-00301,Efkon,LAYING,2 CORE X 70 SQ. MM. AL/PVC - RAILWAY POWER CABLE (LAID) (IS),1,0,-1,"ED production, last entry 2026-11-29 19:38 (ED total now 1)"
+P726Y-00301,Efkon,INNER,2 CORE X 70 SQ. MM. AL/PVC - RAILWAY POWER CABLE (INNER) (IS),1,0,-1,"ED production, last entry 2026-11-30 15:57 (ED total now 1)"
+P726Y-00301,Efkon,ARMOURING,2 CORE X 70 SQ. MM. AL/ARD - STRIP (PVC) - RAILWAY POWER CABLE (AR) (IS),1,0,-1,"ED production, last entry 2026-12-01 11:04 (ED total now 1)"
+P726Y-00301,Efkon,FINISH,2 CORE X 70 SQ. MM. AL/ARD - STRIP (PVC) - RAILWAY POWER CABLE,1,1,0,(order changed on another line)
+P726Y-00302,South Western Railway,INNER,4 CORE X 240 SQ. MM. AL/XLPE INNER (GENERAL/5),2.5,0.03,-2.47,"ED production, last entry 2026-11-29 19:51 (ED total now 3.47)"
+P726Y-00302,South Western Railway,ARMOURING,4 CORE X 240 SQ. MM. AL/ARD - STRIP (PVC) (AR) (GENERAL/5),3.5,0.5,-3,"ED production, last entry 2026-11-30 07:32 (ED total now 3)"
+P726Y-00302,South Western Railway,FINISH,4 CORE X 240 SQ. MM. AL/ARD - STRIP (XLPE),3.5,3.5,0,(order changed on another line)
+P726Y-00303,South Western Railway,ARMOURING,4 CORE X 240 SQ. MM. AL/ARD - STRIP (PVC) (AR) (GENERAL/5),3.5,0.5,-3,"ED production, last entry 2026-11-30 19:08 (ED total now 3)"
+P726Y-00303,South Western Railway,INNER,4 CORE X 240 SQ. MM. AL/XLPE INNER (GENERAL/5),0.5,0,-0.5,"ED production, last entry 2026-11-29 20:34 (ED total now 3.54)"
+P726Y-00303,South Western Railway,FINISH,4 CORE X 240 SQ. MM. AL/ARD - STRIP (XLPE),3.5,3.5,0,(order changed on another line)
+P726Y-00304,South Western Railway,FINISH,4 CORE X 240 SQ. MM. AL/ARD - STRIP (XLPE),3.5,3.5,0,(order changed on another line)
+P726Y-00304,South Western Railway,LAYING,4 CORE X 240 SQ. MM. AL/XLPE (LAID) (GENERAL/5),1.5,0,-1.5,"ED production, last entry 2026-11-28 19:52 (ED total now 3.54)"
+P726Y-00304,South Western Railway,INNER,4 CORE X 240 SQ. MM. AL/XLPE INNER (GENERAL/5),0.5,0.04,-0.46,"ED production, last entry 2026-11-29 20:34 (ED total now 3.46)"
+P726Y-00304,South Western Railway,ARMOURING,4 CORE X 240 SQ. MM. AL/ARD - STRIP (PVC) (AR) (GENERAL/5),3.5,3.5,0,(order changed on another line)
+P726Y-00305,South Western Railway,LAYING,4 CORE X 240 SQ. MM. AL/XLPE (LAID) (GENERAL/5),3.5,0.01,-3.49,"ED production, last entry 2026-11-29 15:54 (ED total now 3.49)"
+P726Y-00305,South Western Railway,ARMOURING,4 CORE X 240 SQ. MM. AL/ARD - STRIP (PVC) (AR) (GENERAL/5),3.5,3.5,0,(order changed on another line)
+P726Y-00305,South Western Railway,FINISH,4 CORE X 240 SQ. MM. AL/ARD - STRIP (XLPE),3.5,3.5,0,(order changed on another line)
+P726Y-00305,South Western Railway,INNER,4 CORE X 240 SQ. MM. AL/XLPE INNER (GENERAL/5),2.5,0,-2.5,"ED production, last entry 2026-11-29 16:02 (ED total now 3.54)"
+P726Y-00307,SKIPPER LIMITED,LAYING,4 CORE X 16 SQ. MM. AL/ PVC (LAID) (GENERAL),not on Card No. 2,0.6,,"manual edit 2026-11-30 18:33 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00307,SKIPPER LIMITED,ARMOURING,4 CORE X 16 SQ. MM. ALU/ARD - STRIP (PVC) (AR),not on Card No. 2,0.6,,"manual edit 2026-11-30 18:33 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00307,SKIPPER LIMITED,INSULATION,16 SQ. MM. SHAPED INSULATION (PVC) - GENERAL,not on Card No. 2,2.4,,"manual edit 2026-11-30 18:33 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00307,SKIPPER LIMITED,CONDUCTOR,16 SQ. MM. SHAPED CONDUCTOR - GENERAL,not on Card No. 2,2.4,,"manual edit 2026-11-30 18:33 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00307,SKIPPER LIMITED,FINISH,4 CORE X 16 SQ. MM. AL/ARD - STRIP (PVC),not on Card No. 2,0.6,,"manual edit 2026-11-30 18:33 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00307,SKIPPER LIMITED,INNER,4 CORE X 16 SQ. MM. AL/ARD (PVC) - INNER (GENERAL),not on Card No. 2,0.6,,"manual edit 2026-11-30 18:33 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00308,NOIDA POWER COMPANY LTD.,INSULATION,95 SQ. MM. MASSANGER INSULATED CORE - XLPE - C (IS),not on Card No. 2,15,,"manual edit 2026-11-30 15:49 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00308,NOIDA POWER COMPANY LTD.,FINISH,3 CORE X 120 SQ MM + 1 CORE X 120 SQ MM + 1 CORE X 95 SQ MM (AB CABLES/PVC SHEATH) (INSULATED) (SPL),not on Card No. 2,15,,"manual edit 2026-11-30 15:49 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00308,NOIDA POWER COMPANY LTD.,CONDUCTOR,95 SQ. MM BARE CONDUCTOR - IS,not on Card No. 2,15,,"manual edit 2026-11-30 15:49 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00308,NOIDA POWER COMPANY LTD.,INSULATION,120 SQ. MM. COMPACT INSULATED CORE - XLPE - C (IS),not on Card No. 2,60,,"manual edit 2026-11-30 15:49 by JAYANTA (now Done 0, PD 0.0)"
+P726Y-00308,NOIDA POWER COMPANY LTD.,CONDUCTOR,120 SQ. MM. COMPACT CONDUCTOR - IS,not on Card No. 2,60,,"manual edit 2026-11-30 15:49 by JAYANTA (now Done 0, PD 0.0)"

@@ -273,6 +273,8 @@ model CardIssue {
   rulesVersion  Int?      @map("rules_version") // card1_rules version the plan used
   bottleneck    String? // slowest step: the candidate machine with the most machine-days of work
   halts         Json?   // [{ machine, day, note }]: off days with a note, e.g. the Sioplas kV changeover (no job line)
+  frozen        Json? // what the card pages would otherwise read live, as at the build: { r2, men, readAt }; null = read live (issues before 01-Dec-26)
+  snapshotId    Int?    @map("snapshot_id") // source_snapshots row the card was planned from; null = before 01-Dec-26 or imported
 
   plan         CardPlan[]
   labour       CardLabour[]
@@ -567,6 +569,39 @@ model CardDrumStock {
 // Replaced whole on every sync. The guide's Lot / Order / OrderLine are Kgp* here: Lot and OrderLine
 // already belong to the Armouring 5 dashboard. The guide's CardJob is CardPlan above.
 // No foreign keys between them: an order line may name an order Club & Run does not list.
+// Every input the planner reads, as one sync read it (Deepak 01-Dec-26, Part 3): the planner's tables plus SFG's raw
+// PD/Done records, ED running totals and split lines of the Kharagpur orders. A sync that reads the same data again only
+// moves last_seen_at, so the data in force at any past time is the newest row with taken_at <= that time.
+model SourceSnapshot {
+  id          Int      @id @default(autoincrement())
+  takenAt     DateTime @default(now()) @map("taken_at") @db.Timestamptz // first sync that read this data
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.Timestamptz // last sync that read the same data
+  trigger     String // CHECK: sync | card
+  sfgPulledAt String?  @map("sfg_pulled_at") // SFG load time, "yyyy-mm-dd hh:mm IST"
+  fingerprint String // sha256 of data
+  data        Json // { tables, inputs, ed, splits }
+
+  @@index([takenAt])
+  @@map("source_snapshots")
+}
+
+// SFG manual PD/Done edits, found by comparing each sync with the snapshot before it: SFG itself keeps only the latest value.
+model SfgInputChange {
+  id        BigInt   @id @default(autoincrement())
+  lineId    String   @map("line_id") // SFG line key: order || MC || BOM || item
+  updatedAt String?  @map("updated_at") // SFG's own time of the edit (plant time)
+  updatedBy String?  @map("updated_by")
+  oldDone   String?  @map("old_done")
+  newDone   String?  @map("new_done")
+  oldPd     String?  @map("old_pd")
+  newPd     String?  @map("new_pd")
+  seenAt    DateTime @default(now()) @map("seen_at") @db.Timestamptz // sync that found it
+  snapshotId Int     @map("snapshot_id")
+
+  @@index([lineId])
+  @@map("sfg_input_changes")
+}
+
 model SyncRun {
   id         Int      @id @default(autoincrement())
   source     String

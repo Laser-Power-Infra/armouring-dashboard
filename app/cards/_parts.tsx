@@ -8,7 +8,7 @@ import { issueName, versionLabel, type Issue } from "@/lib/cards/data";
 import { MainNav } from "@/components/dash/main-nav";
 import { buttonClass } from "@/components/ui/button";
 import { AccountMenu } from "@/components/dash/account-menu";
-import { ConfirmButton, IssuePicker, PrintButton, RegenerateButton } from "./_controls";
+import { ConfirmButton, IssuePicker, RegenerateButton } from "./_controls";
 
 export const CARD_TABS = [
   { href: "/cards/production", label: "Production", title: "KGP Machine Production Cards", file: "KGP_Machine_Production_Cards" },
@@ -58,8 +58,8 @@ export function CardShell({ active, picked, variant = "", children }: { active: 
             {active === "/cards/production" && <RegenerateButton />}
             {active === "/cards/production" && <Link href="/cards/rules" className={buttonClass()}>Card 1 rules</Link>}
             {picked?.issue.review && <ConfirmButton id={picked.issue.id} />}
-            {picked && (
-              // The server prints the card with headless Chrome (app/cards/pdf) and sends it as a file.
+            {picked && active !== "/cards/production" && (
+              // Production has its own download button, by card (production/page.tsx). The server prints the card with headless Chrome (app/cards/pdf) and sends it as a file.
               <a
                 className={buttonClass()}
                 href={`/cards/pdf?${new URLSearchParams({ card: active.slice(7), issue: String(picked.issue.id), name: pdfName(CARD_TABS.find((t) => t.href === active)!.file, picked.issue) })}`}
@@ -68,7 +68,6 @@ export function CardShell({ active, picked, variant = "", children }: { active: 
                 Download PDF
               </a>
             )}
-            {picked && <PrintButton />}
             <AccountMenu />
           </div>
         </div>

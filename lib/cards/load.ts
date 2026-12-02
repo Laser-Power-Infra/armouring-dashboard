@@ -11,6 +11,8 @@ import { readSfg, withClone } from "./clone.ts";
 import { latestRules, rulesToConfirm } from "./rules.ts";
 import { notPlannedRows, toConfirmRows } from "./v5/lists.ts";
 import { loadR2 } from "./v5/rules.ts";
+import { liveInputs } from "./v5/data.ts";
+import { snapshotData, storeSnapshot } from "./snapshot.ts";
 import { parseCardPlan, parseDrumAssembly, parseDrumNeed, parseDrumStock, parseLabour, parseSpareMen, parseVersion } from "./sheet.ts";
 
 export type CardTabs = Record<"plan" | "labour" | "spare" | "need" | "assembly" | "stock", unknown[][]>;
@@ -137,7 +139,7 @@ async function timed<T>(db: PrismaClient, f: () => Promise<T>) {
  */
 export const syncSources = (db: PrismaClient, { now = new Date(), read = readSources }: Pick<BuildOptions, "now" | "read"> = {}) =>
   timed(db, async () => {
-    const { pull } = await sync(db, now, read);
+    const { pull } = await sync(db, now, read, "sync");
     return { pulledAt: pull.pulledAt, problem: pull.problem };
   });
 
@@ -148,7 +150,7 @@ export const syncSources = (db: PrismaClient, { now = new Date(), read = readSou
  */
 export const buildCards = (db: PrismaClient, opts: BuildOptions = {}) => timed(db, () => build(db, opts));
 
-async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>) {
+async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>, trigger: "sync" | "card") {
   const grids = await read().catch(async (e) => {
     await db.syncRun.create({ data: { source: "S1 S3 S4 S8 RM", tab: "*", rows: 0, ok: false } });
     throw e;
@@ -165,6 +167,8 @@ async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>) {
   // Every order of Club & Run (sheet and dashboard) is pulled from the clone, P1 HT core orders included (guide v4, 1.1).
   const clubOrders = new Set([...sheet.orders, ...(await db.kgpOrder.findMany({ select: { prodOrder: true } }))].map((o) => o.prodOrder));
   const tables = await storeSources(db, clone ? withClone(sheet, clone, clubOrders) : sheet, pull.pulledAt);
+  // Every input as read now, kept for good (Deepak 01-Dec-26, Part 3): a card made from it can always be planned again.
+  const snapshotId = await storeSnapshot(db, snapshotData(tables, clone), pull.pulledAt, trigger);
   const ppc = ppcOrders(tables);
   const clubBy = new Map(tables.orders.map((o) => [o.prodOrder, o]));
   const ppcRows: PpcRow[] = tables.sfgOrders
@@ -180,11 +184,11 @@ async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>) {
     .sort((a, b) => a.prodOrder.localeCompare(b.prodOrder));
   const ppcValue = { at: pull.pulledAt, rows: ppcRows };
   await db.setting.upsert({ where: { key: PPC_ORDERS }, create: { key: PPC_ORDERS, value: ppcValue, description: "Orders over 99% FG produced, kept out of the plan", updatedBy: "sync" }, update: { value: ppcValue, updatedBy: "sync" } });
-  return { tables, pull };
+  return { tables, pull, snapshotId };
 }
 
 async function build(db: PrismaClient, { now = new Date(), note = "", by, read = readSources, readLabour = readLabourSources, readDrums = readDrumSources }: BuildOptions) {
-  const { tables, pull } = await sync(db, now, read);
+  const { tables, pull, snapshotId } = await sync(db, now, read, "card");
   if (pull.problem) throw new Error(`Cards not built: ${pull.problem}`);
 
   // Day 0 = the day after the SFG pull (guide v4, 3); the pull is at most 18 hours old.
@@ -229,7 +233,7 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, read =
       const issue = await tx.cardIssue.create({
         data: {
           version, issueDate: date(d0), rev, d0: date(d0), s8PulledAt: pull.pulledAt, notPlanned, fingerprint, prevIssueId: prev?.id, issueNote: note.trim(), issuedBy: by ?? null, review: true, rosterName: men.ok?.rosterName, labourProblem: men.problem ?? men.ok?.warning, drumProblem: drums.problem,
-          cardNo, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts,
+          cardNo, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts, snapshotId,
         },
       });
       const issueId = issue.id;
@@ -247,6 +251,8 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, read =
         await tx.cardDrumAssembly.createMany({ data: drums.ok.assembly.map((r) => ({ ...drop(r), issueId, assembleBy: date(r.assembleBy), was: r.was ? date(r.was) : null, usedOn: date(r.usedOn) })) });
         await tx.cardDrumStock.createMany({ data: drums.ok.stock.map((r) => ({ ...r, issueId })) });
       }
+      // Rule tables, men per shift and read times as now, so this version always shows as it was made.
+      await tx.cardIssue.update({ where: { id: issueId }, data: { frozen: await liveInputs(tx, issue.loadedAt, r2) } });
       return { issueId, version, cardNo, d0, jobLines: rows.length, notPlanned, labourProblem: men.problem ?? men.ok?.warning ?? null, drumProblem: drums.problem };
     },
     { timeout: 60_000, maxWait: 20_000 }, // maxWait: a suspended Neon database takes several seconds to wake

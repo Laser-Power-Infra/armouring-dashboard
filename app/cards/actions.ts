@@ -24,6 +24,8 @@ export async function regenerateCards(_prev: string | null, note: string): Promi
 /** The issue is confirmed: its pages stop printing the review mark. */
 export async function confirmIssue(id: number) {
   if (!Number.isInteger(id)) return;
-  await db.cardIssue.update({ where: { id }, data: { review: false } });
+  // An imported card (scripts/import-card-no2.ts) is read-only: it stays as issued.
+  // issuedBy is null on cards made by the button or script; SQL NOT on null matches nothing, so null is listed apart.
+  await db.cardIssue.updateMany({ where: { id, OR: [{ issuedBy: null }, { NOT: { issuedBy: { startsWith: "Imported:" } } }] }, data: { review: false } });
   changed();
 }

@@ -51,8 +51,3 @@ export function ConfirmButton({ id }: { id: number }) {
     </Button>
   );
 }
-
-/** The browser prints the card as A4 landscape pages, as the PDF cards are made. */
-export function PrintButton() {
-  return <Button onClick={() => window.print()}>Print</Button>;
-}
