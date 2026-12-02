@@ -19,7 +19,8 @@ model User {
   email        String    @unique // stored lowercased
   name         String?
   passwordHash String?   @map("password_hash") // null for Google-only accounts
-  role         String    @default("viewer") // CHECK: viewer | plant | admin (admin = MD's rights on Club & Run)
+  role         String    @default("viewer") // CHECK: viewer | plant | admin | planner | operator | inspection (admin = MD's rights on Club & Run)
+  machine      String? // operator / inspection: the one machine the assistant answers for (c5_machine.machine)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
 
@@ -770,4 +771,57 @@ model ClubEta {
 
   @@id([day, prodOrder])
   @@map("club_eta")
+}
+
+// In-app assistant: every question asked, what it matched (null = unanswered, the MD's ask-admin list), and the view used.
+model AssistantLog {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now()) @db.Timestamptz
+  userId   String   @map("user_id")
+  role     String
+  path     String
+  issueId  Int?     @map("issue_id")
+  machine  String?
+  question String
+  matched  String? // question id from lib/assistant/questions.ts
+  view     String? // CHECK: issued | live | rule
+  source   String // CHECK: text | voice | button
+  lang     String?
+  // AI mode only (matched = "ai"): what the answer cost, for the monthly cap.
+  inputTokens  Int?    @map("input_tokens")
+  outputTokens Int?    @map("output_tokens")
+  costUsd      Float?  @map("cost_usd")
+
+  @@index([at])
+  @@index([userId, source, at])
+  @@map("assistant_log")
+}
+
+// Developer feedback from any user (assistant concept §6). Only approved items are the developer's backlog.
+model Feedback {
+  id         Int       @id @default(autoincrement())
+  at         DateTime  @default(now()) @db.Timestamptz
+  userId     String    @map("user_id")
+  role       String
+  kind       String // CHECK: bug | change | feature
+  path       String
+  issueId    Int?      @map("issue_id")
+  machine    String?
+  text       String
+  expected   String?
+  actual     String?
+  needsMd    Boolean   @default(false) @map("needs_md") // rule or card-format request: a change request only after the MD's yes
+  status     String    @default("new") // CHECK: new | need_detail | rejected | merged | approved | in_progress | in_test | released
+  mergedInto Int?      @map("merged_into") // duplicate of this item
+  merged     Feedback?  @relation("Merge", fields: [mergedInto], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  duplicates Feedback[] @relation("Merge")
+  priority   String? // CHECK: high | medium | low (set on approval)
+  target     DateTime? @db.Date
+  reason     String? // why rejected, or what detail is needed
+  decidedBy  String?   @map("decided_by")
+  decidedAt  DateTime? @map("decided_at") @db.Timestamptz
+
+  @@index([status])
+  @@index([userId])
+  @@map("feedback")
 }

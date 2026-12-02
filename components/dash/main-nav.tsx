@@ -14,7 +14,7 @@ export const MAIN_NAV = [
 export type MainHref = (typeof MAIN_NAV)[number]["href"];
 
 /** `query` is carried on the card links, so a chosen card version stays chosen across the four cards. */
-export function MainNav({ active, query = "" }: { active: MainHref; query?: string }) {
+export function MainNav({ active, query = "" }: { active?: MainHref; query?: string }) {
   return (
     <nav aria-label="Pages" className="flex min-w-0 gap-1 overflow-x-auto">
       {MAIN_NAV.map((t) => (
