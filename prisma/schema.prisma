@@ -230,6 +230,17 @@ model BobbinsOwned {
   @@map("bobbins_owned")
 }
 
+/// Daily bobbin count check from Bobbin Status G:J: bobbins counted vs owned that day (documentation.md, source `owned`).
+model BobbinCountCheck {
+  date         DateTime @id @db.Date
+  totalCounted Int?     @map("total_counted")
+  owned        Int?
+  difference   Int?
+  loadedAt     DateTime @default(now()) @map("loaded_at") @db.Timestamptz
+
+  @@map("bobbin_count_check")
+}
+
 model MachineSpeed {
   machineCode String   @id @map("machine_code")
   stage       String?
