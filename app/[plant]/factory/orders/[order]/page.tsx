@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { CuringPanel } from "@/components/factory/curing-panel";
 import { FactoryShell } from "@/components/factory/shell";
+import { curingForOrders } from "@/lib/curing/source";
 import { Empty } from "@/components/ui/feedback";
 import { Badge, Panel, Stat } from "@/components/ui/panel";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
@@ -93,6 +95,12 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
               </>
             )}
           </p>
+        )}
+        {stage.key === "insulation" && /XLPE/i.test(order.insulation ?? "") && (
+          <div className="mt-4 space-y-2">
+            <p className="text-label font-medium text-ink">Curing and hot set (Curing dashboard)</p>
+            <CuringPanel rows={await curingForOrders([order.prodOrder])} />
+          </div>
         )}
         {stage.key === "armouring" && (
           <div className="mt-4 space-y-2">

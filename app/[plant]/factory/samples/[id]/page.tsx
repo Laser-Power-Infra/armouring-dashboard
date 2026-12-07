@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { CuringPanel } from "@/components/factory/curing-panel";
 import { FactoryShell } from "@/components/factory/shell";
+import { curingForOrders } from "@/lib/curing/source";
 import { Badge, Panel, Stat } from "@/components/ui/panel";
 import { dbFor } from "@/lib/db";
 import { factoryMe } from "@/lib/factory/me";
@@ -73,6 +75,12 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
             </Panel>
           );
         })
+      )}
+
+      {lot.stage === "insulation" && lot.standard === "IS 7098-1" && (
+        <Panel id="curing" title="Curing and hot set" subtitle="Sioplas core drums of this lot's orders, from the Curing dashboard. The hot set test is entered there." glyph="list">
+          <CuringPanel rows={await curingForOrders(orders.map((o) => o.prodOrder))} />
+        </Panel>
       )}
 
       <Panel id="orders" title="Orders in this lot" glyph="list">
