@@ -1,12 +1,15 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { changedOutside } from "@/lib/cached";
 import { db, dbFor } from "@/lib/db";
+import { syncBobbinLog } from "@/lib/factory/bobbin-log";
+import { relinkBobbins } from "@/lib/factory/entry";
 import { syncItems } from "@/lib/factory/items";
 import { PLANTS, type PlantId } from "@/lib/plants";
 import { relinkAll } from "@/lib/mail/sync";
 import { syncSales } from "@/lib/sales/sync";
 
-// Scheduled copy of the sales chain (phase 1c) from the SFG Data API, e.g. hourly from n8n. Kharagpur only, like the
+// Scheduled copy of the sales chain (phase 1c) from the SFG Data API, the ERP item master and the Bobbin Log sheet,
+// e.g. hourly from n8n. Kharagpur only, like the
 // order mails. Read-only towards the ERP. After a good copy, order-copy mails are matched again, now also by PO no.
 export const maxDuration = 300;
 
@@ -33,8 +36,13 @@ export async function POST(req: Request) {
     const items = await Promise.all(
       (Object.keys(PLANTS) as PlantId[]).map((p) => syncItems(dbFor(p)).then((n) => ({ plant: p, ok: true, rows: n }), (e: Error) => ({ plant: p, ok: false, error: e.message }))),
     );
+    // The Bobbin Log sheet (Kharagpur's spooling), then saved coils look for their bobbins' lots again.
+    const bobbins = await syncBobbinLog(db).then(
+      async (b) => ({ ok: true, ...b, coilBobbinsLinked: await relinkBobbins(db) }),
+      (e: Error) => ({ ok: false, error: e.message }),
+    );
     changedOutside();
-    return Response.json({ ...r, mailLinks: relinked, items }, { status: r.ok && items.every((i) => i.ok) ? 200 : 502 });
+    return Response.json({ ...r, mailLinks: relinked, items, bobbinLog: bobbins }, { status: r.ok && items.every((i) => i.ok) && bobbins.ok ? 200 : 502 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }

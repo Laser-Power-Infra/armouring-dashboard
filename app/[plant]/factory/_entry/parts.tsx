@@ -457,7 +457,7 @@ export function RecheckBobbins() {
         onClick={() =>
           start(async () => {
             const r = await recheckBobbins();
-            setMsg("found" in r ? `${r.found} bobbin(s) found in the Bobbin Log.` : r.error);
+            setMsg("found" in r ? `${r.sheet} ${r.found} bobbin(s) found in the Bobbin Log.`.trim() : r.error);
             router.refresh();
           })
         }
