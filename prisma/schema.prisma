@@ -1329,3 +1329,25 @@ model CutSample {
   @@unique([stageLotId, drumNo, checkId])
   @@map("cut_samples")
 }
+
+/// MC mails: requests for an MC (manufacturing clearance), their approval, and the reply giving the MC no., read from the
+/// order mailbox (all sales / marketing mail is forwarded there). Read-only towards Gmail; no AI: contract, MC and
+/// production order nos are found by the ERP's own number formats.
+model McMail {
+  id          Int      @id @default(autoincrement())
+  gmailId     String   @unique @map("gmail_id")
+  threadId    String   @map("thread_id")
+  receivedAt  DateTime @map("received_at") @db.Timestamptz
+  sender      String
+  subject     String
+  kind        String // CHECK: request | approval | mc_reply | other
+  contractNos String[] @default([]) @map("contract_nos")
+  mcNos       String[] @default([]) @map("mc_nos")
+  prodOrders  String[] @default([]) @map("prod_orders")
+  snippet     String? // the first lines of the mail, for a person to check the reading
+  readAt      DateTime @default(now()) @map("read_at") @db.Timestamptz
+
+  @@index([threadId])
+  @@index([receivedAt])
+  @@map("mc_mails")
+}

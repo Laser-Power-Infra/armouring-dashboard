@@ -44,8 +44,8 @@ const header = (m: gmail_v1.Schema$Message, name: string) => m.payload?.headers?
 const b64 = (s: string) => Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64");
 const strip = (html: string) => html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/p>|<\/div>|<\/tr>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ");
 
-/** One mail: headers, its text, and its PDF and photo attachments (downloaded, within size limits). */
-export async function readMail(mailbox: string, id: string): Promise<Mail> {
+/** One mail: headers, its text, and its PDF and photo attachments (downloaded, within size limits; skipped with files: false). */
+export async function readMail(mailbox: string, id: string, { files: withFiles = true } = {}): Promise<Mail> {
   const g = client(mailbox);
   const m = (await g.users.messages.get({ userId: "me", id, format: "full" })).data;
   const parts: gmail_v1.Schema$MessagePart[] = [];
@@ -60,7 +60,7 @@ export async function readMail(mailbox: string, id: string): Promise<Mail> {
   const files: MailFile[] = [];
   for (const p of parts.filter((x) => x.filename)) {
     const f: MailFile = { name: p.filename!, mimeType: p.mimeType ?? "", size: p.body?.size ?? 0 };
-    if (READABLE.test(f.mimeType) && f.size <= MAX_FILE && files.filter((x) => x.data).length < MAX_FILES) {
+    if (withFiles && READABLE.test(f.mimeType) && f.size <= MAX_FILE && files.filter((x) => x.data).length < MAX_FILES) {
       const data = p.body?.data ?? (p.body?.attachmentId ? (await g.users.messages.attachments.get({ userId: "me", messageId: id, id: p.body.attachmentId })).data.data : null);
       if (data) f.data = b64(data);
     }

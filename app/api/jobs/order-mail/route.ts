@@ -1,9 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { changedOutside } from "@/lib/cached";
 import { db } from "@/lib/db";
+import { syncMcMails } from "@/lib/mail/mc-sync";
 import { syncOrderMails } from "@/lib/mail/sync";
 
-// Scheduled read of the order mailbox (phase 1b), e.g. every 30 minutes from n8n. Kharagpur only: the mailbox is
+// Scheduled read of the order mailbox (phase 1b: order copies; also MC request / approval / MC-no. mails), e.g. every 30 minutes from n8n. Kharagpur only: the mailbox is
 // Kharagpur's and Dhulagori has no orders from a sync. Read-only towards Gmail.
 export const maxDuration = 300;
 
@@ -24,8 +25,11 @@ export function GET(req: Request) {
 export async function POST(req: Request) {
   if (!authorized(req)) return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
   try {
-    const r = await syncOrderMails(db).finally(changedOutside);
-    return Response.json({ ok: !r.problem, ...r }, { status: r.problem && !r.read ? 502 : 200 });
+    const r = await syncOrderMails(db);
+    // MC request / approval / MC-no. mails from the same mailbox (no AI).
+    const mc = await syncMcMails(db).catch((e: Error) => ({ listed: 0, read: 0, mcMails: 0, failed: 1, problem: e.message }));
+    changedOutside();
+    return Response.json({ ok: !r.problem && !mc.problem, ...r, mcMails: mc }, { status: (r.problem && !r.read) || (mc.problem && !mc.read) ? 502 : 200 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }

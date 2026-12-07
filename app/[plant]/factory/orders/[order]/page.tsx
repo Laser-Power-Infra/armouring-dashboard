@@ -10,6 +10,7 @@ import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { dbFor } from "@/lib/db";
 import { loadOrder, type Material } from "@/lib/factory/data";
 import { mailsForOrder } from "@/lib/mail/data";
+import { mcMailsForOrder } from "@/lib/mail/mc-data";
 import { itemsForOrder } from "@/lib/sales/data";
 import { coilsForOrder } from "@/lib/factory/entry-data";
 import { samplingForOrder } from "@/lib/factory/sampling-data";
@@ -43,6 +44,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   ]);
   if (!data) notFound();
   const { order, bar, current, drawings, materials, pulledAt } = data;
+  const mcMails = kgp ? await mcMailsForOrder(dbFor(plant), order.prodOrder) : [];
   const [coils, sampling] = await Promise.all([coilsForOrder(dbFor(plant), order.prodOrder, order.lotNo), samplingForOrder(dbFor(plant), order.lotNo)]);
   const open = openStage(bar, typeof asked === "string" ? asked : undefined);
   const sampled = sampling.find((x) => x.stage === open);
@@ -164,6 +166,27 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
           </Empty>
         )}
       </Panel>
+
+      {kgp && (
+        <Panel id="mc-mails" title="MC mails" subtitle="MC request, approval and MC-no. mails of this order's MCs and contracts (ERP links), from the order mailbox." glyph="list">
+          {mcMails.length ? (
+            <ul className="divide-y divide-line-2">
+              {mcMails.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-center gap-3 py-2 text-label">
+                  <Badge tone={m.kind === "mc_reply" ? "good" : m.kind === "approval" ? "good" : "warning"}>{m.kind === "mc_reply" ? "MC no. given" : m.kind === "approval" ? "Approved" : "Request"}</Badge>
+                  <span className="num text-ink-2">{dateTime(m.at)}</span>
+                  <a href={m.url} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
+                    {m.subject}
+                  </a>
+                  <span className="text-ink-2">{[...m.contractNos, ...m.mcNos].join(" · ")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-label text-ink-2">No MC mail found for this order&apos;s MCs or contracts yet.</p>
+          )}
+        </Panel>
+      )}
 
       <Panel id="drawings" title="Drawings" subtitle="Linked automatically by FG item code or cable name. Nothing is linked by hand." glyph="list">
         {drawings.length ? (

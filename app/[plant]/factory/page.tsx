@@ -6,6 +6,7 @@ import { dbFor } from "@/lib/db";
 import { loadOrders } from "@/lib/factory/data";
 import { notLinked } from "@/lib/factory/entry-data";
 import { loadStageLots } from "@/lib/factory/sampling-data";
+import { loadMcGap } from "@/lib/mail/mc-data";
 import { FACTORY_STAGES } from "@/lib/factory/stages";
 import { dateTime, int, km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
@@ -19,7 +20,8 @@ const OTHER = ["All stages done", "No SFG lines"];
 export default async function FactoryHomePage({ params }: PageProps<"/[plant]/factory">) {
   await connection();
   const plant = await plantOf(params);
-  const [{ rows, pulledAt }, loose, stageLots] = await Promise.all([loadOrders(dbFor(plant)), notLinked(dbFor(plant)), loadStageLots(dbFor(plant))]);
+  const [{ rows, pulledAt }, loose, stageLots, mc] = await Promise.all([loadOrders(dbFor(plant)), notLinked(dbFor(plant)), loadStageLots(dbFor(plant)), plant === "kgp" ? loadMcGap(dbFor(plant)) : null]);
+  const mcOpen = mc?.requests.filter((r) => r.status !== "Production order raised") ?? [];
   const sampling = stageLots.filter((l) => l.status === "Sampling");
   const rejected = stageLots.filter((l) => l.status === "Rejected");
   const open = rows.filter((r) => !OTHER.includes(r.stage));
@@ -68,6 +70,25 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
             </Link>
             <Link href={`/${plant}/factory/mails?match=Unmatched`} className="font-medium text-primary hover:underline">
               Unmatched mails
+            </Link>
+          </div>
+        </Panel>
+      )}
+
+      {mc && (
+        <Panel id="mc" title="MC to production order" subtitle="MC requests from the mailbox and MCs in the ERP, until a production order is raised." glyph="list">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
+            <Link href={`/${plant}/factory/mc?status=Requested`} className={`font-medium hover:underline ${mcOpen.some((r) => r.status === "Requested") ? "text-critical" : "text-primary"}`}>
+              {int(mcOpen.filter((r) => r.status === "Requested").length)} waiting for approval
+            </Link>
+            <Link href={`/${plant}/factory/mc?status=Approved`} className="font-medium text-primary hover:underline">
+              {int(mcOpen.filter((r) => r.status === "Approved").length)} approved, no MC yet
+            </Link>
+            <Link href={`/${plant}/factory/mc?status=${encodeURIComponent("MC issued")}`} className="font-medium text-primary hover:underline">
+              {int(mcOpen.filter((r) => r.status === "MC issued").length)} MC issued, no production order
+            </Link>
+            <Link href={`/${plant}/factory/mc#no-prod-order`} className="font-medium text-primary hover:underline">
+              {int(mc.noProdOrder.length)} ERP MCs with no production order
             </Link>
           </div>
         </Panel>

@@ -9,6 +9,7 @@ import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { dbFor } from "@/lib/db";
 import { km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
+import { mcRequestsForContract } from "@/lib/mail/mc-data";
 import { loadItem } from "@/lib/sales/data";
 import { parseSchedule, ymd } from "@/lib/sales/pv";
 import { parseItemId, READY_TONE } from "@/lib/sales/status";
@@ -36,6 +37,7 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
   if (!data) notFound();
   const { line, chain, mcDetail, mails, view, plant: orders } = data;
   const unit = line.um ?? "";
+  const mcReqs = await mcRequestsForContract(dbFor(plant), line.contractNo);
 
   const offerRows = [
     ...chain.offers.map((o) => ({ key: `O|${o.offerNo}|${o.slno}`, kind: "Offer", no: o.offerNo, date: d(o.offerDate), call: d(o.proposeDate), qty: o.qtyOffered, done: o.qtyInspected, left: o.qtyBalance })),
@@ -134,6 +136,29 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
           </ul>
         ) : (
           <Empty>No order-copy mail is traced to this item yet.</Empty>
+        )}
+      </Panel>
+
+      <Panel id="mc-requests" title="MC requests" subtitle="MC mails naming this contract, from the order mailbox, followed through the ERP to the production order." glyph="list">
+        {mcReqs.length ? (
+          <ul className="divide-y divide-line-2">
+            {mcReqs.map((r) => (
+              <li key={r.threadId} className="flex flex-wrap items-center gap-3 py-2 text-label">
+                <Badge tone={r.status === "Production order raised" ? "good" : r.status === "Requested" ? "critical" : "warning"}>{r.status}</Badge>
+                <span className="num text-ink-2">Requested {ymd(r.requestedAt)}{r.approvedAt ? ` · approved ${ymd(r.approvedAt)}` : ""}</span>
+                {r.mcNos.length > 0 && <span>MC {r.mcNos.join(", ")}</span>}
+                {r.prodOrders.map((p) => (
+                  <Link key={p} href={`/${plant}/factory/orders/${encodeURIComponent(p)}`} className="text-primary hover:underline">
+                    {p}
+                  </Link>
+                ))}
+                {r.daysWaiting !== null && <span className="text-ink-2">waiting {r.daysWaiting} day(s)</span>}
+                <span className="text-ink-2">{r.subject}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-label text-ink-2">No MC mail names this contract yet.</p>
         )}
       </Panel>
     </FactoryShell>
