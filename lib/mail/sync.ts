@@ -2,7 +2,7 @@
 // production orders it belongs to. Automatic links are worked out again on every run (orders arrive after their mail);
 // links made by a person are kept.
 import type { PrismaClient } from "../generated/prisma/client.ts";
-import { aiBudget } from "../assistant/ai.ts";
+import { aiSpendOver } from "../assistant/spend.ts";
 import { extractOrderCopy } from "./extract.ts";
 import { listMailIds, mailConfig, readMail } from "./gmail.ts";
 import { matchOrders, OrderCopy, type OrderForMatch } from "./match.ts";
@@ -41,7 +41,7 @@ export async function syncOrderMails(db: PrismaClient, { now = new Date() } = {}
     const base = { threadId: mail.threadId, receivedAt: mail.receivedAt, sender: mail.sender, subject: mail.subject, attachments: mail.files.map(({ name, mimeType, size }) => ({ name, mimeType, size })) };
     const save = (data: { status: string; fields?: object; error?: string | null; costUsd?: number | null }) =>
       db.orderMail.upsert({ where: { gmailId: id }, create: { gmailId: id, ...base, ...data }, update: { ...base, ...data, readAt: new Date() } });
-    if (!key || (await overBudget(db, now))) {
+    if (!key || (await aiSpendOver(now))) {
       await save({ status: "waiting", error: key ? "The month's AI limit is reached; read on a later run." : "No AI key set (CLAUDE_API_KEY)." });
       result.waiting++;
       continue;
@@ -57,14 +57,6 @@ export async function syncOrderMails(db: PrismaClient, { now = new Date() } = {}
   }
   result.linked = await relinkAll(db);
   return result;
-}
-
-/** AI spend this month, assistant and mail reading together, against the assistant's monthly cap. */
-async function overBudget(db: PrismaClient, now: Date) {
-  const { spent, cap } = await aiBudget();
-  const month = new Date(`${now.toISOString().slice(0, 7)}-01T00:00:00+05:30`);
-  const mails = await db.orderMail.aggregate({ where: { readAt: { gte: month }, costUsd: { not: null } }, _sum: { costUsd: true } });
-  return spent + (mails._sum.costUsd ?? 0) >= cap;
 }
 
 /** The orders as the matcher needs them: Club & Run rows with their SFG contract numbers. */

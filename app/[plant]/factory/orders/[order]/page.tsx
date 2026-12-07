@@ -9,6 +9,7 @@ import { dbFor } from "@/lib/db";
 import { loadOrder, type Material } from "@/lib/factory/data";
 import { mailsForOrder } from "@/lib/mail/data";
 import { itemsForOrder } from "@/lib/sales/data";
+import { coilsForLot } from "@/lib/factory/entry-data";
 import { itemId } from "@/lib/sales/status";
 import { NOT_TRACKED, openStage, TONE, type StageView } from "@/lib/factory/stages";
 import { dateTime, km } from "@/lib/format";
@@ -39,6 +40,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   ]);
   if (!data) notFound();
   const { order, bar, current, drawings, materials, pulledAt } = data;
+  const coils = await coilsForLot(dbFor(plant), order.lotNo);
   const open = openStage(bar, typeof asked === "string" ? asked : undefined);
   const stage = bar.find((s) => s.key === open)!;
   const base = `/${plant}/factory/orders/${encodeURIComponent(order.prodOrder)}`;
@@ -64,6 +66,12 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
 
       <Panel id="stage" title={stage.label} subtitle={stageSubtitle(stage, pulledAt)} glyph="layers">
         <StageDetail stage={stage} materials={materials} />
+        {stage.key === "armouring" && (
+          <div className="mt-4 space-y-2">
+            <p className="text-label font-medium text-ink">Steel coils on this lot&apos;s bobbins</p>
+            <SortTable label="steel coils" columns={COIL_COLUMNS(plant)} rows={coils} rowKey="key" defaultSort={{ key: "bobbinNo", dir: "asc" }} empty={order.lotNo ? "No coil entered for this lot's bobbins yet (Steel to bobbin)." : "This order has no lot yet."} />
+          </div>
+        )}
       </Panel>
 
       {kgp && (
@@ -190,12 +198,22 @@ const LINE_COLUMNS: SortColumn[] = [
   { key: "balance", label: "Left km", kind: "number", format: "km" },
 ];
 
+const COIL_COLUMNS = (plant: string): SortColumn[] => [
+  { key: "coil", label: "Entry", kind: "text", href: `/${plant}/factory/steel` },
+  { key: "coilNo", label: "Coil no.", kind: "text" },
+  { key: "heatNo", label: "Heat / lot", kind: "text" },
+  { key: "size", label: "Strip / wire", kind: "text", filter: true },
+  { key: "bobbinNo", label: "Bobbin", kind: "text" },
+  { key: "bobbinKg", label: "Bobbin kg", kind: "number", format: "num" },
+];
+
 const MATERIAL_COLUMNS: SortColumn[] = [
   { key: "name", label: "Material", kind: "text" },
   { key: "code", label: "Item code", kind: "text" },
   { key: "kgPerKm", label: "kg per km", kind: "number", format: "num" },
   { key: "needKg", label: "Still needed (kg)", kind: "number", format: "num" },
   { key: "stockKg", label: "Plant stock (kg)", kind: "number", format: "num" },
+  { key: "receivedKg", label: "Received in 30 days (kg)", kind: "number", format: "num" },
 ];
 
 function StageDetail({ stage, materials }: { stage: StageView; materials: Material[] }) {

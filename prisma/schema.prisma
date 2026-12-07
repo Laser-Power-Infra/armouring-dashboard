@@ -1143,3 +1143,101 @@ model SalesSyncRun {
 
   @@map("sales_sync_runs")
 }
+
+/// Phase 2: one photo taken at a factory entry point. The file is in Vercel Blob (private); only its path is kept here.
+model FactoryPhoto {
+  id         Int      @id @default(autoincrement())
+  point      String // CHECK: material_external | material_inhouse | steel_bobbin
+  blobPath   String   @map("blob_path")
+  name       String
+  mimeType   String   @map("mime_type")
+  size       Int
+  takenBy    String   @map("taken_by")
+  takenAt    DateTime @default(now()) @map("taken_at") @db.Timestamptz
+  /// What OCR read from the photos of one entry (the same for every photo of it), and its cost.
+  ocr        Json?
+  ocrCostUsd Float?   @map("ocr_cost_usd")
+  receiptId  Int?     @map("receipt_id")
+  receipt    MaterialReceipt? @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+  coilId     Int?     @map("coil_id")
+  coil       SteelCoil? @relation(fields: [coilId], references: [id], onDelete: SetNull)
+
+  @@index([point, takenAt])
+  @@map("factory_photos")
+}
+
+/// Phase 2: material received at the cable plant, as checked and saved by a person (OCR only drafts it).
+model MaterialReceipt {
+  id       Int      @id @default(autoincrement())
+  source   String // CHECK: intercompany | bought | inhouse
+  party    String // supplier, sister company or in-house unit
+  docNo    String   @map("doc_no") // invoice, challan or transfer slip no.
+  docDate  DateTime? @map("doc_date") @db.Date
+  note     String?
+  savedBy  String   @map("saved_by")
+  savedAt  DateTime @default(now()) @map("saved_at") @db.Timestamptz
+  lines    MaterialReceiptLine[]
+  photos   FactoryPhoto[]
+
+  @@index([savedAt])
+  @@map("material_receipts")
+}
+
+model MaterialReceiptLine {
+  id        Int     @id @default(autoincrement())
+  receiptId Int     @map("receipt_id")
+  receipt   MaterialReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  seq       Int
+  itemText  String  @map("item_text") // as written on the document
+  itemCode  String? @map("item_code") // matched item; null = not linked yet
+  linkedBy  String? @map("linked_by") // how itemCode was set: "code" | "name" | a person's email
+  qty       Float?
+  unit      String?
+  weightKg  Float?  @map("weight_kg")
+  lotNo     String? @map("lot_no") // coil, lot or batch no.
+  drumCode  String? @map("drum_code")
+
+  @@index([itemCode])
+  @@map("material_receipt_lines")
+}
+
+/// Phase 2: a steel armour coil issued to spooling, and the bobbins wound from it.
+model SteelCoil {
+  id       Int      @id @default(autoincrement())
+  coilNo   String   @map("coil_no")
+  heatNo   String?  @map("heat_no")
+  weightKg Float?   @map("weight_kg")
+  itemText String?  @map("item_text") // strip / wire size as on the tag
+  savedBy  String   @map("saved_by")
+  savedAt  DateTime @default(now()) @map("saved_at") @db.Timestamptz
+  bobbins  CoilBobbin[]
+  photos   FactoryPhoto[]
+
+  @@index([coilNo])
+  @@map("steel_coils")
+}
+
+model CoilBobbin {
+  id       Int     @id @default(autoincrement())
+  coilId   Int     @map("coil_id")
+  coil     SteelCoil @relation(fields: [coilId], references: [id], onDelete: Cascade)
+  bobbinNo String  @map("bobbin_no")
+  weightKg Float?  @map("weight_kg")
+  /// Lot of the bobbin's latest Bobbin Log row, found automatically when saved; null = not in the bobbin log yet.
+  lotNo    String? @map("lot_no")
+
+  @@unique([coilId, bobbinNo])
+  @@index([bobbinNo])
+  @@map("coil_bobbins")
+}
+
+/// Phase 2: the ERP item master (PPT_ITEM_MAST), copied for matching what a document says to an item code.
+model FactoryItem {
+  code     String   @id
+  name     String
+  unit     String?
+  grp      String?
+  syncedAt DateTime @default(now()) @map("synced_at") @db.Timestamptz
+
+  @@map("factory_items")
+}

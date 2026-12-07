@@ -1,6 +1,7 @@
 // Factory part, phase 1: what the Factory pages read. Server only. Orders and stages come from the tables the sync
 // already fills (Club & Run orders, SFG order lines, BOM, RM stock); drawings from factory_drawings.
 import type { PrismaClient } from "../generated/prisma/client.ts";
+import { receivedKg } from "./entry-data.ts";
 import { currentStage, drawingsFor, kmLeft, stageBar, type Drawing, type Line } from "./stages.ts";
 
 const lineSelect = { prodOrder: true, stage: true, sfgItem: true, sfgCode: true, netQty: true, doneQty: true, balance: true, sfgBom: true, fgItemCode: true, pulledAt: true } as const;
@@ -59,7 +60,7 @@ export async function loadDrawings(db: PrismaClient): Promise<(Drawing & { added
   return db.factoryDrawing.findMany({ orderBy: { title: "asc" } });
 }
 
-export type Material = { code: string; name: string; kgPerKm: number; needKg: number; stockKg: number | null };
+export type Material = { code: string; name: string; kgPerKm: number; needKg: number; stockKg: number | null; receivedKg: number | null };
 
 /** One order: its Club & Run row, SFG lines, stage bar, linked drawings and the raw materials its BOM still needs. */
 export async function loadOrder(db: PrismaClient, prodOrder: string) {
@@ -79,12 +80,14 @@ export async function loadOrder(db: PrismaClient, prodOrder: string) {
   for (const l of lines) {
     if (!l.sfgBom || l.balance <= 0) continue;
     for (const b of bomLines.filter((x) => x.sfgBom === l.sfgBom)) {
-      const m = need.get(b.materialCode) ?? { code: b.materialCode, name: b.material, kgPerKm: b.kgPerKm, needKg: 0, stockKg: stockOf.get(b.materialCode) ?? null };
+      const m = need.get(b.materialCode) ?? { code: b.materialCode, name: b.material, kgPerKm: b.kgPerKm, needKg: 0, stockKg: stockOf.get(b.materialCode) ?? null, receivedKg: null };
       m.needKg += b.kgPerKm * l.balance;
       need.set(b.materialCode, m);
     }
   }
-  const materials = [...need.values()].map((m) => ({ ...m, needKg: Math.round(m.needKg) })).sort((a, b) => b.needKg - a.needKg);
+  // Phase 2: kg received in the last 30 days through Material in, by the same item code.
+  const received = await receivedKg(db, [...need.keys()]);
+  const materials = [...need.values()].map((m) => ({ ...m, needKg: Math.round(m.needKg), receivedKg: received.get(m.code) ?? null })).sort((a, b) => b.needKg - a.needKg);
   return {
     order,
     bar,

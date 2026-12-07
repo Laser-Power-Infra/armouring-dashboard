@@ -1,6 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { changedOutside } from "@/lib/cached";
-import { db } from "@/lib/db";
+import { db, dbFor } from "@/lib/db";
+import { syncItems } from "@/lib/factory/items";
+import { PLANTS, type PlantId } from "@/lib/plants";
 import { relinkAll } from "@/lib/mail/sync";
 import { syncSales } from "@/lib/sales/sync";
 
@@ -27,8 +29,12 @@ export async function POST(req: Request) {
   try {
     const r = await syncSales(db);
     const relinked = r.ok ? await relinkAll(db) : null;
+    // Phase 2: the ERP item master, for matching receipt lines, copied into every plant.
+    const items = await Promise.all(
+      (Object.keys(PLANTS) as PlantId[]).map((p) => syncItems(dbFor(p)).then((n) => ({ plant: p, ok: true, rows: n }), (e: Error) => ({ plant: p, ok: false, error: e.message }))),
+    );
     changedOutside();
-    return Response.json({ ...r, mailLinks: relinked }, { status: r.ok ? 200 : 502 });
+    return Response.json({ ...r, mailLinks: relinked, items }, { status: r.ok && items.every((i) => i.ok) ? 200 : 502 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }
