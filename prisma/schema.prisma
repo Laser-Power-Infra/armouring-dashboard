@@ -1241,3 +1241,77 @@ model FactoryItem {
 
   @@map("factory_items")
 }
+
+/// Phase 3: the IS scale of sampling, per standard and edition (IS 7098-1 / IS 1554-1, Appendix A Table 9). Editable by
+/// an admin, so a new edition is loaded without a rebuild.
+model IsSampling {
+  standard String
+  edition  String
+  lotFrom  Int    @map("lot_from") // drums in the lot, from
+  lotTo    Int?   @map("lot_to") // to; null = and above
+  sample   Int // drums to sample
+  accept   Int // defectives allowed
+
+  @@id([standard, edition, lotFrom])
+  @@map("is_sampling")
+}
+
+/// Phase 3: one acceptance check on the cut sample of a stage's output. limit null = given per lot (from the drawing / GTP).
+model IsCheck {
+  id       Int     @id @default(autoincrement())
+  standard String
+  edition  String
+  stage    String // conductor | insulation | inner | armouring | outer | testing
+  name     String
+  unit     String?
+  kind     String // CHECK: min | max | ok   (value ≥ limit, value ≤ limit, or pass/fail)
+  limit    Float?
+  onlyFor  String? @map("only_for") // XLPE | PVC: the check applies to that insulation only
+  note     String?
+  seq      Int     @default(0)
+  active   Boolean @default(true)
+
+  @@index([standard, edition, stage])
+  @@map("is_checks")
+}
+
+/// Phase 3: sampling of one Club & Run lot at one stage. The drums to cut are picked at random when it starts.
+model StageLot {
+  id        Int      @id @default(autoincrement())
+  lotNo     String   @map("lot_no")
+  stage     String
+  standard  String
+  edition   String
+  drums     Int // N
+  sample    Int // n
+  accept    Int // defectives allowed
+  picked    Int[] // drum numbers (1..N) picked at random
+  limits    Json     @default("{}") // { checkId: limit } for checks whose limit is given per lot
+  startedBy String   @map("started_by")
+  startedAt DateTime @default(now()) @map("started_at") @db.Timestamptz
+  samples   CutSample[]
+
+  @@unique([lotNo, stage])
+  @@map("stage_lots")
+}
+
+/// Phase 3: one reading of one check on one picked drum, with the limit and edition it was judged against.
+model CutSample {
+  id         Int      @id @default(autoincrement())
+  stageLotId Int      @map("stage_lot_id")
+  stageLot   StageLot @relation(fields: [stageLotId], references: [id], onDelete: Cascade)
+  drumNo     Int      @map("drum_no")
+  checkId    Int      @map("check_id")
+  checkName  String   @map("check_name")
+  value      Float? // null for a pass/fail check
+  ok         Boolean? // the pass/fail check's result as entered
+  limit      Float?
+  kind       String
+  pass       Boolean
+  edition    String
+  by         String
+  at         DateTime @default(now()) @db.Timestamptz
+
+  @@unique([stageLotId, drumNo, checkId])
+  @@map("cut_samples")
+}

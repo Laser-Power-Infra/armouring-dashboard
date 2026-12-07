@@ -5,6 +5,7 @@ import { Panel, Stat } from "@/components/ui/panel";
 import { dbFor } from "@/lib/db";
 import { loadOrders } from "@/lib/factory/data";
 import { notLinked } from "@/lib/factory/entry-data";
+import { loadStageLots } from "@/lib/factory/sampling-data";
 import { FACTORY_STAGES } from "@/lib/factory/stages";
 import { dateTime, int, km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
@@ -18,7 +19,9 @@ const OTHER = ["All stages done", "No SFG lines"];
 export default async function FactoryHomePage({ params }: PageProps<"/[plant]/factory">) {
   await connection();
   const plant = await plantOf(params);
-  const [{ rows, pulledAt }, loose] = await Promise.all([loadOrders(dbFor(plant)), notLinked(dbFor(plant))]);
+  const [{ rows, pulledAt }, loose, stageLots] = await Promise.all([loadOrders(dbFor(plant)), notLinked(dbFor(plant)), loadStageLots(dbFor(plant))]);
+  const sampling = stageLots.filter((l) => l.status === "Sampling");
+  const rejected = stageLots.filter((l) => l.status === "Rejected");
   const open = rows.filter((r) => !OTHER.includes(r.stage));
   const noDrawing = open.filter((r) => r.drawing === "No drawing");
   const byStage = [...FACTORY_STAGES.filter((f) => f.sfg).map((f) => f.label), ...OTHER].map((stage) => ({
@@ -69,6 +72,20 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
           </div>
         </Panel>
       )}
+
+      <Panel id="samples" title="Cut-section" subtitle="Lots waiting for samples, and lots that failed." glyph="list">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
+          <Link href={`/${plant}/factory/samples?status=Sampling`} className="font-medium text-primary hover:underline">
+            {int(sampling.length)} lot(s) waiting for samples
+          </Link>
+          <Link href={`/${plant}/factory/samples?status=Rejected`} className={`font-medium hover:underline ${rejected.length ? "text-critical" : "text-primary"}`}>
+            {int(rejected.length)} lot(s) rejected
+          </Link>
+          <Link href={`/${plant}/factory/samples`} className="text-primary hover:underline">
+            Sample a lot
+          </Link>
+        </div>
+      </Panel>
 
       <Panel id="not-linked" title="Not linked" subtitle="Entries that did not link by themselves. Open one to link it; nothing is guessed." glyph="list">
         {loose.lines.length || loose.bobbins.length || loose.drums.length ? (

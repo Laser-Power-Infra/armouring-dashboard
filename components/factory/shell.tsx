@@ -10,6 +10,7 @@ export const FACTORY_PAGES = [
   { path: "/orders", label: "Orders" },
   { path: "/material", label: "Material in" },
   { path: "/steel", label: "Steel to bobbin" },
+  { path: "/samples", label: "Cut-section" },
   { path: "/drawings", label: "Drawings" },
   { path: "/mails", label: "Order mails" },
 ] as const;

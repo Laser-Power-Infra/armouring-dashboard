@@ -10,6 +10,7 @@ import { loadOrder, type Material } from "@/lib/factory/data";
 import { mailsForOrder } from "@/lib/mail/data";
 import { itemsForOrder } from "@/lib/sales/data";
 import { coilsForLot } from "@/lib/factory/entry-data";
+import { samplingForOrder } from "@/lib/factory/sampling-data";
 import { itemId } from "@/lib/sales/status";
 import { NOT_TRACKED, openStage, TONE, type StageView } from "@/lib/factory/stages";
 import { dateTime, km } from "@/lib/format";
@@ -40,8 +41,10 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   ]);
   if (!data) notFound();
   const { order, bar, current, drawings, materials, pulledAt } = data;
-  const coils = await coilsForLot(dbFor(plant), order.lotNo);
+  const [coils, sampling] = await Promise.all([coilsForLot(dbFor(plant), order.lotNo), samplingForOrder(dbFor(plant), order.lotNo)]);
   const open = openStage(bar, typeof asked === "string" ? asked : undefined);
+  const sampled = sampling.find((x) => x.stage === open);
+  const sampleStage = ["conductor", "insulation", "inner", "armouring", "outer", "testing"].includes(open);
   const stage = bar.find((s) => s.key === open)!;
   const base = `/${plant}/factory/orders/${encodeURIComponent(order.prodOrder)}`;
 
@@ -66,6 +69,31 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
 
       <Panel id="stage" title={stage.label} subtitle={stageSubtitle(stage, pulledAt)} glyph="layers">
         <StageDetail stage={stage} materials={materials} />
+        {sampleStage && (
+          <p className="mt-4 flex flex-wrap items-center gap-2 text-label">
+            <span className="font-medium text-ink">Cut-section sampling:</span>
+            {sampled ? (
+              <>
+                <Badge tone={sampled.status === "Accepted" ? "good" : sampled.status === "Rejected" ? "critical" : "warning"}>{sampled.status}</Badge>
+                <span className="text-ink-2">
+                  {sampled.sampled} of {sampled.sample} sampled, {sampled.defective} defective ({sampled.edition})
+                </span>
+                <Link href={`/${plant}/factory/samples/${sampled.id}`} className="text-primary hover:underline">
+                  Open
+                </Link>
+              </>
+            ) : (
+              <>
+                <span className="text-ink-2">{order.lotNo ? `lot ${order.lotNo} not sampled at this stage yet.` : "the order has no lot yet."}</span>
+                {order.lotNo && (
+                  <Link href={`/${plant}/factory/samples`} className="text-primary hover:underline">
+                    Sample it
+                  </Link>
+                )}
+              </>
+            )}
+          </p>
+        )}
         {stage.key === "armouring" && (
           <div className="mt-4 space-y-2">
             <p className="text-label font-medium text-ink">Steel coils on this lot&apos;s bobbins</p>
