@@ -19,6 +19,8 @@ export type SortColumn = {
   format?: "km" | "num";
   /** The cell links to `${href}/${value}` (e.g. an order page). */
   href?: string;
+  /** With `href`: link by this field of the row instead of the cell's own value (e.g. an id behind a readable label). */
+  hrefKey?: string;
   /** The cell is a status word: its badge colour by value. Status is always a word, never colour alone. */
   tones?: Record<string, Tone>;
 };
@@ -153,7 +155,7 @@ export function SortTable({
               <tr key={String(r[rowKey])} className="hover:bg-ground">
                 {columns.map((c) => (
                   <td key={c.key} className={`${cell} ${c.kind === "number" ? "num whitespace-nowrap text-right" : ""}`}>
-                    <CellValue c={c} v={r[c.key]} />
+                    <CellValue c={c} v={r[c.key]} row={r} />
                   </td>
                 ))}
                 {action && <td className={`${cell} whitespace-nowrap`}>{action.render(r)}</td>}
@@ -176,13 +178,13 @@ export function SortTable({
   );
 }
 
-function CellValue({ c, v }: { c: SortColumn; v: Value }) {
+function CellValue({ c, v, row }: { c: SortColumn; v: Value; row: Record<string, Value> }) {
   if (blank(v)) return <span className="text-ink-3">–</span>;
   const text = typeof v === "number" ? (c.format === "km" ? km(v, 2) : v.toLocaleString("en-IN")) : v;
   if (c.tones) return <Badge tone={c.tones[String(v)] ?? "neutral"}>{text}</Badge>;
   if (c.href)
     return (
-      <Link href={`${c.href}/${encodeURIComponent(String(v))}`} className="font-medium text-primary hover:underline">
+      <Link href={`${c.href}/${encodeURIComponent(String(c.hrefKey ? row[c.hrefKey] : v))}`} className="font-medium text-primary hover:underline">
         {text}
       </Link>
     );

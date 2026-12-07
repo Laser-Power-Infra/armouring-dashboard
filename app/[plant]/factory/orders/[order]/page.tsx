@@ -8,6 +8,8 @@ import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { dbFor } from "@/lib/db";
 import { loadOrder, type Material } from "@/lib/factory/data";
 import { mailsForOrder } from "@/lib/mail/data";
+import { itemsForOrder } from "@/lib/sales/data";
+import { itemId } from "@/lib/sales/status";
 import { NOT_TRACKED, openStage, TONE, type StageView } from "@/lib/factory/stages";
 import { dateTime, km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
@@ -29,7 +31,12 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   const plant = await plantOf(params);
   const prodOrder = decode((await params).order);
   const asked = (await searchParams).stage;
-  const [data, mails] = await Promise.all([loadOrder(dbFor(plant), prodOrder), plant === "kgp" ? mailsForOrder(dbFor(plant), prodOrder) : Promise.resolve([])]);
+  const kgp = plant === "kgp";
+  const [data, mails, items] = await Promise.all([
+    loadOrder(dbFor(plant), prodOrder),
+    kgp ? mailsForOrder(dbFor(plant), prodOrder) : Promise.resolve([]),
+    kgp ? itemsForOrder(dbFor(plant), prodOrder) : Promise.resolve([]),
+  ]);
   if (!data) notFound();
   const { order, bar, current, drawings, materials, pulledAt } = data;
   const open = openStage(bar, typeof asked === "string" ? asked : undefined);
@@ -58,6 +65,28 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
       <Panel id="stage" title={stage.label} subtitle={stageSubtitle(stage, pulledAt)} glyph="layers">
         <StageDetail stage={stage} materials={materials} />
       </Panel>
+
+      {kgp && (
+        <Panel id="ordered-for" title="Ordered for" subtitle="The contract items this order is made for, traced back to the enquiry. From the ERP, read-only." glyph="layers">
+          {items.length ? (
+            <ul className="divide-y divide-line-2">
+              {items.map((l) => (
+                <li key={`${l.contractNo}|${l.slno}`} className="flex flex-col gap-1 py-2.5">
+                  <Link href={`/${plant}/factory/items/${encodeURIComponent(itemId(l.contractNo, l.slno))}`} className="font-medium text-primary hover:underline">
+                    {`${l.contractNo} / ${l.slno}`}
+                  </Link>
+                  <span className="text-label text-ink-2">
+                    {[l.enquiryNo && `Enquiry ${l.enquiryNo}`, l.quotationNo && `Quotation ${l.quotationNo}`, l.poNo && `PO ${l.poNo}`, `MC ${l.mcNos.join(", ")}`].filter(Boolean).join(" → ")}
+                  </span>
+                  <span className="text-caption text-ink-2">{[l.party, l.owner && `Marketing: ${l.owner}`].filter(Boolean).join(" · ")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>No open contract line in the ERP copy is linked to this order.</Empty>
+          )}
+        </Panel>
+      )}
 
       <Panel id="order-copy" title="Order copy" subtitle="The customer's order mail this order was traced back to. Read-only from the order mailbox." glyph="list">
         {mails.length ? (

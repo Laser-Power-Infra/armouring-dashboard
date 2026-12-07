@@ -1,0 +1,76 @@
+// Phase 1c: what the Items pages and the order page's chain read. Server only.
+import type { PrismaClient } from "../generated/prisma/client.ts";
+import { plantToday } from "../club/load.ts";
+import { loadOrders } from "../factory/data.ts";
+import { mailsForOrder } from "../mail/data.ts";
+import { chainOf, itemView, type Chain, type ContractLine, type ItemView, type PlantOrder } from "./status.ts";
+
+const lineSelect = {
+  contractNo: true, slno: true, party: true, poNo: true, owner: true, itemCode: true, itemName: true, um: true,
+  qtyOrdered: true, qtyOffered: true, qtyInspected: true, qtyDi: true, qtyBilled: true, rateType: true, pvType: true, planSchedule: true, deliveryTerms: true,
+} as const;
+
+async function loadChain(db: PrismaClient, where?: { contractNo: string }): Promise<Chain> {
+  const mcs = await db.salesMcLine.findMany({ where, select: { mcNo: true, slno: true, contractNo: true, itemCode: true, stock: true } });
+  const mcNos = [...new Set(mcs.map((m) => m.mcNo))];
+  const byMc = where ? { mcNo: { in: mcNos } } : undefined;
+  const [prodOrders, offers, requests, inspections] = await Promise.all([
+    db.salesProdOrder.findMany({ where: where ? { OR: [{ contractNo: where.contractNo }, byMc!] } : undefined, select: { prodOrder: true, mcNo: true, contractNo: true, fgItemCode: true } }),
+    db.salesOffer.findMany({ where: where ? { OR: [{ contractNo: where.contractNo }, byMc!] } : undefined }),
+    db.salesOfferRequest.findMany({ where: byMc }),
+    db.salesInspection.findMany({ where: byMc }),
+  ]);
+  return { mcs, prodOrders, offers, requests, inspections };
+}
+
+/** This plant's orders by production order, and Club & Run's latest expected FG date of each. */
+async function plantSide(db: PrismaClient) {
+  const [{ rows }, latest] = await Promise.all([loadOrders(db), db.clubEta.findFirst({ orderBy: { day: "desc" }, select: { day: true } })]);
+  const etas = latest ? await db.clubEta.findMany({ where: { day: latest.day }, select: { prodOrder: true, fgReady: true } }) : [];
+  const plant = new Map<string, PlantOrder>(rows.map((r) => [r.prodOrder, { prodOrder: r.prodOrder, stage: r.stage, kmLeft: r.kmLeft }]));
+  return { plant, eta: new Map(etas.map((e) => [e.prodOrder, e.fgReady])) };
+}
+
+export async function lastSalesSync(db: PrismaClient) {
+  return db.salesSyncRun.findFirst({ where: { ok: true }, orderBy: { id: "desc" }, select: { finishedAt: true } });
+}
+
+/** One row per open contract line, with where it stands. */
+export async function loadItems(db: PrismaClient): Promise<{ items: ItemView[]; pulledAt: Date | null; today: string }> {
+  const [lines, chain, side, sync] = await Promise.all([
+    db.salesContractLine.findMany({ select: lineSelect, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] }),
+    loadChain(db),
+    plantSide(db),
+    lastSalesSync(db),
+  ]);
+  const today = plantToday();
+  const items = lines.map((l: ContractLine) => itemView(l, chainOf(l, chain), side.plant, side.eta, new Date(`${today}T00:00:00Z`)));
+  return { items, pulledAt: sync?.finishedAt ?? null, today };
+}
+
+/** One contract line with its whole chain, for the item page. */
+export async function loadItem(db: PrismaClient, contractNo: string, slno: number) {
+  const line = await db.salesContractLine.findUnique({ where: { contractNo_slno: { contractNo, slno } } });
+  if (!line) return null;
+  const [chainAll, side] = await Promise.all([loadChain(db, { contractNo }), plantSide(db)]);
+  const chain = chainOf(line, chainAll);
+  const [mcDetail, mails] = await Promise.all([
+    db.salesMcLine.findMany({ where: { mcNo: { in: chain.mcs.map((m) => m.mcNo) }, itemCode: line.itemCode }, orderBy: [{ mcNo: "asc" }, { slno: "asc" }] }),
+    // Order-copy mails (phase 1b) traced to any of its production orders.
+    Promise.all([...new Set(chain.prodOrders.map((p) => p.prodOrder))].map((o) => mailsForOrder(db, o))).then((ms) => [...new Map(ms.flat().map((m) => [m.url, m])).values()]),
+  ]);
+  return { line, chain, mcDetail, mails, view: itemView(line, chain, side.plant, side.eta, new Date(`${plantToday()}T00:00:00Z`)), plant: side.plant };
+}
+
+/** The contract lines a production order was made for (the backward chain on the order page). */
+export async function itemsForOrder(db: PrismaClient, prodOrder: string) {
+  const links = await db.salesProdOrder.findMany({ where: { prodOrder } });
+  if (!links.length) return [];
+  const contractNos = [...new Set(links.map((l) => l.contractNo).filter(Boolean))];
+  const mcNos = [...new Set(links.map((l) => l.mcNo))];
+  const mcs = await db.salesMcLine.findMany({ where: { mcNo: { in: mcNos } }, select: { contractNo: true } });
+  const all = [...new Set([...contractNos, ...mcs.map((m) => m.contractNo).filter((c): c is string => !!c)])];
+  const fg = new Set(links.map((l) => l.fgItemCode));
+  const lines = await db.salesContractLine.findMany({ where: { contractNo: { in: all } }, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] });
+  return lines.filter((l) => fg.has(l.itemCode)).map((l) => ({ ...l, mcNos: links.filter((k) => k.fgItemCode === l.itemCode).map((k) => k.mcNo) }));
+}

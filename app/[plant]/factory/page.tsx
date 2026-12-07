@@ -51,8 +51,11 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
       </Panel>
 
       {plant === "kgp" && (
-        <Panel id="order-mails" title="Order copy mails" subtitle="Orders traced back to their order-copy mail." glyph="list">
+        <Panel id="order-mails" title="Sales chain" subtitle="Ordered items with their inspection calls, and orders traced back to their order-copy mail." glyph="list">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
+            <Link href={`/${plant}/factory/items`} className="font-medium text-primary hover:underline">
+              Ordered items: inspection calls, readiness, PV
+            </Link>
             <span>
               <span className="num font-medium">{int(open.filter((r) => r.orderCopy === "Found").length)}</span> of {int(open.length)} open orders have their order copy
             </span>

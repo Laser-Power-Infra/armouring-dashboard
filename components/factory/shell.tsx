@@ -6,6 +6,7 @@ import type { PlantId } from "@/lib/plants";
 
 export const FACTORY_PAGES = [
   { path: "", label: "Home" },
+  { path: "/items", label: "Ordered items" },
   { path: "/orders", label: "Orders" },
   { path: "/drawings", label: "Drawings" },
   { path: "/mails", label: "Order mails" },

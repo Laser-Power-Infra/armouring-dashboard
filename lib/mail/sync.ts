@@ -75,7 +75,15 @@ export async function ordersForMatch(db: PrismaClient): Promise<OrderForMatch[]>
   ]);
   const contracts = new Map<string, string[]>();
   for (const l of lines) contracts.set(l.prodOrder, [...(contracts.get(l.prodOrder) ?? []), l.contractNo!]);
-  return orders.map((o) => ({ ...o, contractNos: contracts.get(o.prodOrder) ?? [] }));
+  // Phase 1c: the party PO no. of each contract, from the ERP copy.
+  const all = [...new Set(lines.map((l) => l.contractNo!))];
+  const pos = await db.salesContractLine.findMany({ where: { contractNo: { in: all }, poNo: { not: null } }, select: { contractNo: true, poNo: true }, distinct: ["contractNo", "poNo"] });
+  const poOf = new Map<string, string[]>();
+  for (const p of pos) poOf.set(p.contractNo, [...(poOf.get(p.contractNo) ?? []), p.poNo!]);
+  return orders.map((o) => {
+    const contractNos = contracts.get(o.prodOrder) ?? [];
+    return { ...o, contractNos, poNos: contractNos.flatMap((c) => poOf.get(c) ?? []) };
+  });
 }
 
 /** Works out every automatic link again; links a person made stay. Returns the number of automatic links. */

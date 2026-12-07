@@ -1003,3 +1003,143 @@ model OrderMailLink {
   @@index([prodOrder])
   @@map("order_mail_links")
 }
+
+/// Phase 1c: the sales chain of each ordered item, copied from the ERP through the SFG Data API (read-only). Every table
+/// below is a snapshot: a sync replaces it whole. One row per open contract line (oracle_open_contract / oracle_bal_mc_ag_contract).
+model SalesContractLine {
+  contractNo    String    @map("contract_no")
+  slno          Int
+  contractDate  DateTime? @map("contract_date") @db.Date
+  accCode       String?   @map("acc_code")
+  party         String?
+  poNo          String?   @map("po_no") // party's PO / LOA no. (PARTYREFNO)
+  poDate        DateTime? @map("po_date") @db.Date
+  enquiryNo     String?   @map("enquiry_no")
+  enquiryDate   DateTime? @map("enquiry_date") @db.Date
+  quotationNo   String?   @map("quotation_no")
+  quotationDate DateTime? @map("quotation_date") @db.Date
+  tenderNo      String?   @map("tender_no")
+  owner         String? // marketing person (EMP_NAME)
+  itemCode      String    @map("item_code")
+  itemName      String?   @map("item_name")
+  um            String?
+  qtyOrdered    Float     @map("qty_ordered") // NET_QTYORDER
+  qtyOffered    Float     @map("qty_offered") // INSPO_QTY
+  qtyInspected  Float     @map("qty_inspected") // INSPE_QTY
+  qtyDi         Float     @map("qty_di") // DIDM_QTY
+  qtyBilled     Float     @map("qty_billed")
+  rate          Float?
+  rateType      String?   @map("rate_type") // FIRM | VARIABLE
+  pvType        String?   @map("pv_type") // PV_CAL_TYPE
+  pvDays        Int?      @map("pv_days")
+  pvBaseDate    String?   @map("pv_base_date") // as written in the ERP, e.g. "01-01-2025" or "APRIL 2023"
+  pvCircular    String?   @map("pv_circular")
+  pvRateBasis   String?   @map("pv_rate_basis") // RATE_BASIS_PV
+  deliveryTerms String?   @map("delivery_terms")
+  planSchedule  String?   @map("plan_schedule") // ORDER_PLAN_SCH, e.g. "30-SEP-24-1500,31-OCT-24-200"
+  validUpto     DateTime? @map("valid_upto") @db.Date
+  ld            String?
+  pulledAt      DateTime  @map("pulled_at") @db.Timestamptz
+
+  @@id([contractNo, slno])
+  @@index([poNo])
+  @@index([itemCode])
+  @@map("sales_contract_lines")
+}
+
+/// Marketing contract (MC, the sales order) lines: oracle_open_mc.
+model SalesMcLine {
+  mcNo         String    @map("mc_no")
+  slno         Int
+  contractNo   String?   @map("contract_no")
+  itemCode     String    @map("item_code")
+  itemName     String?   @map("item_name")
+  qty          Float
+  qtyOffered   Float     @map("qty_offered")
+  qtyInspected Float     @map("qty_inspected")
+  qtyDi        Float     @map("qty_di")
+  qtyBilled    Float     @map("qty_billed")
+  stock        Float // finished stock booked to this MC (MC_STOCK)
+  pulledAt     DateTime  @map("pulled_at") @db.Timestamptz
+
+  @@id([mcNo, slno])
+  @@index([contractNo])
+  @@map("sales_mc_lines")
+}
+
+/// Production order → MC → contract, per FG item: oracle_prod_ord_ag_open_mc (one row per distinct link).
+model SalesProdOrder {
+  prodOrder  String   @map("prod_order")
+  mcNo       String   @map("mc_no")
+  contractNo String   @map("contract_no") // "" when the ERP has none
+  fgItemCode String   @map("fg_item_code")
+  pulledAt   DateTime @map("pulled_at") @db.Timestamptz
+
+  @@id([prodOrder, mcNo, contractNo, fgItemCode])
+  @@index([contractNo, fgItemCode])
+  @@map("sales_prod_orders")
+}
+
+/// Inspection offers (calls) with quantity still to inspect: oracle_balance_insp_ag_offer.
+model SalesOffer {
+  offerNo      String    @map("offer_no")
+  slno         Int
+  offerDate    DateTime? @map("offer_date") @db.Date
+  proposeDate  DateTime? @map("propose_date") @db.Date // INSP_PROPOSE_DATE
+  mcNo         String?   @map("mc_no")
+  contractNo   String?   @map("contract_no")
+  contractSlno Int?      @map("contract_slno")
+  itemCode     String    @map("item_code")
+  qtyOffered   Float     @map("qty_offered")
+  qtyInspected Float     @map("qty_inspected")
+  qtyBalance   Float     @map("qty_balance")
+  pulledAt     DateTime  @map("pulled_at") @db.Timestamptz
+
+  @@id([offerNo, slno])
+  @@index([contractNo, contractSlno])
+  @@map("sales_offers")
+}
+
+/// Requests to offer an item for inspection, entered in the SFG dashboard: request_for_offer.
+model SalesOfferRequest {
+  reqId       String    @id @map("req_id")
+  mcNo        String    @map("mc_no")
+  mcSlno      Int       @map("mc_slno")
+  itemCode    String    @map("item_code")
+  qty         Float
+  proposeDate DateTime? @map("propose_date") @db.Date
+  requestedBy String?   @map("requested_by")
+  requestedAt DateTime? @map("requested_at") @db.Timestamptz
+  pulledAt    DateTime  @map("pulled_at") @db.Timestamptz
+
+  @@index([mcNo])
+  @@map("sales_offer_requests")
+}
+
+/// Inspected quantity still waiting for its DI: oracle_balance_di_ag_ic.
+model SalesInspection {
+  inspectionNo   String    @map("inspection_no")
+  slno           Int
+  inspectionDate DateTime? @map("inspection_date") @db.Date
+  offerNo        String?   @map("offer_no")
+  mcNo           String?   @map("mc_no")
+  itemCode       String    @map("item_code")
+  qty            Float
+  qtyDiPending   Float     @map("qty_di_pending")
+  pulledAt       DateTime  @map("pulled_at") @db.Timestamptz
+
+  @@id([inspectionNo, slno])
+  @@index([mcNo])
+  @@map("sales_inspections")
+}
+
+model SalesSyncRun {
+  id         Int       @id @default(autoincrement())
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz
+  rows       Json? // rows per table
+  ok         Boolean   @default(false)
+  error      String?
+
+  @@map("sales_sync_runs")
+}

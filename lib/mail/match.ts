@@ -23,7 +23,7 @@ export const OrderCopy = z.object({
 });
 export type OrderCopy = z.infer<typeof OrderCopy>;
 
-export type OrderForMatch = { prodOrder: string; party: string | null; cable: string | null; sizeSqmm: number | null; cores: number | null; contractNos: string[] };
+export type OrderForMatch = { prodOrder: string; party: string | null; cable: string | null; sizeSqmm: number | null; cores: number | null; contractNos: string[]; poNos?: string[] };
 export type Match = { prodOrder: string; matchedOn: "contract" | "party_size"; key: string };
 
 /** Words that say nothing about which company it is. */
@@ -38,15 +38,20 @@ export function sameParty(a: string, b: string): boolean {
 
 const sameNum = (a: number | null | undefined, b: number | null | undefined) => a != null && b != null && Math.abs(a - b) < 0.01;
 
+/** The ERP's party ref. "620003061 (WBSEDCL - RDSS - PKG-12)" → "620003061": the PO no. without the note after it. */
+export const poNumber = (ref: string) => ref.replace(/\s*\(.*$/, "").trim() || ref;
+
 /**
- * The orders an order copy belongs to. A contract or PO number that is an order's contract no. in SFG is a firm match,
+ * The orders an order copy belongs to. A contract or PO number that is an order's contract no. in SFG, or the party PO
+ * no. of its contract in the ERP (phase 1c), is a firm match,
  * and when there is one, nothing weaker is added. Without one: same party, and an item of the same size (and cores,
  * when both say) = a weaker match, named as such on screen.
  */
 export function matchOrders(copy: OrderCopy, orders: OrderForMatch[]): Match[] {
   const numbers = [copy.contractNo, copy.poNo].filter((n): n is string => !!n && matchKey(n).length >= 4);
   const firm = orders.flatMap((o): Match[] => {
-    const hit = numbers.find((n) => o.contractNos.some((c) => matchKey(c) === matchKey(n)));
+    const keys = [...o.contractNos, ...(o.poNos ?? []).map(poNumber)].map(matchKey);
+    const hit = numbers.find((n) => keys.includes(matchKey(n)));
     return hit ? [{ prodOrder: o.prodOrder, matchedOn: "contract", key: hit }] : [];
   });
   if (firm.length || !copy.party) return firm;

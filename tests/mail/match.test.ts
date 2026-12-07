@@ -38,3 +38,10 @@ describe("sameParty", () => {
     expect(sameParty("Ltd", "ABC Ltd")).toBe(false);
   });
 });
+
+describe("PO no. from the ERP (phase 1c)", () => {
+  it("a PO no. that is the party ref. of the order's contract is a firm match, ignoring the ERP's note after it", () => {
+    const withPo: OrderForMatch[] = [{ ...orders[2], poNos: ["620003061 (WBSEDCL - RDSS - PKG-12)"] }];
+    expect(matchOrders(copy({ poNo: "620003061" }), withPo)).toEqual([{ prodOrder: "P726Y-00300", matchedOn: "contract", key: "620003061" }]);
+  });
+});
