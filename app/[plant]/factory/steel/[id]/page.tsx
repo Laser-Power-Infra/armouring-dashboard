@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { auth } from "@/auth";
 import { FactoryShell } from "@/components/factory/shell";
 import { Badge, Panel } from "@/components/ui/panel";
 import { dbFor } from "@/lib/db";
 import { loadCoil } from "@/lib/factory/entry-data";
+import { factoryMe } from "@/lib/factory/me";
 import { plantOf } from "@/lib/plant-request";
 import { RemoveEntry } from "../../_entry/parts";
 
@@ -17,13 +17,12 @@ export default async function CoilPage({ params }: PageProps<"/[plant]/factory/s
   const plant = await plantOf(params);
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
-  const [c, session] = await Promise.all([loadCoil(dbFor(plant), id), auth()]);
+  const [c, me] = await Promise.all([loadCoil(dbFor(plant), id), factoryMe()]);
   if (!c) notFound();
-  const me = session?.user;
   const back = `/${plant}/factory/steel`;
   return (
     <FactoryShell plant={plant} page="/steel" title={`Coil ${c.coilNo}`} subtitle={[c.heatNo && `Heat ${c.heatNo}`, c.itemText, c.weightKg != null && `${c.weightKg} kg`, `saved by ${c.savedBy}`].filter(Boolean).join(" · ")} back={{ href: back, label: "Steel to bobbin" }}>
-      <Panel id="photos" title="Photos" subtitle={me?.role === "admin" && c.costUsd ? `Reading cost: $${c.costUsd.toFixed(3)}` : undefined} glyph="list">
+      <Panel id="photos" title="Photos" subtitle={me?.admin && c.costUsd ? `Reading cost: $${c.costUsd.toFixed(3)}` : undefined} glyph="list">
         {c.photos.length ? (
           <div className="flex flex-wrap gap-3">
             {c.photos.map((p) => (
@@ -65,7 +64,7 @@ export default async function CoilPage({ params }: PageProps<"/[plant]/factory/s
           <p className="text-label text-ink-2">No order found yet: no bobbin has a lot, or the lot has no Club & Run order.</p>
         )}
       </Panel>
-      {me && (me.email === c.savedBy || me.role === "admin") && <RemoveEntry kind="coil" id={c.id} back={back} />}
+      {me?.can("steel") && (me.email === c.savedBy || me.admin) && <RemoveEntry kind="coil" id={c.id} back={back} />}
     </FactoryShell>
   );
 }

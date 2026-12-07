@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Badge, Panel, Stat } from "@/components/ui/panel";
 import { dbFor } from "@/lib/db";
+import { factoryMe } from "@/lib/factory/me";
+import { NO_RIGHT } from "@/lib/factory/rights";
 import { limitOf, stageLabel } from "@/lib/factory/sampling";
 import { loadStageLot } from "@/lib/factory/sampling-data";
 import { plantOf } from "@/lib/plant-request";
@@ -17,9 +19,10 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
   const plant = await plantOf(params);
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
-  const data = await loadStageLot(dbFor(plant), id);
+  const [data, me] = await Promise.all([loadStageLot(dbFor(plant), id), factoryMe()]);
   if (!data) notFound();
   const { lot, checks, orders, verdict, limits } = data;
+  const mayEnter = !!me?.can("samples");
   const perLot = checks.filter((c) => c.limit === null && c.kind !== "ok");
   const withLimit = checks.map((c) => ({ ...c, note: (c as { note?: string | null }).note ?? null, useLimit: limitOf(c, limits) }));
   return (
@@ -33,13 +36,26 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
         <Stat label="Drums to cut" value={lot.picked.join(", ")} />
       </div>
 
+      {!mayEnter && <p className="text-label text-ink-2">{NO_RIGHT("samples")}</p>}
+
       {perLot.length > 0 && (
         <Panel id="limits" title="Limits for this lot" subtitle="From the drawing or GTP of the cable. Readings are judged against these." glyph="list">
-          <div className="space-y-3">
-            {perLot.map((c) => (
-              <LotLimit key={c.id} lotId={lot.id} check={{ ...c, note: (c as { note?: string | null }).note ?? null }} value={limits[String(c.id)] ?? null} />
-            ))}
-          </div>
+          {mayEnter ? (
+            <div className="space-y-3">
+              {perLot.map((c) => (
+                <LotLimit key={c.id} lotId={lot.id} check={{ ...c, note: (c as { note?: string | null }).note ?? null }} value={limits[String(c.id)] ?? null} />
+              ))}
+            </div>
+          ) : (
+            <ul className="space-y-1 text-label">
+              {perLot.map((c) => (
+                <li key={c.id}>
+                  {c.name} – {c.kind === "min" ? "at least" : "at most"} <span className="num">{limits[String(c.id)] ?? "not set"}</span>
+                  {limits[String(c.id)] !== undefined && c.unit ? ` ${c.unit}` : ""}
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
       )}
 
@@ -53,7 +69,7 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
           return (
             <Panel key={d.drumNo} id={`drum-${d.drumNo}`} title={`Drum ${d.drumNo}`} subtitle={`${d.done} of ${checks.length} checks entered`} glyph="list">
               <div className="mb-2">{d.failed ? <Badge tone="critical">Defective</Badge> : d.done >= checks.length ? <Badge tone="good">Pass</Badge> : <Badge tone="warning">In progress</Badge>}</div>
-              <DrumReadings lotId={lot.id} drumNo={d.drumNo} checks={withLimit} readings={readings} />
+              <DrumReadings lotId={lot.id} drumNo={d.drumNo} checks={withLimit} readings={readings} readOnly={!mayEnter} />
             </Panel>
           );
         })

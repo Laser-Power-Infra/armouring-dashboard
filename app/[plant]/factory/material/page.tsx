@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { auth } from "@/auth";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel } from "@/components/ui/panel";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { dbFor } from "@/lib/db";
 import { loadReceiptLines, NOT_LINKED, pendingPhotos } from "@/lib/factory/entry-data";
+import { factoryMe } from "@/lib/factory/me";
+import { NO_RIGHT } from "@/lib/factory/rights";
 import { plantOf } from "@/lib/plant-request";
 import { ReceiptEntry } from "../_entry/parts";
 
@@ -21,8 +22,8 @@ export default async function MaterialPage({ params, searchParams }: PageProps<"
   const inhouse = sp.tab === "inhouse";
   const point = inhouse ? "material_inhouse" : "material_external";
   const db = dbFor(plant);
-  const session = await auth();
-  const [rows, pending] = await Promise.all([loadReceiptLines(db, inhouse), session?.user?.email ? pendingPhotos(db, point, session.user.email) : Promise.resolve([])]);
+  const me = await factoryMe();
+  const [rows, pending] = await Promise.all([loadReceiptLines(db, inhouse), me?.can("material") ? pendingPhotos(db, point, me.email) : Promise.resolve([])]);
   const initialFilters = typeof sp.erpItem === "string" ? { erpItem: sp.erpItem } : undefined;
   const base = `/${plant}/factory/material`;
   const columns: SortColumn[] = [
@@ -56,7 +57,7 @@ export default async function MaterialPage({ params, searchParams }: PageProps<"
         ))}
       </nav>
       <Panel id="entry" title={inhouse ? "New in-house receipt" : "New external receipt"} glyph="list">
-        {session?.user?.email ? <ReceiptEntry key={point} plant={plant} point={point} pending={pending} /> : <p className="text-label text-ink-2">Sign in to enter material.</p>}
+        {!me ? <p className="text-label text-ink-2">Sign in to enter material.</p> : me.can("material") ? <ReceiptEntry key={point} plant={plant} point={point} pending={pending} /> : <p className="text-label text-ink-2">{NO_RIGHT("material")}</p>}
       </Panel>
       <Panel id="receipts" title="Received" subtitle="One row per material line. Open a receipt for its photos, the orders that use each item, and to link a line by hand." glyph="list">
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="receipt lines" columns={columns} rows={tableRows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "saved", dir: "desc" }} empty="Nothing received yet." />

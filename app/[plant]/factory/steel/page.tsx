@@ -1,10 +1,11 @@
 import { connection } from "next/server";
-import { auth } from "@/auth";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel } from "@/components/ui/panel";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { dbFor } from "@/lib/db";
 import { loadCoilRows, NOT_LINKED, pendingPhotos } from "@/lib/factory/entry-data";
+import { factoryMe } from "@/lib/factory/me";
+import { NO_RIGHT } from "@/lib/factory/rights";
 import { plantOf } from "@/lib/plant-request";
 import { CoilEntry, RecheckBobbins } from "../_entry/parts";
 
@@ -16,8 +17,9 @@ export default async function SteelPage({ params, searchParams }: PageProps<"/[p
   await connection();
   const plant = await plantOf(params);
   const db = dbFor(plant);
-  const session = await auth();
-  const [rows, pending] = await Promise.all([loadCoilRows(db), session?.user?.email ? pendingPhotos(db, "steel_bobbin", session.user.email) : Promise.resolve([])]);
+  const me = await factoryMe();
+  const canEnter = !!me?.can("steel");
+  const [rows, pending] = await Promise.all([loadCoilRows(db), me && canEnter ? pendingPhotos(db, "steel_bobbin", me.email) : Promise.resolve([])]);
   const sp = await searchParams;
   const initialFilters = typeof sp.lot === "string" ? { lot: sp.lot } : undefined;
   const columns: SortColumn[] = [
@@ -34,12 +36,14 @@ export default async function SteelPage({ params, searchParams }: PageProps<"/[p
   return (
     <FactoryShell plant={plant} page="/steel" title="Steel coil to bobbin" subtitle="Photos of the coil tag and the bobbins; each bobbin finds its lot in the Bobbin Log.">
       <Panel id="entry" title="New coil" glyph="list">
-        {session?.user?.email ? <CoilEntry plant={plant} pending={pending} /> : <p className="text-label text-ink-2">Sign in to enter a coil.</p>}
+        {!me ? <p className="text-label text-ink-2">Sign in to enter a coil.</p> : canEnter ? <CoilEntry plant={plant} pending={pending} /> : <p className="text-label text-ink-2">{NO_RIGHT("steel")}</p>}
       </Panel>
       <Panel id="coils" title="Coils and bobbins" subtitle="One row per bobbin. Not linked = the bobbin is not in the Bobbin Log yet." glyph="list">
-        <div className="mb-3">
-          <RecheckBobbins />
-        </div>
+        {canEnter && (
+          <div className="mb-3">
+            <RecheckBobbins />
+          </div>
+        )}
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="coils" columns={columns} rows={rows.map(({ photos, ...r }) => (void photos, r))} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "saved", dir: "desc" }} empty="No coils yet." />
       </Panel>
     </FactoryShell>

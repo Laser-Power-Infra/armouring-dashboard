@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { auth } from "@/auth";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel } from "@/components/ui/panel";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { dbFor } from "@/lib/db";
+import { factoryMe } from "@/lib/factory/me";
+import { NO_RIGHT } from "@/lib/factory/rights";
 import { SAMPLE_STAGES } from "@/lib/factory/sampling";
 import { loadStageLots, lotOptions } from "@/lib/factory/sampling-data";
 import { plantOf } from "@/lib/plant-request";
@@ -18,7 +19,7 @@ export default async function SamplesPage({ params, searchParams }: PageProps<"/
   await connection();
   const plant = await plantOf(params);
   const db = dbFor(plant);
-  const [rows, lots, session] = await Promise.all([loadStageLots(db), lotOptions(db), auth()]);
+  const [rows, lots, me] = await Promise.all([loadStageLots(db), lotOptions(db), factoryMe()]);
   const sp = await searchParams;
   const initialFilters = typeof sp.status === "string" ? { status: sp.status } : undefined;
   const columns: SortColumn[] = [
@@ -38,7 +39,7 @@ export default async function SamplesPage({ params, searchParams }: PageProps<"/
   return (
     <FactoryShell plant={plant} page="/samples" title="Cut-section sampling" subtitle={<>Lot by lot, by the IS standard of the cable (XLPE: IS 7098-1, PVC: IS 1554-1), latest edition loaded. <Link href={`/${plant}/factory/samples/rules`} className="text-primary hover:underline">IS rules in use</Link></>}>
       <Panel id="start" title="Sample a lot" subtitle="The app reads n and the defectives allowed from the scale of sampling and picks the drums to cut at random." glyph="list">
-        {session?.user?.email ? <StartSampling plant={plant} lots={lots} stages={SAMPLE_STAGES.map((s) => ({ key: s.key, label: s.label }))} /> : <p className="text-label text-ink-2">Sign in to sample.</p>}
+        {!me ? <p className="text-label text-ink-2">Sign in to sample.</p> : me.can("samples") ? <StartSampling plant={plant} lots={lots} stages={SAMPLE_STAGES.map((s) => ({ key: s.key, label: s.label }))} /> : <p className="text-label text-ink-2">{NO_RIGHT("samples")}</p>}
       </Panel>
       <Panel id="lots" title="Lots" glyph="list">
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="sampled lots" columns={columns} rows={rows} rowKey="id" initialFilters={initialFilters} defaultSort={{ key: "started", dir: "desc" }} empty="No lot sampled yet." />

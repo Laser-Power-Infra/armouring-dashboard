@@ -37,8 +37,8 @@ const COLUMNS: SortColumn[] = [
   { key: "match", label: "Matched on", kind: "text", filter: true, tones: { Unmatched: "warning", "Contract / PO no.": "good", "Party + size (weaker)": "warning", "Linked by hand": "neutral" } },
 ];
 
-/** Every order mail. Admins can link an unmatched one to an order, remove a hand link, or have a failed one read again. */
-export function MailList({ rows, plant, admin, initialFilters }: { rows: MailRow[]; plant: string; admin: boolean; initialFilters?: Record<string, string> }) {
+/** Every order mail. With the "mails" right one can link an unmatched one to an order, remove a hand link, or have a failed one read again. */
+export function MailList({ rows, plant, mayEdit, initialFilters }: { rows: MailRow[]; plant: string; mayEdit: boolean; initialFilters?: Record<string, string> }) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   return (
     <SortTable
@@ -49,7 +49,7 @@ export function MailList({ rows, plant, admin, initialFilters }: { rows: MailRow
       initialFilters={initialFilters}
       defaultSort={{ key: "received", dir: "desc" }}
       empty="No order mails read yet."
-      action={{ label: "", render: (r) => <MailActions row={byId.get(Number(r.id))!} plant={plant} admin={admin} /> }}
+      action={{ label: "", render: (r) => <MailActions row={byId.get(Number(r.id))!} plant={plant} mayEdit={mayEdit} /> }}
     />
   );
 }
@@ -62,7 +62,7 @@ function Err({ text }: { text: string | null }) {
   ) : null;
 }
 
-function MailActions({ row, plant, admin }: { row: MailRow; plant: string; admin: boolean }) {
+function MailActions({ row, plant, mayEdit }: { row: MailRow; plant: string; mayEdit: boolean }) {
   const [order, setOrder] = useState("");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,19 +84,19 @@ function MailActions({ row, plant, admin }: { row: MailRow; plant: string; admin
             <Link href={`/${plant}/factory/orders/${encodeURIComponent(l.prodOrder)}`} className="text-label text-primary hover:underline">
               {l.prodOrder}
             </Link>
-            {admin && l.by !== "job" && (
+            {mayEdit && l.by !== "job" && (
               <Button variant="quiet" className="h-7 px-1.5" loading={pending} onClick={() => run(() => unlinkMail(l.id))} aria-label={`Remove link to ${l.prodOrder}`}>
                 ×
               </Button>
             )}
           </span>
         ))}
-        {admin && row.status === "Could not read" && (
+        {mayEdit && row.status === "Could not read" && (
           <Button variant="quiet" loading={pending} onClick={() => run(() => readAgain(row.id))}>
             Read again
           </Button>
         )}
-        {admin && row.status !== "Could not read" && !open && (
+        {mayEdit && row.status !== "Could not read" && !open && (
           <Button variant="quiet" onClick={() => setOpen(true)}>
             Link to order
           </Button>

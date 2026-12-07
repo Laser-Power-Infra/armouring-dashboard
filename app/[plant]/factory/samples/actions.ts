@@ -1,21 +1,18 @@
 "use server";
 
-import { auth } from "@/auth";
 import { changed } from "@/lib/cached";
+import { factoryMe } from "@/lib/factory/me";
+import { NO_RIGHT } from "@/lib/factory/rights";
 import { checksFor } from "@/lib/factory/sampling-data";
 import { isSampleStage, judge, latestEdition, limitOf, pickDrums, scaleFor, standardFor } from "@/lib/factory/sampling";
 import { actionDb } from "@/lib/plant-request";
 
-// Phase 3: any signed-in user may sample (roles come later); the IS rule tables are edited by admins only.
-async function who() {
-  const user = (await auth())?.user;
-  return user?.email ? { email: user.email, admin: user.role === "admin" } : null;
-}
-
+// Sampling, lot limits and readings need the "samples" right; the IS rule tables need the "rules" right.
 /** Starts sampling a lot at a stage: the standard by the lot's insulation, its latest edition, n from Table 9, drums picked at random. */
 export async function startSampling(f: { lotNo: string; stage: string; drums: number; insulation?: string | null }): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return { ok: false, error: "Sign in first." };
+  if (!me.can("samples")) return { ok: false, error: NO_RIGHT("samples") };
   const lotNo = String(f.lotNo ?? "").trim();
   const drums = Number(f.drums);
   if (!lotNo) return { ok: false, error: "Choose the lot." };
@@ -43,8 +40,9 @@ export async function startSampling(f: { lotNo: string; stage: string; drums: nu
 
 /** Sets the lot's limit of a check whose limit is given per lot (from the drawing / GTP). */
 export async function setLotLimit(stageLotId: number, checkId: number, limit: number | null): Promise<string | null> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return "Sign in first.";
+  if (!me.can("samples")) return NO_RIGHT("samples");
   if (limit !== null && !Number.isFinite(Number(limit))) return "Type a number.";
   const db = await actionDb();
   const lot = await db.stageLot.findUnique({ where: { id: Number(stageLotId) } });
@@ -62,8 +60,9 @@ export async function setLotLimit(stageLotId: number, checkId: number, limit: nu
 
 /** One reading on one picked drum. Pass/Fail comes back at once; the limit and edition are kept with it. */
 export async function saveReading(stageLotId: number, drumNo: number, checkId: number, value: number | null, ok: boolean | null): Promise<{ ok: true; pass: boolean } | { ok: false; error: string }> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return { ok: false, error: "Sign in first." };
+  if (!me.can("samples")) return { ok: false, error: NO_RIGHT("samples") };
   const db = await actionDb();
   const lot = await db.stageLot.findUnique({ where: { id: Number(stageLotId) } });
   if (!lot) return { ok: false, error: "That lot is gone." };
@@ -80,10 +79,11 @@ export async function saveReading(stageLotId: number, drumNo: number, checkId: n
   return { ok: true, pass };
 }
 
-/** Admin: change a check's fixed limit (null = given per lot) or switch it off. Readings already taken keep their limit. */
+/** "rules" right: change a check's fixed limit (null = given per lot) or switch it off. Readings already taken keep their limit. */
 export async function updateCheck(id: number, patch: { limit: number | null; active: boolean }): Promise<string | null> {
-  const me = await who();
-  if (!me?.admin) return "Only an admin can change the IS rules.";
+  const me = await factoryMe();
+  if (!me) return "Sign in first.";
+  if (!me.can("rules")) return NO_RIGHT("rules");
   if (patch.limit !== null && !Number.isFinite(Number(patch.limit))) return "Type a number, or leave it empty for a per-lot limit.";
   const db = await actionDb();
   const was = await db.isCheck.findUnique({ where: { id: Number(id) } });

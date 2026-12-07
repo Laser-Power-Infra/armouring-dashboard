@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { auth } from "@/auth";
 import { FactoryShell } from "@/components/factory/shell";
 import { Badge, Panel } from "@/components/ui/panel";
 import { dbFor } from "@/lib/db";
 import { SOURCE_LABEL, type Source } from "@/lib/factory/entry";
 import { loadReceipt } from "@/lib/factory/entry-data";
+import { factoryMe } from "@/lib/factory/me";
 import { plantOf } from "@/lib/plant-request";
 import { LineItemFix, RemoveEntry } from "../../_entry/parts";
 
@@ -18,14 +18,14 @@ export default async function ReceiptPage({ params }: PageProps<"/[plant]/factor
   const plant = await plantOf(params);
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
-  const [r, session] = await Promise.all([loadReceipt(dbFor(plant), id), auth()]);
+  const [r, me] = await Promise.all([loadReceipt(dbFor(plant), id), factoryMe()]);
   if (!r) notFound();
-  const me = session?.user;
+  const canEdit = !!me?.can("material");
   const inhouse = r.source === "inhouse";
   const back = `/${plant}/factory/material${inhouse ? "?tab=inhouse" : ""}`;
   return (
     <FactoryShell plant={plant} page="/material" title={`Receipt ${r.id}: ${r.docNo}`} subtitle={`${SOURCE_LABEL[r.source as Source] ?? r.source} · ${r.party}${r.docDate ? ` · ${r.docDate.toISOString().slice(0, 10)}` : ""} · saved by ${r.savedBy}`} back={{ href: back, label: "Material in" }}>
-      <Panel id="photos" title="Photos" subtitle={me?.role === "admin" && r.costUsd ? `Reading cost: $${r.costUsd.toFixed(3)}` : undefined} glyph="list">
+      <Panel id="photos" title="Photos" subtitle={me?.admin && r.costUsd ? `Reading cost: $${r.costUsd.toFixed(3)}` : undefined} glyph="list">
         {r.photos.length ? (
           <div className="flex flex-wrap gap-3">
             {r.photos.map((p) => (
@@ -54,7 +54,16 @@ export default async function ReceiptPage({ params }: PageProps<"/[plant]/factor
               </div>
               <div>
                 {!l.itemCode && <Badge tone="warning">Not linked</Badge>}
-                <LineItemFix lineId={l.id} code={l.itemCode} name={l.itemName} seed={l.itemText} />
+                {canEdit ? (
+                  <LineItemFix lineId={l.id} code={l.itemCode} name={l.itemName} seed={l.itemText} />
+                ) : (
+                  l.itemCode && (
+                    <p className="text-label text-ink">
+                      <span className="num">{l.itemCode}</span>
+                      {l.itemName && ` · ${l.itemName}`}
+                    </p>
+                  )
+                )}
                 {l.itemCode && <p className="text-caption text-ink-2">Linked by {l.linkedBy === "code" ? "the printed code" : l.linkedBy === "name" ? "its name" : l.linkedBy}</p>}
               </div>
               <div className="text-label">
@@ -81,7 +90,7 @@ export default async function ReceiptPage({ params }: PageProps<"/[plant]/factor
           <p className="text-label">{r.note}</p>
         </Panel>
       )}
-      {me && (me.email === r.savedBy || me.role === "admin") && <RemoveEntry kind="receipt" id={r.id} back={back} />}
+      {me && canEdit && (me.email === r.savedBy || me.admin) && <RemoveEntry kind="receipt" id={r.id} back={back} />}
     </FactoryShell>
   );
 }

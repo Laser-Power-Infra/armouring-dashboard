@@ -1,9 +1,10 @@
 import { connection } from "next/server";
-import { auth } from "@/auth";
 import { FactoryShell } from "@/components/factory/shell";
 import { Empty } from "@/components/ui/feedback";
 import { Panel, Stat } from "@/components/ui/panel";
 import { dbFor } from "@/lib/db";
+import { factoryMe } from "@/lib/factory/me";
+import { NO_RIGHT } from "@/lib/factory/rights";
 import { int } from "@/lib/format";
 import { loadMails, MAIL_STATUS } from "@/lib/mail/data";
 import { mailConfig } from "@/lib/mail/gmail";
@@ -26,8 +27,8 @@ export default async function FactoryMailsPage({ params, searchParams }: PagePro
         </Panel>
       </FactoryShell>
     );
-  const [rows, session] = await Promise.all([loadMails(dbFor(plant)), auth()]);
-  const admin = session?.user?.role === "admin";
+  const [rows, me] = await Promise.all([loadMails(dbFor(plant)), factoryMe()]);
+  const mayEdit = !!me?.can("mails");
   const { mailbox } = mailConfig();
   const sp = await searchParams;
   const initialFilters = Object.fromEntries((["match", "status"] as const).flatMap((k) => (typeof sp[k] === "string" ? [[k, sp[k]]] : [])));
@@ -45,8 +46,9 @@ export default async function FactoryMailsPage({ params, searchParams }: PagePro
       </div>
       <Panel id="mails" title="Order mails" subtitle="Matched on contract or PO no. first; on party + cable size only when there is none, marked weaker. New mails are read on the schedule set for the order-mail job." glyph="list">
         <div className="space-y-4">
-          {admin && mailbox && <ReadNow />}
-          <MailList key={JSON.stringify(initialFilters)} rows={rows} plant={plant} admin={admin} initialFilters={initialFilters} />
+          {mayEdit && mailbox && <ReadNow />}
+          {me && !mayEdit && <p className="text-label text-ink-2">{NO_RIGHT("mails")}</p>}
+          <MailList key={JSON.stringify(initialFilters)} rows={rows} plant={plant} mayEdit={mayEdit} initialFilters={initialFilters} />
         </div>
       </Panel>
     </FactoryShell>

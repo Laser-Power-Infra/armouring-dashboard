@@ -23,6 +23,8 @@ model User {
   machine      String? // operator / inspection: the one machine the assistant answers for (c5_machine.machine)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
+  factoryRights String[] @default([]) @map("factory_rights") // Factory tab: what this user may enter (lib/factory/rights.ts)
+  factoryCustom Boolean  @default(false) @map("factory_custom") // false = rights follow the role's default
 
   @@map("users")
 }

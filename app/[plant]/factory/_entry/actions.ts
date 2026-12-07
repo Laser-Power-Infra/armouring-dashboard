@@ -1,28 +1,29 @@
 "use server";
 
-import { auth } from "@/auth";
 import { aiSpendOver } from "@/lib/assistant/spend";
 import { changed } from "@/lib/cached";
 import { bobbinLots, checkCoil, checkReceipt, relinkBobbins, type CoilForm, type ReceiptForm } from "@/lib/factory/entry";
 import { findItems, matchItem, type Item } from "@/lib/factory/items";
+import { factoryMe } from "@/lib/factory/me";
 import { CoilDraft, isPoint, readCoil, readReceipt, ReceiptDraft, type Point } from "@/lib/factory/ocr";
 import { parsePhotoPath, photoBytes, photoInfo, PHOTO_MAX_BYTES, PHOTO_TYPES, PHOTOS_PER_ENTRY, removePhotoFiles } from "@/lib/factory/photos";
+import { NO_RIGHT, type Right } from "@/lib/factory/rights";
 import { actionDb, actionPlant } from "@/lib/plant-request";
 
-// Phase 2 entry: any signed-in user may enter (the six users' roles come later). Removing is for whoever saved it, or an admin.
+// Entry needs a Factory right: Material in → "material", Steel to bobbin → "steel" (lib/factory/rights.ts).
+// Everyone signed in may view. Removing also needs the right, and is for whoever saved it, or an admin.
 type Fail = { ok: false; error: string };
 const fail = (error: string): Fail => ({ ok: false, error });
 
-async function who() {
-  const user = (await auth())?.user;
-  return user?.email ? { email: user.email, admin: user.role === "admin" } : null;
-}
+/** The right an entry point needs. */
+const rightOf = (point: Point): Right => (point === "steel_bobbin" ? "steel" : "material");
 
 /** Records photos the phone put in the store: checks each is really there, of this plant and point, and an image. */
 export async function addPhotos(point: string, files: { pathname: string; name: string }[]): Promise<{ ok: true; photos: { id: number; name: string }[] } | Fail> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return fail("Sign in to add photos.");
   if (!isPoint(point)) return fail("Unknown entry point.");
+  if (!me.can(rightOf(point))) return fail(NO_RIGHT(rightOf(point)));
   if (!Array.isArray(files) || !files.length || files.length > PHOTOS_PER_ENTRY) return fail(`Add 1 to ${PHOTOS_PER_ENTRY} photos.`);
   const plant = await actionPlant();
   const db = await actionDb();
@@ -41,11 +42,13 @@ export async function addPhotos(point: string, files: { pathname: string; name: 
 
 /** Drops a photo not yet saved in an entry: its file and its row. */
 export async function discardPhoto(id: number): Promise<string | null> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return "Sign in first.";
   const db = await actionDb();
   const p = await db.factoryPhoto.findUnique({ where: { id: Number(id) } });
   if (!p) return null;
+  const right = isPoint(p.point) ? rightOf(p.point) : "material";
+  if (!me.can(right)) return NO_RIGHT(right);
   if (p.receiptId || p.coilId) return "This photo belongs to a saved entry.";
   if (p.takenBy !== me.email && !me.admin) return "Only the person who took it can drop it.";
   await removePhotoFiles([p.blobPath]);
@@ -63,8 +66,10 @@ async function photosFor(point: Point, ids: number[]) {
 
 /** Reads the entry's photos into a draft. Nothing is saved but the draft on the photos and its cost. */
 export async function readEntry(point: string, ids: number[]): Promise<{ ok: true; receipt?: ReceiptRead; coil?: CoilDraft } | Fail> {
-  if (!(await who())) return fail("Sign in first.");
+  const me = await factoryMe();
+  if (!me) return fail("Sign in first.");
   if (!isPoint(point)) return fail("Unknown entry point.");
+  if (!me.can(rightOf(point))) return fail(NO_RIGHT(rightOf(point)));
   const key = process.env.CLAUDE_API_KEY;
   if (!key) return fail("Photo reading is not set up (no Claude key). Type the entry instead; the photos are kept.");
   if (await aiSpendOver()) return fail("This month's AI limit is reached. Type the entry instead; the photos are kept.");
@@ -91,7 +96,8 @@ export async function readEntry(point: string, ids: number[]): Promise<{ ok: tru
 }
 
 export async function searchItems(q: string): Promise<Item[]> {
-  if (!(await who())) return [];
+  const me = await factoryMe();
+  if (!me || !(me.can("material") || me.can("steel"))) return [];
   return findItems(await actionDb(), String(q ?? "").slice(0, 100));
 }
 
@@ -102,9 +108,10 @@ async function linkPhotos(db: Awaited<ReturnType<typeof actionDb>>, point: Point
 
 /** Saves a checked receipt. Each line is linked to an ERP item: the code chosen, else the automatic match, else left for the Not linked list. */
 export async function saveReceipt(point: string, form: ReceiptForm): Promise<{ ok: true; id: number } | Fail> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return fail("Sign in to save.");
   if (point !== "material_external" && point !== "material_inhouse") return fail("Unknown entry point.");
+  if (!me.can("material")) return fail(NO_RIGHT("material"));
   const c = checkReceipt(form, point === "material_inhouse");
   if (!c.ok) return fail(c.error);
   const f = c.value;
@@ -137,8 +144,9 @@ export async function saveReceipt(point: string, form: ReceiptForm): Promise<{ o
 
 /** Saves a checked coil and its bobbins; each bobbin gets its lot from the Bobbin Log when the log has it. */
 export async function saveCoil(form: CoilForm): Promise<{ ok: true; id: number } | Fail> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return fail("Sign in to save.");
+  if (!me.can("steel")) return fail(NO_RIGHT("steel"));
   const c = checkCoil(form);
   if (!c.ok) return fail(c.error);
   const f = c.value;
@@ -159,8 +167,9 @@ export async function saveCoil(form: CoilForm): Promise<{ ok: true; id: number }
 
 /** Sets (or clears) the ERP item of one receipt line by hand: the Not linked list's fix. */
 export async function linkLineItem(lineId: number, code: string | null): Promise<string | null> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return "Sign in first.";
+  if (!me.can("material")) return NO_RIGHT("material");
   const db = await actionDb();
   const line = await db.materialReceiptLine.findUnique({ where: { id: Number(lineId) }, select: { id: true, receiptId: true, itemCode: true } });
   if (!line) return "That line is gone.";
@@ -174,10 +183,12 @@ export async function linkLineItem(lineId: number, code: string | null): Promise
   return null;
 }
 
-/** Removes a saved entry with its photos. Whoever saved it, or an admin. */
+/** Removes a saved entry with its photos. Needs the entry's right; then whoever saved it, or an admin. */
 export async function removeEntry(kind: "receipt" | "coil", id: number): Promise<string | null> {
-  const me = await who();
+  const me = await factoryMe();
   if (!me) return "Sign in first.";
+  const right: Right = kind === "coil" ? "steel" : "material";
+  if (!me.can(right)) return NO_RIGHT(right);
   const db = await actionDb();
   const row = kind === "receipt" ? await db.materialReceipt.findUnique({ where: { id: Number(id) }, include: { photos: true } }) : await db.steelCoil.findUnique({ where: { id: Number(id) }, include: { photos: true } });
   if (!row) return null;
@@ -195,7 +206,9 @@ export async function removeEntry(kind: "receipt" | "coil", id: number): Promise
 
 /** Looks in the Bobbin Log again for bobbins saved before the log had them. */
 export async function recheckBobbins(): Promise<{ found: number } | Fail> {
-  if (!(await who())) return fail("Sign in first.");
+  const me = await factoryMe();
+  if (!me) return fail("Sign in first.");
+  if (!me.can("steel")) return fail(NO_RIGHT("steel"));
   const found = await relinkBobbins(await actionDb());
   changed();
   return { found };

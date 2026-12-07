@@ -95,17 +95,17 @@ export function LotLimit({ lotId, check, value }: { lotId: number; check: Check;
 type Reading = { value: number | null; ok: boolean | null; pass: boolean };
 
 /** One picked drum: a reading per check, Pass/Fail shown at once. */
-export function DrumReadings({ lotId, drumNo, checks, readings }: { lotId: number; drumNo: number; checks: (Check & { useLimit: number | null })[]; readings: Record<number, Reading> }) {
+export function DrumReadings({ lotId, drumNo, checks, readings, readOnly = false }: { lotId: number; drumNo: number; checks: (Check & { useLimit: number | null })[]; readings: Record<number, Reading>; readOnly?: boolean }) {
   return (
     <ul className="divide-y divide-line-2">
       {checks.map((c) => (
-        <ReadingRow key={c.id} lotId={lotId} drumNo={drumNo} check={c} reading={readings[c.id] ?? null} />
+        <ReadingRow key={c.id} lotId={lotId} drumNo={drumNo} check={c} reading={readings[c.id] ?? null} readOnly={readOnly} />
       ))}
     </ul>
   );
 }
 
-function ReadingRow({ lotId, drumNo, check, reading }: { lotId: number; drumNo: number; check: Check & { useLimit: number | null }; reading: Reading | null }) {
+function ReadingRow({ lotId, drumNo, check, reading, readOnly }: { lotId: number; drumNo: number; check: Check & { useLimit: number | null }; reading: Reading | null; readOnly: boolean }) {
   const router = useRouter();
   const [v, setV] = useState(reading?.value === null || reading?.value === undefined ? "" : String(reading.value));
   const [result, setResult] = useState<boolean | null>(reading?.pass ?? null);
@@ -125,7 +125,9 @@ function ReadingRow({ lotId, drumNo, check, reading }: { lotId: number; drumNo: 
       <span className="min-w-48 text-label text-ink">
         {check.name} <span className="text-caption text-ink-2">({limitText})</span>
       </span>
-      {check.kind === "ok" ? (
+      {readOnly ? (
+        !reading ? <span className="text-caption text-ink-2">not entered</span> : check.kind !== "ok" && <span className="num text-label text-ink">{reading.value}</span>
+      ) : check.kind === "ok" ? (
         <span className="flex gap-2">
           <Button type="button" loading={pending} onClick={() => send(null, true)}>
             Pass
@@ -148,7 +150,7 @@ function ReadingRow({ lotId, drumNo, check, reading }: { lotId: number; drumNo: 
   );
 }
 
-/** Admin: a check's fixed limit (empty = per lot) and whether it is in use. */
+/** "rules" right: a check's fixed limit (empty = per lot) and whether it is in use. */
 export function CheckEdit({ id, limit, active }: { id: number; limit: number | null; active: boolean }) {
   const router = useRouter();
   const [v, setV] = useState(limit === null ? "" : String(limit));

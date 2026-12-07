@@ -5,7 +5,7 @@ declare module "next-auth" {
     role?: string;
   }
   interface Session {
-    user: { id: string; role: string } & DefaultSession["user"];
+    user: { id: string; role: string; factoryRights: string[] | null } & DefaultSession["user"];
   }
 }
 
@@ -13,5 +13,6 @@ declare module "next-auth" {
 declare module "@auth/core/jwt" {
   interface JWT {
     role?: string;
+    factoryRights?: string[] | null;
   }
 }

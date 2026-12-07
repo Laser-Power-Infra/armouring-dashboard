@@ -55,12 +55,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.sub = row.id;
       }
       // The role lives only in the users table and is read on every request, so a change there applies at once.
-      if (token.sub) token.role = (await db.user.findUnique({ where: { id: token.sub }, select: { role: true } }))?.role ?? "viewer";
+      if (token.sub) {
+        const u = await db.user.findUnique({ where: { id: token.sub }, select: { role: true, factoryRights: true, factoryCustom: true } });
+        token.role = u?.role ?? "viewer";
+        token.factoryRights = u?.factoryCustom ? u.factoryRights : null;
+      }
       return token;
     },
     session({ session, token }) {
       if (token.sub) session.user.id = token.sub;
       session.user.role = token.role ?? "viewer";
+      session.user.factoryRights = token.factoryRights ?? null;
       return session;
     },
     // Used by proxy.ts, which only guards /admin: the dashboard is readable by everyone.
