@@ -6,6 +6,7 @@ const SHARED = [
   { path: "/club-run", label: "Club & Run" },
   { path: "/cards", label: "Cards" },
   { path: "/ppc", label: "PPC" },
+  { path: "/factory", label: "Factory" },
 ] as const;
 const CONNECTORS = { path: "/connectors", label: "Connectors" } as const;
 

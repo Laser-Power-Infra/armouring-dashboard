@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { connection } from "next/server";
+import { FactoryShell } from "@/components/factory/shell";
+import { Panel, Stat } from "@/components/ui/panel";
+import { dbFor } from "@/lib/db";
+import { loadOrders } from "@/lib/factory/data";
+import { FACTORY_STAGES } from "@/lib/factory/stages";
+import { dateTime, int, km } from "@/lib/format";
+import { plantOf } from "@/lib/plant-request";
+
+export const metadata = { title: "Factory" };
+export const instant = false;
+
+const OTHER = ["All stages done", "No SFG lines"];
+
+/** Factory home: where the orders stand, and what needs a hand. Each figure opens the list behind it. */
+export default async function FactoryHomePage({ params }: PageProps<"/[plant]/factory">) {
+  await connection();
+  const plant = await plantOf(params);
+  const { rows, pulledAt } = await loadOrders(dbFor(plant));
+  const open = rows.filter((r) => !OTHER.includes(r.stage));
+  const noDrawing = open.filter((r) => r.drawing === "No drawing");
+  const byStage = [...FACTORY_STAGES.filter((f) => f.sfg).map((f) => f.label), ...OTHER].map((stage) => ({
+    stage,
+    orders: rows.filter((r) => r.stage === stage),
+  }));
+  const orders = `/${plant}/factory/orders`;
+
+  return (
+    <FactoryShell plant={plant} page="" title="Factory" subtitle={`Orders and stages from SFG, pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST.`}>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-3">
+        <Stat label="Orders with work left" value={int(open.length)} />
+        <Stat label="km left on them" value={km(open.reduce((a, r) => a + r.kmLeft, 0), 1)} unit="km" />
+        <Stat label="Open orders with no drawing" value={int(noDrawing.length)} tone={noDrawing.length ? "warning" : undefined} />
+      </div>
+
+      <Panel id="by-stage" title="Orders by current stage" subtitle="The first stage with work left. Tap a stage to see its orders." glyph="layers">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {byStage.map(({ stage, orders: os }) => (
+            <li key={stage}>
+              <Link href={`${orders}?stage=${encodeURIComponent(stage)}`} className="flex h-full items-center justify-between gap-3 rounded-control border border-line-2 px-4 py-3 hover:border-ink-3 hover:bg-ground">
+                <span className="text-label font-medium text-ink">{stage}</span>
+                <span className="num text-right">
+                  <span className="block text-title">{int(os.length)}</span>
+                  <span className="block text-caption text-ink-2">{km(os.reduce((a, r) => a + r.kmLeft, 0), 1)} km left</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      <Panel id="no-drawing" title="Open orders with no drawing" subtitle="Add a drawing once by FG item code or cable and it links itself to these." glyph="list">
+        {noDrawing.length ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`${orders}?drawing=${encodeURIComponent("No drawing")}`} className="text-label font-medium text-primary hover:underline">
+              See the {int(noDrawing.length)} orders
+            </Link>
+            <Link href={`/${plant}/factory/drawings`} className="text-label font-medium text-primary hover:underline">
+              Add a drawing
+            </Link>
+          </div>
+        ) : (
+          <p className="text-label text-ink-2">Every open order has a drawing.</p>
+        )}
+      </Panel>
+    </FactoryShell>
+  );
+}
