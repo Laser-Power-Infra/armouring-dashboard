@@ -7,6 +7,9 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { Badge } from "@/components/ui/panel";
 import { saveReading, setLotLimit, startSampling, updateCheck } from "./actions";
 
+/** Readings to at most 4 decimals: hides float noise such as 0.7999999999999999. */
+const round = (n: number) => Number(n.toFixed(4));
+
 type LotOption = { lotNo: string; label: string; insulation: string | null };
 
 /** Start sampling: lot, stage, drums in the lot. The app then picks the drums to cut. */
@@ -107,7 +110,7 @@ export function DrumReadings({ lotId, drumNo, checks, readings, readOnly = false
 
 function ReadingRow({ lotId, drumNo, check, reading, readOnly }: { lotId: number; drumNo: number; check: Check & { useLimit: number | null }; reading: Reading | null; readOnly: boolean }) {
   const router = useRouter();
-  const [v, setV] = useState(reading?.value === null || reading?.value === undefined ? "" : String(reading.value));
+  const [v, setV] = useState(reading?.value === null || reading?.value === undefined ? "" : String(round(reading.value)));
   const [result, setResult] = useState<boolean | null>(reading?.pass ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -126,7 +129,7 @@ function ReadingRow({ lotId, drumNo, check, reading, readOnly }: { lotId: number
         {check.name} <span className="text-caption text-ink-2">({limitText})</span>
       </span>
       {readOnly ? (
-        !reading ? <span className="text-caption text-ink-2">not entered</span> : check.kind !== "ok" && <span className="num text-label text-ink">{reading.value}</span>
+        !reading ? <span className="text-caption text-ink-2">not entered</span> : check.kind !== "ok" && <span className="num text-label text-ink">{reading.value === null ? "–" : round(reading.value)}</span>
       ) : check.kind === "ok" ? (
         <span className="flex gap-2">
           <Button type="button" loading={pending} onClick={() => send(null, true)}>
