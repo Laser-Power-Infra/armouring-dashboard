@@ -8,6 +8,7 @@ import { relinkBobbins } from "@/lib/factory/entry";
 import { syncItems } from "@/lib/factory/items";
 import { PLANTS, type PlantId } from "@/lib/plants";
 import { relinkAll } from "@/lib/mail/sync";
+import { syncMcBoms } from "@/lib/factory/mc-bom-sync";
 import { syncSaleBills } from "@/lib/sales/sale-bills";
 import { syncSales } from "@/lib/sales/sync";
 
@@ -57,8 +58,13 @@ export async function POST(req: Request) {
       (s) => ({ ok: true, ...s }),
       (e: Error) => ({ ok: false, error: e.message }),
     );
+    // The BOM fixed at MC stage (non-chain), its predefined chain BOMs, and changes since the last run.
+    const mcBoms = await syncMcBoms(db).then(
+      (m) => ({ ok: true, ...m }),
+      (e: Error) => ({ ok: false, error: e.message }),
+    );
     changedOutside();
-    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok ? 200 : 502 });
+    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills, mcBoms }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok && mcBoms.ok ? 200 : 502 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }

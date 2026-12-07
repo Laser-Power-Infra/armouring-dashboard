@@ -11,6 +11,8 @@ import { dbFor } from "@/lib/db";
 import { loadOrder, type Material } from "@/lib/factory/data";
 import { mailsForOrder } from "@/lib/mail/data";
 import { mcMailsForOrder } from "@/lib/mail/mc-data";
+import { bomFlags } from "@/lib/factory/bom-check";
+import { bomChangesFor, loadBomChecks } from "@/lib/factory/bom-data";
 import { itemsForOrder } from "@/lib/sales/data";
 import { coilsForOrder } from "@/lib/factory/entry-data";
 import { samplingForOrder } from "@/lib/factory/sampling-data";
@@ -45,6 +47,8 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   if (!data) notFound();
   const { order, bar, current, drawings, materials, pulledAt } = data;
   const mcMails = kgp ? await mcMailsForOrder(dbFor(plant), order.prodOrder) : [];
+  const bomCheck = kgp ? ((await loadBomChecks(dbFor(plant), order.prodOrder))[0] ?? null) : null;
+  const bomFlagsHere = bomCheck ? bomFlags(bomCheck, bomCheck.contractNo && bomCheck.fgItemCode ? await bomChangesFor(dbFor(plant), [{ contractNo: bomCheck.contractNo, itemCode: bomCheck.fgItemCode }]) : []) : [];
   const [coils, sampling] = await Promise.all([coilsForOrder(dbFor(plant), order.prodOrder, order.lotNo), samplingForOrder(dbFor(plant), order.lotNo)]);
   const open = openStage(bar, typeof asked === "string" ? asked : undefined);
   const sampled = sampling.find((x) => x.stage === open);
@@ -166,6 +170,37 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
           </Empty>
         )}
       </Panel>
+
+      {bomCheck && (
+        <Panel id="bom" title="BOM: MC stage to production" subtitle={`MC BOM ${bomCheck.mcBom ?? "–"} (non-chain) → chain BOM ${bomCheck.orderChain ?? "–"}${bomCheck.expectedChain.length ? ` (predefined: ${bomCheck.expectedChain.join(", ")})` : ""}. Weights per unit of the cable.`} glyph="list">
+          {bomFlagsHere.length ? (
+            <ul className="mb-3 space-y-1 text-label">
+              {bomFlagsHere.map((f) => (
+                <li key={f.text} className="flex items-start gap-2">
+                  <Badge tone={f.tone}>{f.tone === "critical" ? "Flag" : "Check"}</Badge>
+                  <span>{f.text}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mb-3 text-label text-ink-2">Matches the BOM fixed at MC stage.</p>
+          )}
+          {bomCheck.changed.length > 0 && (
+            <SortTable
+              label="Materials that moved"
+              columns={[
+                { key: "material", label: "Material", kind: "text" },
+                { key: "mc", label: "MC BOM", kind: "number", format: "num" },
+                { key: "prod", label: "Production", kind: "number", format: "num" },
+                { key: "diff", label: "Change", kind: "number", format: "num" },
+              ]}
+              rows={bomCheck.changed.map((m) => ({ key: m.materialCode, material: `${m.materialCode} ${m.material}`, mc: m.mc, prod: m.prod, diff: m.diff }))}
+              rowKey="key"
+              defaultSort={{ key: "diff", dir: "desc" }}
+            />
+          )}
+        </Panel>
+      )}
 
       {kgp && (
         <Panel id="mc-mails" title="MC mails" subtitle="MC request, approval and MC-no. mails of this order's MCs and contracts (ERP links), from the order mailbox." glyph="list">

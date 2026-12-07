@@ -1382,3 +1382,55 @@ model SaleBillLine {
   @@index([foNo])
   @@map("sale_bill_lines")
 }
+
+/// The BOM fixed at MC stage for each contract item: a non-chain (MRP) BOM, with its drum and packing length, from the
+/// RAW MATERIAL REQUIREMENT sheet through the SFG Data API (load_bom_data). Only contracts this app holds; a sync replaces it.
+model McBom {
+  contractNo String   @map("contract_no")
+  itemCode   String   @map("item_code")
+  bomId      String   @map("bom_id") // non-chain BOM
+  drumCode   String?  @map("drum_code")
+  drumName   String?  @map("drum_name")
+  packingM   Float?   @map("packing_m")
+  pulledAt   DateTime @map("pulled_at") @db.Timestamptz
+
+  @@id([contractNo, itemCode])
+  @@map("mc_boms")
+}
+
+/// A change seen between two syncs in the BOM fixed at MC stage: field = bom | drum | packing. Kept for good.
+model McBomChange {
+  id         Int      @id @default(autoincrement())
+  contractNo String   @map("contract_no")
+  itemCode   String   @map("item_code")
+  field      String // CHECK: bom | drum | packing
+  oldValue   String?  @map("old_value")
+  newValue   String?  @map("new_value")
+  at         DateTime @default(now()) @db.Timestamptz
+
+  @@index([contractNo, itemCode])
+  @@map("mc_bom_changes")
+}
+
+/// The chain (production) BOM predefined for each non-chain (MRP) BOM: load_mrp_prod_bom. A sync replaces it.
+model BomChainMap {
+  mrpBom  String @map("mrp_bom")
+  prodBom String @map("prod_bom")
+
+  @@id([mrpBom, prodBom])
+  @@index([prodBom])
+  @@map("bom_chain_map")
+}
+
+/// The raw materials of each non-chain BOM fixed at MC stage, per unit of the finished item (BOM_RM_MASTER).
+model NonChainBomLine {
+  bomId        String @map("bom_id")
+  lineNo       Float  @map("line_no")
+  materialCode String @map("material_code")
+  material     String
+  qty          Float
+  um           String?
+
+  @@id([bomId, lineNo])
+  @@map("non_chain_bom_lines")
+}
