@@ -187,6 +187,7 @@ model Lot {
   approved      Boolean  @default(false)
   completed     Boolean  @default(false)
   priority      Int?
+  prodOrders    String[] @default([]) @map("prod_orders") // production order nos found on the lot's row and its plan row
   loadedAt      DateTime @default(now()) @map("loaded_at") @db.Timestamptz
 
   @@map("lots")

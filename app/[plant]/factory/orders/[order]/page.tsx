@@ -11,7 +11,7 @@ import { dbFor } from "@/lib/db";
 import { loadOrder, type Material } from "@/lib/factory/data";
 import { mailsForOrder } from "@/lib/mail/data";
 import { itemsForOrder } from "@/lib/sales/data";
-import { coilsForLot } from "@/lib/factory/entry-data";
+import { coilsForOrder } from "@/lib/factory/entry-data";
 import { samplingForOrder } from "@/lib/factory/sampling-data";
 import { itemId } from "@/lib/sales/status";
 import { NOT_TRACKED, openStage, TONE, type StageView } from "@/lib/factory/stages";
@@ -43,7 +43,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   ]);
   if (!data) notFound();
   const { order, bar, current, drawings, materials, pulledAt } = data;
-  const [coils, sampling] = await Promise.all([coilsForLot(dbFor(plant), order.lotNo), samplingForOrder(dbFor(plant), order.lotNo)]);
+  const [coils, sampling] = await Promise.all([coilsForOrder(dbFor(plant), order.prodOrder, order.lotNo), samplingForOrder(dbFor(plant), order.lotNo)]);
   const open = openStage(bar, typeof asked === "string" ? asked : undefined);
   const sampled = sampling.find((x) => x.stage === open);
   const sampleStage = ["conductor", "insulation", "inner", "armouring", "outer", "testing"].includes(open);
@@ -105,7 +105,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
         {stage.key === "armouring" && (
           <div className="mt-4 space-y-2">
             <p className="text-label font-medium text-ink">Steel coils on this lot&apos;s bobbins</p>
-            <SortTable label="steel coils" columns={COIL_COLUMNS(plant)} rows={coils} rowKey="key" defaultSort={{ key: "bobbinNo", dir: "asc" }} empty={order.lotNo ? "No coil entered for this lot's bobbins yet (Steel to bobbin)." : "This order has no lot yet."} />
+            <SortTable label="steel coils" columns={COIL_COLUMNS(plant)} rows={coils} rowKey="key" defaultSort={{ key: "bobbinNo", dir: "asc" }} empty="No coil entered yet for bobbins wound for this order (Steel to bobbin)." />
           </div>
         )}
       </Panel>

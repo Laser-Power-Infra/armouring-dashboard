@@ -93,12 +93,13 @@ export async function loadCoil(db: PrismaClient, id: number) {
   const c = await db.steelCoil.findUnique({ where: { id }, include: { bobbins: { orderBy: { bobbinNo: "asc" } }, photos: { orderBy: { id: "asc" }, select: { id: true, name: true, ocrCostUsd: true } } } });
   if (!c) return null;
   const lots = [...new Set(c.bobbins.map((b) => b.lotNo).filter((l): l is string => !!l))];
-  const [orders, spoolLots] = lots.length
-    ? await Promise.all([
-        db.kgpOrder.findMany({ where: { lotNo: { in: lots } }, select: { prodOrder: true, lotNo: true, party: true, cable: true }, orderBy: { prodOrder: "asc" } }),
-        db.lot.findMany({ where: { lotNo: { in: lots.map((l) => l.toUpperCase()) } } }),
-      ])
-    : [[], []];
+  // Orders: the production order nos written against each bobbin's spooling lot in Production Planning; a Club & Run
+  // lot of the same no. also counts.
+  const spoolLots = lots.length ? await db.lot.findMany({ where: { lotNo: { in: lots.map((l) => l.toUpperCase()) } } }) : [];
+  const prodOrders = [...new Set(spoolLots.flatMap((l) => l.prodOrders))];
+  const orders = lots.length || prodOrders.length
+    ? await db.kgpOrder.findMany({ where: { OR: [{ prodOrder: { in: prodOrders } }, { lotNo: { in: lots } }] }, select: { prodOrder: true, lotNo: true, party: true, cable: true }, orderBy: { prodOrder: "asc" } })
+    : [];
   return { ...c, orders, spoolLots, costUsd: c.photos.reduce((a, p) => a + (p.ocrCostUsd ?? 0), 0) };
 }
 
@@ -121,8 +122,11 @@ export async function receivedKg(db: PrismaClient, codes: string[], days = 30): 
 }
 
 /** Steel coils whose bobbins went to this lot. */
-export async function coilsForLot(db: PrismaClient, lotNo: string | null) {
-  if (!lotNo) return [];
-  const bobbins = await db.coilBobbin.findMany({ where: { lotNo }, include: { coil: { select: { id: true, coilNo: true, heatNo: true, itemText: true } } }, orderBy: { bobbinNo: "asc" } });
+/** Steel coils on the bobbins wound for this production order: spooling lots that name it, or its Club & Run lot no. */
+export async function coilsForOrder(db: PrismaClient, prodOrder: string, clubLot: string | null) {
+  const spool = await db.lot.findMany({ where: { prodOrders: { has: prodOrder } }, select: { lotNo: true } });
+  const lots = [...spool.map((l) => l.lotNo), ...(clubLot ? [clubLot] : [])];
+  if (!lots.length) return [];
+  const bobbins = await db.coilBobbin.findMany({ where: { lotNo: { in: lots, mode: "insensitive" } }, include: { coil: { select: { id: true, coilNo: true, heatNo: true, itemText: true } } }, orderBy: { bobbinNo: "asc" } });
   return bobbins.map((b) => ({ key: String(b.id), coil: String(b.coil.id), coilNo: b.coil.coilNo, heatNo: b.coil.heatNo, size: b.coil.itemText, bobbinNo: b.bobbinNo, bobbinKg: b.weightKg }));
 }

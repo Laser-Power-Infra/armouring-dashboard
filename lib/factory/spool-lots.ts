@@ -1,6 +1,7 @@
 // Spooling lots: the lot block (M:X) of "Spooling Production Log" › Production Planning (documentation.md, source
 // `lots`), for Armouring 5's spooling. Read-only towards the sheet. A lot is open when its status is not Complete, it is
 // not marked complete by hand, and its plan row (A:K, whose H lists the lot nos) is not marked complete.
+// The production order nos it is wound for are read from its own row and from its plan rows.
 import type { PrismaClient } from "../generated/prisma/client.ts";
 import { batchGet } from "../sheets/client.ts";
 import { SPOOLING_LOG } from "./bobbin-log.ts";
@@ -8,7 +9,14 @@ import { SPOOLING_LOG } from "./bobbin-log.ts";
 export const PLANNING_RANGE = "'Production Planning'!A1:X300";
 const MACHINE = "ARM5"; // this sheet plans Armouring 5's bobbins
 
-export type SpoolLot = { lotNo: string; machineCode: string; cableItem: string | null; armourType: string | null; armourSize: string | null; bobbinsNeeded: number; bobbinsWound: number; approved: boolean; completed: boolean; priority: number | null };
+export type SpoolLot = { lotNo: string; machineCode: string; cableItem: string | null; armourType: string | null; armourSize: string | null; bobbinsNeeded: number; bobbinsWound: number; approved: boolean; completed: boolean; priority: number | null; prodOrders: string[] };
+
+/** Production order nos written in cells, as the ERP writes them (P726Y-00300); "p726y 00300" is read the same. */
+export function prodOrdersIn(cells: unknown[]): string[] {
+  const found = new Set<string>();
+  for (const c of cells) for (const m of String(c ?? "").matchAll(/\bP(\d{3})Y\s*[-–]?\s*(\d{5})\b/gi)) found.add(`P${m[1]}Y-${m[2]}`);
+  return [...found].sort();
+}
 
 const text = (v: unknown) => (v === null || v === undefined ? "" : String(v).trim());
 const num = (v: unknown) => {
@@ -26,9 +34,15 @@ const armourType = (s: string) => (/strip/i.test(s) ? "Strip" : /wire/i.test(s) 
  */
 export function parseSpoolLots(rows: unknown[][]): SpoolLot[] {
   const closedByPlan = new Set<string>();
-  for (const r of rows)
-    if (ticked(r[10]))
-      for (const l of text(r[7]).split(/[,;/\s]+/).filter(Boolean)) closedByPlan.add(l.toUpperCase());
+  const planOrders = new Map<string, string[]>(); // lot no → production orders on the plan rows that list it (A:K, H = lot nos)
+  for (const r of rows) {
+    const lots = text(r[7]).split(/[,;/\s]+/).filter(Boolean).map((l) => l.toUpperCase());
+    const orders = prodOrdersIn(r.slice(0, 11));
+    for (const l of lots) {
+      if (ticked(r[10])) closedByPlan.add(l);
+      if (orders.length) planOrders.set(l, [...(planOrders.get(l) ?? []), ...orders]);
+    }
+  }
   const out = new Map<string, SpoolLot>();
   for (const r of rows) {
     const lotNo = text(r[12]).toUpperCase();
@@ -47,6 +61,7 @@ export function parseSpoolLots(rows: unknown[][]): SpoolLot[] {
       approved: true, // a lot in the sheet's lot block was raised by the planner
       completed: /^complete/i.test(text(r[21])) || ticked(r[22]) || closedByPlan.has(lotNo),
       priority: num(r[23]) === null ? null : Math.round(num(r[23])!),
+      prodOrders: [...new Set([...prodOrdersIn(r.slice(12, 24)), ...(planOrders.get(lotNo) ?? [])])].sort(),
     });
   }
   return [...out.values()];
