@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { changedOutside } from "@/lib/cached";
 import { db, dbFor } from "@/lib/db";
 import { syncBobbinLog } from "@/lib/factory/bobbin-log";
+import { syncSpoolLots } from "@/lib/factory/spool-lots";
 import { relinkBobbins } from "@/lib/factory/entry";
 import { syncItems } from "@/lib/factory/items";
 import { PLANTS, type PlantId } from "@/lib/plants";
@@ -36,13 +37,17 @@ export async function POST(req: Request) {
     const items = await Promise.all(
       (Object.keys(PLANTS) as PlantId[]).map((p) => syncItems(dbFor(p)).then((n) => ({ plant: p, ok: true, rows: n }), (e: Error) => ({ plant: p, ok: false, error: e.message }))),
     );
-    // The Bobbin Log sheet (Kharagpur's spooling), then saved coils look for their bobbins' lots again.
+    // The spooling lots and the Bobbin Log sheet (Kharagpur's spooling), then saved coils look for their bobbins' lots again.
+    const spoolLots = await syncSpoolLots(db).then(
+      (l) => ({ ok: true, ...l }),
+      (e: Error) => ({ ok: false, error: e.message }),
+    );
     const bobbins = await syncBobbinLog(db).then(
       async (b) => ({ ok: true, ...b, coilBobbinsLinked: await relinkBobbins(db) }),
       (e: Error) => ({ ok: false, error: e.message }),
     );
     changedOutside();
-    return Response.json({ ...r, mailLinks: relinked, items, bobbinLog: bobbins }, { status: r.ok && items.every((i) => i.ok) && bobbins.ok ? 200 : 502 });
+    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinLog: bobbins }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbins.ok ? 200 : 502 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }

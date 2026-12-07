@@ -93,8 +93,13 @@ export async function loadCoil(db: PrismaClient, id: number) {
   const c = await db.steelCoil.findUnique({ where: { id }, include: { bobbins: { orderBy: { bobbinNo: "asc" } }, photos: { orderBy: { id: "asc" }, select: { id: true, name: true, ocrCostUsd: true } } } });
   if (!c) return null;
   const lots = [...new Set(c.bobbins.map((b) => b.lotNo).filter((l): l is string => !!l))];
-  const orders = lots.length ? await db.kgpOrder.findMany({ where: { lotNo: { in: lots } }, select: { prodOrder: true, lotNo: true, party: true, cable: true }, orderBy: { prodOrder: "asc" } }) : [];
-  return { ...c, orders, costUsd: c.photos.reduce((a, p) => a + (p.ocrCostUsd ?? 0), 0) };
+  const [orders, spoolLots] = lots.length
+    ? await Promise.all([
+        db.kgpOrder.findMany({ where: { lotNo: { in: lots } }, select: { prodOrder: true, lotNo: true, party: true, cable: true }, orderBy: { prodOrder: "asc" } }),
+        db.lot.findMany({ where: { lotNo: { in: lots.map((l) => l.toUpperCase()) } } }),
+      ])
+    : [[], []];
+  return { ...c, orders, spoolLots, costUsd: c.photos.reduce((a, p) => a + (p.ocrCostUsd ?? 0), 0) };
 }
 
 /** What did not link by itself, for Factory home. */

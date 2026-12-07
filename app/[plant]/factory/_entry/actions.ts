@@ -4,6 +4,7 @@ import { aiSpendOver } from "@/lib/assistant/spend";
 import { changed } from "@/lib/cached";
 import { bobbinLots, checkCoil, checkReceipt, relinkBobbins, type CoilForm, type ReceiptForm } from "@/lib/factory/entry";
 import { syncBobbinLog } from "@/lib/factory/bobbin-log";
+import { syncSpoolLots } from "@/lib/factory/spool-lots";
 import { findItems, matchItem, type Item } from "@/lib/factory/items";
 import { factoryMe } from "@/lib/factory/me";
 import { CoilDraft, isPoint, readCoil, readReceipt, ReceiptDraft, type Point } from "@/lib/factory/ocr";
@@ -212,6 +213,7 @@ export async function recheckBobbins(): Promise<{ found: number; sheet: string }
   if (!me.can("steel")) return fail(NO_RIGHT("steel"));
   const db = await actionDb();
   // Kharagpur's Bobbin Log is a Google Sheet: read it fresh first; if it cannot be read, the last copy is used.
+  if ((await actionPlant()) === "kgp") await syncSpoolLots(db).catch(() => undefined); // lot details only; a failure keeps the last copy
   const sheet = (await actionPlant()) === "kgp" ? await syncBobbinLog(db).then((b) => `Bobbin Log read: ${b.rows} rows.`, (e: Error) => `Bobbin Log sheet not read (${e.message}); used the last copy.`) : "";
   const found = await relinkBobbins(db);
   changed();

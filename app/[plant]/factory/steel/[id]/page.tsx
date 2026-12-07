@@ -48,6 +48,24 @@ export default async function CoilPage({ params }: PageProps<"/[plant]/factory/s
           {!c.bobbins.length && <li className="py-2 text-label text-ink-2">No bobbins entered.</li>}
         </ul>
       </Panel>
+      <Panel id="spool-lots" title="Spooling lots" subtitle="From the Spooling Production Log › Production Planning: what each lot is wound for." glyph="list">
+        {c.spoolLots.length ? (
+          <ul className="divide-y divide-line-2">
+            {c.spoolLots.map((l) => (
+              <li key={l.lotNo} className="flex flex-wrap items-center gap-3 py-2 text-label">
+                <span className="font-medium">{l.lotNo}</span>
+                <span className="text-ink-2">{[l.cableItem, l.armourSize].filter(Boolean).join(" · ")}</span>
+                <span className="num">
+                  {l.bobbinsWound} of {l.bobbinsNeeded} bobbins wound
+                </span>
+                <Badge tone={l.completed ? "good" : "warning"}>{l.completed ? "Complete" : "Open"}</Badge>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-label text-ink-2">No lot of these bobbins is in the Production Planning sheet copy yet.</p>
+        )}
+      </Panel>
       <Panel id="orders" title="Orders in those lots" subtitle="Club & Run orders of each lot its bobbins went to." glyph="list">
         {c.orders.length ? (
           <ul className="divide-y divide-line-2">
