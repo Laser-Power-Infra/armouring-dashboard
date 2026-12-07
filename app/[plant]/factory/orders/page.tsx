@@ -18,7 +18,7 @@ export default async function FactoryOrdersPage({ params, searchParams }: PagePr
   const { rows, pulledAt } = await loadOrders(dbFor(plant));
   // Links from Factory home arrive with a filter: ?stage=Conductor, ?drawing=No drawing.
   const sp = await searchParams;
-  const initialFilters = Object.fromEntries((["stage", "drawing"] as const).flatMap((k) => (typeof sp[k] === "string" ? [[k, sp[k]]] : [])));
+  const initialFilters = Object.fromEntries((["stage", "drawing", "orderCopy"] as const).flatMap((k) => (typeof sp[k] === "string" ? [[k, sp[k]]] : [])));
   const columns: SortColumn[] = [
     { key: "prodOrder", label: "Order", kind: "text", href: `/${plant}/factory/orders` },
     { key: "party", label: "Customer", kind: "text", filter: true },
@@ -30,6 +30,7 @@ export default async function FactoryOrdersPage({ params, searchParams }: PagePr
     { key: "stage", label: "Current stage", kind: "text", filter: true, tones: STAGE_TONES },
     { key: "kmLeft", label: "km left", kind: "number", format: "km" },
     { key: "drawing", label: "Drawing", kind: "text", filter: true, tones: { Linked: "good", "No drawing": "warning" } },
+    { key: "orderCopy", label: "Order copy mail", kind: "text", filter: true, tones: { Found: "good", "Not found": "warning" } },
   ];
   return (
     <FactoryShell plant={plant} page="/orders" title="Orders" subtitle="Every Club & Run order. Open one to see its stage bar.">

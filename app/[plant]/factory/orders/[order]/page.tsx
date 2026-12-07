@@ -7,6 +7,7 @@ import { Badge, Panel, Stat } from "@/components/ui/panel";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { dbFor } from "@/lib/db";
 import { loadOrder, type Material } from "@/lib/factory/data";
+import { mailsForOrder } from "@/lib/mail/data";
 import { NOT_TRACKED, openStage, TONE, type StageView } from "@/lib/factory/stages";
 import { dateTime, km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
@@ -28,7 +29,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   const plant = await plantOf(params);
   const prodOrder = decode((await params).order);
   const asked = (await searchParams).stage;
-  const data = await loadOrder(dbFor(plant), prodOrder);
+  const [data, mails] = await Promise.all([loadOrder(dbFor(plant), prodOrder), plant === "kgp" ? mailsForOrder(dbFor(plant), prodOrder) : Promise.resolve([])]);
   if (!data) notFound();
   const { order, bar, current, drawings, materials, pulledAt } = data;
   const open = openStage(bar, typeof asked === "string" ? asked : undefined);
@@ -56,6 +57,39 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
 
       <Panel id="stage" title={stage.label} subtitle={stageSubtitle(stage, pulledAt)} glyph="layers">
         <StageDetail stage={stage} materials={materials} />
+      </Panel>
+
+      <Panel id="order-copy" title="Order copy" subtitle="The customer's order mail this order was traced back to. Read-only from the order mailbox." glyph="list">
+        {mails.length ? (
+          <ul className="divide-y divide-line-2">
+            {mails.map((m) => (
+              <li key={m.id} className="flex flex-col gap-1 py-2.5">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <a href={m.url} target="_blank" rel="noreferrer noopener" className="font-medium text-primary hover:underline">
+                    {m.subject}
+                  </a>
+                  {m.weak && <Badge tone="warning">Weaker match: check</Badge>}
+                </span>
+                <span className="text-label text-ink-2">
+                  {[m.received + " IST", m.sender, m.poNo ? `PO ${m.poNo}` : null, m.files.length ? `Attachments: ${m.files.join(", ")}` : null].filter(Boolean).join(" · ")}
+                </span>
+                <span className="text-caption text-ink-2">Matched on {m.how}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty
+            action={
+              plant === "kgp" ? (
+                <Link href={`/${plant}/factory/mails?match=Unmatched`} className="text-label font-medium text-primary hover:underline">
+                  See unmatched mails
+                </Link>
+              ) : undefined
+            }
+          >
+            {plant === "kgp" ? "No order-copy mail is traced to this order yet." : "Order mails are read for Kharagpur only."}
+          </Empty>
+        )}
       </Panel>
 
       <Panel id="drawings" title="Drawings" subtitle="Linked automatically by FG item code or cable name. Nothing is linked by hand." glyph="list">

@@ -50,6 +50,22 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
         </ul>
       </Panel>
 
+      {plant === "kgp" && (
+        <Panel id="order-mails" title="Order copy mails" subtitle="Orders traced back to their order-copy mail." glyph="list">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
+            <span>
+              <span className="num font-medium">{int(open.filter((r) => r.orderCopy === "Found").length)}</span> of {int(open.length)} open orders have their order copy
+            </span>
+            <Link href={`${orders}?orderCopy=${encodeURIComponent("Not found")}`} className="font-medium text-primary hover:underline">
+              Orders with no order copy
+            </Link>
+            <Link href={`/${plant}/factory/mails?match=Unmatched`} className="font-medium text-primary hover:underline">
+              Unmatched mails
+            </Link>
+          </div>
+        </Panel>
+      )}
+
       <Panel id="no-drawing" title="Open orders with no drawing" subtitle="Add a drawing once by FG item code or cable and it links itself to these." glyph="list">
         {noDrawing.length ? (
           <div className="flex flex-wrap items-center gap-3">

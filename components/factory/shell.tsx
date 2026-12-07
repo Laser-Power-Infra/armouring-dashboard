@@ -8,6 +8,7 @@ export const FACTORY_PAGES = [
   { path: "", label: "Home" },
   { path: "/orders", label: "Orders" },
   { path: "/drawings", label: "Drawings" },
+  { path: "/mails", label: "Order mails" },
 ] as const;
 export type FactoryPage = (typeof FACTORY_PAGES)[number]["path"];
 

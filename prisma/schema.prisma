@@ -964,3 +964,42 @@ model FactoryChange {
   @@index([tbl, key])
   @@map("factory_changes")
 }
+
+/// One order-copy mail read from the order mailbox (phase 1b). Read-only copy of what the mail said; the mail itself
+/// stays in Gmail. status: read = fields extracted; waiting = not read yet (no AI key or month's AI limit reached);
+/// failed = could not be read (error says why).
+model OrderMail {
+  id          Int       @id @default(autoincrement())
+  gmailId     String    @unique @map("gmail_id")
+  threadId    String    @map("thread_id")
+  receivedAt  DateTime  @map("received_at") @db.Timestamptz
+  sender      String
+  subject     String
+  attachments Json // [{ name, mimeType, size }]
+  fields      Json? // what the order copy says: PO no., contract no., party, items
+  status      String // CHECK: read | waiting | failed
+  error       String?
+  costUsd     Float?    @map("cost_usd")
+  readAt      DateTime  @default(now()) @map("read_at") @db.Timestamptz
+  links       OrderMailLink[]
+
+  @@index([receivedAt])
+  @@map("order_mails")
+}
+
+/// An order-copy mail traced to a production order, with the key it was matched on. by = "job" for an automatic
+/// match (redone on every sync), or the email of the person who linked it by hand (kept).
+model OrderMailLink {
+  id        Int       @id @default(autoincrement())
+  mailId    Int       @map("mail_id")
+  mail      OrderMail @relation(fields: [mailId], references: [id], onDelete: Cascade)
+  prodOrder String    @map("prod_order")
+  matchedOn String    @map("matched_on") // CHECK: contract | party_size | person
+  key       String
+  by        String
+  at        DateTime  @default(now()) @db.Timestamptz
+
+  @@unique([mailId, prodOrder])
+  @@index([prodOrder])
+  @@map("order_mail_links")
+}

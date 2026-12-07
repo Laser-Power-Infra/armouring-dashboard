@@ -16,15 +16,19 @@ export type OrderRow = {
   stage: string;
   kmLeft: number;
   drawing: string;
+  /** Whether an order-copy mail is traced to this order (phase 1b). */
+  orderCopy: string;
 };
 
 /** One row per Club & Run order: where it is in the stage bar and whether a drawing is linked. */
 export async function loadOrders(db: PrismaClient): Promise<{ rows: OrderRow[]; pulledAt: Date | null }> {
-  const [orders, lines, drawings] = await Promise.all([
+  const [orders, lines, drawings, mailLinks] = await Promise.all([
     db.kgpOrder.findMany({ select: { prodOrder: true, party: true, cable: true, sizeSqmm: true, cores: true, insulation: true, lotNo: true } }),
     db.kgpOrderLine.findMany({ select: lineSelect }),
     loadDrawings(db),
+    db.orderMailLink.findMany({ select: { prodOrder: true }, distinct: ["prodOrder"] }),
   ]);
+  const withMail = new Set(mailLinks.map((l) => l.prodOrder));
   const byOrder = new Map<string, Line[]>();
   for (const l of lines) byOrder.set(l.prodOrder, [...(byOrder.get(l.prodOrder) ?? []), l]);
   const pulledAt = lines.reduce<Date | null>((a, l) => (l.pulledAt && (!a || l.pulledAt > a) ? l.pulledAt : a), null);
@@ -43,6 +47,7 @@ export async function loadOrders(db: PrismaClient): Promise<{ rows: OrderRow[]; 
       stage: currentStage(bar),
       kmLeft: kmLeft(bar),
       drawing: linked.length ? "Linked" : "No drawing",
+      orderCopy: withMail.has(o.prodOrder) ? "Found" : "Not found",
     };
   });
   return { rows, pulledAt };
