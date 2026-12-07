@@ -1,11 +1,16 @@
-// MC mails: reads MC request / approval / MC-no. reply mails from the order mailbox (all sales and marketing mail is
+// MC and DI mails: reads MC request / approval / MC-no. reply mails and DI request / finance + marketing approval mails from the order mailbox (all sales and marketing mail is
 // forwarded there). Read-only towards Gmail. No AI: numbers by the ERP formats, kind by the mail's words (lib/mail/mc.ts).
 import type { PrismaClient } from "../generated/prisma/client.ts";
 import { listMailIds, mailConfig, readMail } from "./gmail.ts";
+import { diKind, topicOf } from "./di.ts";
 import { mcKind, numbersIn } from "./mc.ts";
 
 /** Which mails are MC mails, in Gmail search words. Narrow it once a sample thread is seen (MC_MAIL_QUERY). */
-export const mcQuery = () => process.env.MC_MAIL_QUERY?.trim() || '{subject:MC subject:"M.C" subject:"manufacturing clearance" "MC no" "MC request" "MC approval"}';
+export const mcQuery = () =>
+  process.env.MC_MAIL_QUERY?.trim() ||
+  '{subject:MC subject:"M.C" subject:"manufacturing clearance" "MC no" "MC request" "MC approval" subject:DI subject:"D.I" subject:"dispatch instruction" subject:"despatch instruction"}';
+/** Who approves a DI for finance: mail addresses or names, comma-separated (DI_FINANCE_APPROVERS). Else finance words decide. */
+const financeSenders = () => (process.env.DI_FINANCE_APPROVERS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const PER_RUN = 150; // no AI, so a run can read many; still within the job's time limit
 const FIRST_DAYS = 180;
 
@@ -25,11 +30,12 @@ export async function syncMcMails(db: PrismaClient, { now = new Date() } = {}): 
     try {
       const m = await readMail(mailbox, id, { files: false });
       const nums = numbersIn(`${m.subject}\n${m.text}`);
-      const kind = mcKind(m.subject, m.text, nums);
+      const topic = topicOf(m.subject) ?? "mc";
+      const kind = topic === "di" ? diKind(m.subject, m.text, m.sender, financeSenders()) : mcKind(m.subject, m.text, nums);
       await db.mcMail.upsert({
         where: { gmailId: id },
-        create: { gmailId: id, threadId: m.threadId, receivedAt: m.receivedAt, sender: m.sender, subject: m.subject, kind, ...nums, snippet: m.text.trim().slice(0, 400) },
-        update: { kind, ...nums, readAt: new Date() },
+        create: { gmailId: id, threadId: m.threadId, receivedAt: m.receivedAt, sender: m.sender, subject: m.subject, topic, kind, ...nums, snippet: m.text.trim().slice(0, 400) },
+        update: { topic, kind, ...nums, readAt: new Date() },
       });
       result.read++;
       if (kind !== "other") result.mcMails++;

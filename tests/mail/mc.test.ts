@@ -7,6 +7,8 @@ describe("numbers by the ERP's formats", () => {
       contractNos: ["S326Y-00019", "RC25Y-00137"],
       mcNos: ["L126Y-00030", "SP26Y-00147"],
       prodOrders: ["P726Y-00300"],
+      offerNos: [],
+      inspectionNos: [],
     });
   });
   it("an MC SP-number is not read as a production order", () => expect(numbersIn("SP26Y-00147").prodOrders).toEqual([]));

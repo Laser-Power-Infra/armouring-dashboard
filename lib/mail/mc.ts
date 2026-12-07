@@ -12,10 +12,13 @@ export function numbersIn(text: string) {
     contractNos: [...scan(t, /\bS(\d{3})Y\s*[-–]?\s*(\d{5})\b/g, (m) => `S${m[1]}Y-${m[2]}`), ...scan(t, /\bRC(\d{2})Y\s*[-–]?\s*(\d{5})\b/g, (m) => `RC${m[1]}Y-${m[2]}`)],
     mcNos: [...scan(t, /\bL(\d{3})Y\s*[-–]?\s*(\d{5})\b/g, (m) => `L${m[1]}Y-${m[2]}`), ...scan(t, /\bSP(\d{2})Y\s*[-–]?\s*(\d{5})\b/g, (m) => `SP${m[1]}Y-${m[2]}`)],
     prodOrders: scan(t, /\bP(\d{3})Y\s*[-–]?\s*(\d{5})\b/g, (m) => `P${m[1]}Y-${m[2]}`),
+    // Inspection offers O326Y-214; inspections S326D11-1 / S326111-1 (never a contract: those have Y- right after 3 digits).
+    offerNos: scan(t, /\bO(\d{3})Y\s*[-–]\s*(\d{3,5})\b/g, (m) => `O${m[1]}Y-${m[2]}`),
+    inspectionNos: scan(t, /\bS(\d{3}[A-Z0-9]\d{2})-(\d{1,2})\b/g, (m) => `S${m[1]}-${m[2]}`),
   };
 }
 
-export type McKind = "request" | "approval" | "mc_reply" | "other";
+export type McKind = "request" | "approval" | "finance_approval" | "marketing_approval" | "mc_reply" | "other";
 
 const ASKS = /\b(request(ed|ing)?|kindly (issue|raise|create|approve|release)|please (issue|raise|create|approve|release)|for (your )?approval|seeking approval|pending (for )?approval|approval required|to be approved)\b/i;
 const APPROVES = /\b(approved|approval (is )?(granted|given|accorded)|ok(ay)? to (proceed|issue|release)|you may (issue|proceed|release)|go ahead)\b/i;
@@ -39,7 +42,7 @@ export function mcKind(subject: string, text: string, nums: ReturnType<typeof nu
   return nums.mcNos.length ? "mc_reply" : "other";
 }
 
-export type McMailRow = { threadId: string; receivedAt: Date; kind: McKind; contractNos: string[]; mcNos: string[]; prodOrders: string[]; subject: string; sender: string; gmailId: string };
+export type McMailRow = { topic?: string; threadId: string; receivedAt: Date; kind: McKind; contractNos: string[]; mcNos: string[]; prodOrders: string[]; subject: string; sender: string; gmailId: string };
 export type McStatus = "Requested" | "Approved" | "MC issued" | "Production order raised";
 export type McRequest = {
   threadId: string;
@@ -62,7 +65,7 @@ export type McRequest = {
  */
 export function mcRequests(mails: McMailRow[], erpMcByContract: Map<string, string[]>, prodOrdersByMc: Map<string, string[]>, today: Date): McRequest[] {
   const threads = new Map<string, McMailRow[]>();
-  for (const m of mails) if (m.kind !== "other") threads.set(m.threadId, [...(threads.get(m.threadId) ?? []), m]);
+  for (const m of mails) if (m.kind !== "other" && (m.topic ?? "mc") === "mc") threads.set(m.threadId, [...(threads.get(m.threadId) ?? []), m]);
   const out: McRequest[] = [];
   for (const [threadId, ms] of threads) {
     ms.sort((a, b) => a.receivedAt.getTime() - b.receivedAt.getTime());

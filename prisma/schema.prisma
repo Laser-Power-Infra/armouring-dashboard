@@ -1330,7 +1330,8 @@ model CutSample {
   @@map("cut_samples")
 }
 
-/// MC mails: requests for an MC (manufacturing clearance), their approval, and the reply giving the MC no., read from the
+/// MC and DI mails: requests for an MC (manufacturing clearance) or a DI, their approvals (a DI needs finance and marketing),
+/// and the reply giving the MC no., read from the
 /// order mailbox (all sales / marketing mail is forwarded there). Read-only towards Gmail; no AI: contract, MC and
 /// production order nos are found by the ERP's own number formats.
 model McMail {
@@ -1340,8 +1341,11 @@ model McMail {
   receivedAt  DateTime @map("received_at") @db.Timestamptz
   sender      String
   subject     String
-  kind        String // CHECK: request | approval | mc_reply | other
+  topic       String   @default("mc") // CHECK: mc | di (DI = dispatch instruction request)
+  kind        String // CHECK: request | approval | finance_approval | marketing_approval | mc_reply | other
   contractNos String[] @default([]) @map("contract_nos")
+  offerNos    String[] @default([]) @map("offer_nos")
+  inspectionNos String[] @default([]) @map("inspection_nos")
   mcNos       String[] @default([]) @map("mc_nos")
   prodOrders  String[] @default([]) @map("prod_orders")
   snippet     String? // the first lines of the mail, for a person to check the reading
@@ -1350,4 +1354,31 @@ model McMail {
   @@index([threadId])
   @@index([receivedAt])
   @@map("mc_mails")
+}
+
+/// Invoices (sale bills) with the freight order (FO) and dispatch (transporter, LR, truck) of each line, from the
+/// "LASER MFG SALE BILL" Google Sheet (also the source of the tender app's supply history). Read-only towards the sheet.
+/// Only lines of contracts this app holds are kept; a sync replaces the table.
+model SaleBillLine {
+  id          Int       @id @default(autoincrement())
+  billNo      String    @map("bill_no")
+  billDate    DateTime? @map("bill_date") @db.Date
+  contractNo  String    @map("contract_no")
+  itemCode    String    @map("item_code")
+  itemName    String?   @map("item_name")
+  um          String?
+  qty         Float?
+  amount      Float?
+  poNo        String?   @map("po_no")
+  foNo        String?   @map("fo_no")
+  transporter String?
+  lrNo        String?   @map("lr_no")
+  lrDate      DateTime? @map("lr_date") @db.Date
+  truckNo     String?   @map("truck_no")
+  toPlace     String?   @map("to_place")
+  pulledAt    DateTime  @map("pulled_at") @db.Timestamptz
+
+  @@index([contractNo, itemCode])
+  @@index([foNo])
+  @@map("sale_bill_lines")
 }

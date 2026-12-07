@@ -37,7 +37,23 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
   if (!data) notFound();
   const { line, chain, mcDetail, mails, view, plant: orders } = data;
   const unit = line.um ?? "";
-  const mcReqs = await mcRequestsForContract(dbFor(plant), line.contractNo);
+  const [mcReqs, bills] = await Promise.all([
+    mcRequestsForContract(dbFor(plant), line.contractNo),
+    dbFor(plant).saleBillLine.findMany({ where: { contractNo: line.contractNo, itemCode: line.itemCode }, orderBy: { billDate: "desc" } }),
+  ]);
+  const billed = bills.reduce((a, b) => a + (b.qty ?? 0), 0);
+  const foCount = new Set(bills.map((b) => b.foNo).filter(Boolean)).size;
+  const billColumns: SortColumn[] = [
+    { key: "billNo", label: "Invoice", kind: "text" },
+    { key: "date", label: "Date", kind: "text" },
+    { key: "qty", label: `Qty (${unit})`, kind: "number", format: "num" },
+    { key: "foNo", label: "FO no.", kind: "text", filter: true },
+    { key: "transporter", label: "Transporter", kind: "text" },
+    { key: "lrNo", label: "LR no.", kind: "text" },
+    { key: "truckNo", label: "Truck", kind: "text" },
+    { key: "toPlace", label: "To", kind: "text" },
+  ];
+  const billRows = bills.map((b) => ({ key: String(b.id), billNo: b.billNo, date: d(b.billDate), qty: b.qty, foNo: b.foNo ?? "", transporter: b.transporter, lrNo: b.lrNo, truckNo: b.truckNo, toPlace: b.toPlace }));
 
   const offerRows = [
     ...chain.offers.map((o) => ({ key: `O|${o.offerNo}|${o.slno}`, kind: "Offer", no: o.offerNo, date: d(o.offerDate), call: d(o.proposeDate), qty: o.qtyOffered, done: o.qtyInspected, left: o.qtyBalance })),
@@ -160,6 +176,10 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
         ) : (
           <p className="text-label text-ink-2">No MC mail names this contract yet.</p>
         )}
+      </Panel>
+
+      <Panel id="invoices" title="Invoices, FO and dispatch" subtitle={`From the sale bill sheet: ${q(billed)} ${unit} invoiced against this line, under ${foCount} freight order(s).`} glyph="list">
+        <SortTable label="Invoices" columns={billColumns} rows={billRows} rowKey="key" defaultSort={{ key: "date", dir: "desc" }} empty="No invoice for this line in the sale bill sheet yet." />
       </Panel>
     </FactoryShell>
   );

@@ -6,7 +6,7 @@ import { dbFor } from "@/lib/db";
 import { loadOrders } from "@/lib/factory/data";
 import { notLinked } from "@/lib/factory/entry-data";
 import { loadStageLots } from "@/lib/factory/sampling-data";
-import { loadMcGap } from "@/lib/mail/mc-data";
+import { loadDiGap, loadMcGap } from "@/lib/mail/mc-data";
 import { FACTORY_STAGES } from "@/lib/factory/stages";
 import { dateTime, int, km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
@@ -20,7 +20,8 @@ const OTHER = ["All stages done", "No SFG lines"];
 export default async function FactoryHomePage({ params }: PageProps<"/[plant]/factory">) {
   await connection();
   const plant = await plantOf(params);
-  const [{ rows, pulledAt }, loose, stageLots, mc] = await Promise.all([loadOrders(dbFor(plant)), notLinked(dbFor(plant)), loadStageLots(dbFor(plant)), plant === "kgp" ? loadMcGap(dbFor(plant)) : null]);
+  const [{ rows, pulledAt }, loose, stageLots, mc, di] = await Promise.all([loadOrders(dbFor(plant)), notLinked(dbFor(plant)), loadStageLots(dbFor(plant)), plant === "kgp" ? loadMcGap(dbFor(plant)) : null, plant === "kgp" ? loadDiGap(dbFor(plant)) : null]);
+  const diWaiting = di?.requests.filter((r) => r.status !== "DI entered") ?? [];
   const mcOpen = mc?.requests.filter((r) => r.status !== "Production order raised") ?? [];
   const sampling = stageLots.filter((l) => l.status === "Sampling");
   const rejected = stageLots.filter((l) => l.status === "Rejected");
@@ -89,6 +90,22 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
             </Link>
             <Link href={`/${plant}/factory/mc#no-prod-order`} className="font-medium text-primary hover:underline">
               {int(mc.noProdOrder.length)} ERP MCs with no production order
+            </Link>
+          </div>
+        </Panel>
+      )}
+
+      {di && (
+        <Panel id="di" title="Inspection to DI" subtitle="Inspected lots no DI was asked for, and DI requests waiting for finance or marketing approval." glyph="list">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
+            <Link href={`/${plant}/factory/di#not-requested`} className={`font-medium hover:underline ${di.notRequested.length ? "text-critical" : "text-primary"}`}>
+              {int(di.notRequested.length)} inspected, DI not requested
+            </Link>
+            <Link href={`/${plant}/factory/di?status=Requested`} className="font-medium text-primary hover:underline">
+              {int(diWaiting.filter((r) => r.status === "Requested").length)} waiting for both approvals
+            </Link>
+            <Link href={`/${plant}/factory/di#requests`} className="font-medium text-primary hover:underline">
+              {int(diWaiting.filter((r) => r.status === "Finance approved" || r.status === "Marketing approved").length)} waiting for one approval
             </Link>
           </div>
         </Panel>

@@ -8,6 +8,7 @@ import { relinkBobbins } from "@/lib/factory/entry";
 import { syncItems } from "@/lib/factory/items";
 import { PLANTS, type PlantId } from "@/lib/plants";
 import { relinkAll } from "@/lib/mail/sync";
+import { syncSaleBills } from "@/lib/sales/sale-bills";
 import { syncSales } from "@/lib/sales/sync";
 
 // Scheduled copy of the sales chain (phase 1c) from the SFG Data API, the ERP item master and the Bobbin Log sheet,
@@ -51,8 +52,13 @@ export async function POST(req: Request) {
       async (b) => ({ ok: true, ...b, coilBobbinsLinked: await relinkBobbins(db) }),
       (e: Error) => ({ ok: false, error: e.message }),
     );
+    // Invoices with their FO and dispatch, from the sale bill sheet, for the contracts just copied.
+    const saleBills = await syncSaleBills(db).then(
+      (s) => ({ ok: true, ...s }),
+      (e: Error) => ({ ok: false, error: e.message }),
+    );
     changedOutside();
-    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok ? 200 : 502 });
+    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok ? 200 : 502 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }
