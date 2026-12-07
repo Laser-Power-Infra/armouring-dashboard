@@ -1376,6 +1376,8 @@ model SaleBillLine {
   lrDate      DateTime? @map("lr_date") @db.Date
   truckNo     String?   @map("truck_no")
   toPlace     String?   @map("to_place")
+  freightRate Float?    @map("freight_rate") // UNIT_FREIGHT_RATE of the FO
+  freightBasis String?  @map("freight_basis")
   pulledAt    DateTime  @map("pulled_at") @db.Timestamptz
 
   @@index([contractNo, itemCode])
@@ -1433,4 +1435,46 @@ model NonChainBomLine {
 
   @@id([bomId, lineNo])
   @@map("non_chain_bom_lines")
+}
+
+/// FIFO price layers of each raw material / consumable: the year's opening stock, then every day's receipts from outside
+/// the item's own flow (purchase GRNI, in-house make PROD, other plant ILTR, returns, adjustments), with their value.
+/// From STK_OPENING_FY and STK_MOVEMENT_FY (SFG Data API). Only items used in this plant's BOMs. A sync replaces it.
+model RmLayer {
+  itemCode String   @map("item_code")
+  day      DateTime @db.Date
+  seq      Int // opening = 0, then receipts in date order
+  qty      Float
+  value    Float
+
+  @@id([itemCode, seq])
+  @@map("rm_layers")
+}
+
+/// What left the stock of each item per day (consumed in production, sold, sent to the other plant): FIFO uses up
+/// the layers in this order. Moves between godowns and machines are not counted.
+model RmOut {
+  itemCode String   @map("item_code")
+  day      DateTime @db.Date
+  qty      Float
+
+  @@id([itemCode, day])
+  @@map("rm_out")
+}
+
+/// The RM cost of one production stage (an SFG line of a production order), fixed at the FIFO price as on the day the
+/// stage's production started. Written once, when the stage is first seen started; never recomputed.
+model StageCost {
+  prodOrder   String   @map("prod_order")
+  sfgCode     String   @map("sfg_code")
+  stage       String
+  sfgBom      String?  @map("sfg_bom")
+  startedOn   DateTime @map("started_on") @db.Date
+  startedFrom String   @map("started_from") // CHECK: done_change | commitment (first_seen allowed by the check, not written)
+  perUnit     Float    @map("per_unit") // RM cost per unit of the SFG
+  materials   Json // [{ code, name, qtyPerUnit, rate, amount, priced }]
+  fixedAt     DateTime @default(now()) @map("fixed_at") @db.Timestamptz
+
+  @@id([prodOrder, sfgCode])
+  @@map("stage_costs")
 }

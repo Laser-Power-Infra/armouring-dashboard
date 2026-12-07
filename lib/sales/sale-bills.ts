@@ -10,6 +10,7 @@ export const SALE_BILL = { id: "1tXiJC9AZNiAAoL8mM_KxKuzrFqzuk-n3n16abJbaam0", n
 export type SaleBillRow = {
   billNo: string; billDate: Date | null; contractNo: string; itemCode: string; itemName: string | null; um: string | null; qty: number | null; amount: number | null;
   poNo: string | null; foNo: string | null; transporter: string | null; lrNo: string | null; lrDate: Date | null; truckNo: string | null; toPlace: string | null;
+  freightRate: number | null; freightBasis: string | null;
 };
 
 const text = (v: unknown) => (v === null || v === undefined ? "" : String(v).trim());
@@ -54,6 +55,8 @@ export function parseSaleBills(values: unknown[][]): SaleBillRow[] {
       lrDate: billDay(col(r, "LRDATE")),
       truckNo: opt(col(r, "TRUCKNO")),
       toPlace: opt(col(r, "TO_PLACE_NAME")) ?? opt(col(r, "TO_PLACE")),
+      freightRate: num(col(r, "UNIT_FREIGHT_RATE")),
+      freightBasis: opt(col(r, "FREIGHT_BASIS")),
     }];
   });
 }

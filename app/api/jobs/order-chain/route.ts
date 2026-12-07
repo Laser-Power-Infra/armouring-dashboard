@@ -8,6 +8,7 @@ import { relinkBobbins } from "@/lib/factory/entry";
 import { syncItems } from "@/lib/factory/items";
 import { PLANTS, type PlantId } from "@/lib/plants";
 import { relinkAll } from "@/lib/mail/sync";
+import { syncRmLedger, syncStageCosts } from "@/lib/factory/cost-sync";
 import { syncMcBoms } from "@/lib/factory/mc-bom-sync";
 import { syncSaleBills } from "@/lib/sales/sale-bills";
 import { syncSales } from "@/lib/sales/sync";
@@ -63,8 +64,13 @@ export async function POST(req: Request) {
       (m) => ({ ok: true, ...m }),
       (e: Error) => ({ ok: false, error: e.message }),
     );
+    // FIFO ledger of the RM in the BOMs, then the RM cost of every stage that started since the last run, fixed for good.
+    const costs = await syncRmLedger(db).then(
+      async (l) => ({ ok: true, ...l, stages: await syncStageCosts(db) }),
+      (e: Error) => ({ ok: false, error: e.message }),
+    );
     changedOutside();
-    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills, mcBoms }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok && mcBoms.ok ? 200 : 502 });
+    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills, mcBoms, costs }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok && mcBoms.ok && costs.ok ? 200 : 502 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }

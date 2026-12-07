@@ -12,6 +12,7 @@ import { loadOrder, type Material } from "@/lib/factory/data";
 import { mailsForOrder } from "@/lib/mail/data";
 import { mcMailsForOrder } from "@/lib/mail/mc-data";
 import { bomFlags } from "@/lib/factory/bom-check";
+import { orderCosts } from "@/lib/factory/cost-data";
 import { bomChangesFor, loadBomChecks } from "@/lib/factory/bom-data";
 import { itemsForOrder } from "@/lib/sales/data";
 import { coilsForOrder } from "@/lib/factory/entry-data";
@@ -47,6 +48,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   if (!data) notFound();
   const { order, bar, current, drawings, materials, pulledAt } = data;
   const mcMails = kgp ? await mcMailsForOrder(dbFor(plant), order.prodOrder) : [];
+  const cost = kgp ? ((await orderCosts(dbFor(plant), [order.prodOrder]))[0] ?? null) : null;
   const bomCheck = kgp ? ((await loadBomChecks(dbFor(plant), order.prodOrder))[0] ?? null) : null;
   const bomFlagsHere = bomCheck ? bomFlags(bomCheck, bomCheck.contractNo && bomCheck.fgItemCode ? await bomChangesFor(dbFor(plant), [{ contractNo: bomCheck.contractNo, itemCode: bomCheck.fgItemCode }]) : []) : [];
   const [coils, sampling] = await Promise.all([coilsForOrder(dbFor(plant), order.prodOrder, order.lotNo), samplingForOrder(dbFor(plant), order.lotNo)]);
@@ -170,6 +172,26 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
           </Empty>
         )}
       </Panel>
+
+      {cost && (
+        <Panel id="cost" title="Stage cost" subtitle={`RM at FIFO stock prices: fixed on each stage's start day, provisional until then. So far Rs ${cost.soFar.toLocaleString("en-IN")}, in full Rs ${cost.full.toLocaleString("en-IN")}${cost.saleValue ? ` against a contract value of Rs ${cost.saleValue.toLocaleString("en-IN")} (${cost.rmShare} %)` : ""}.`} glyph="list">
+          <SortTable
+            label="Stage cost"
+            columns={[
+              { key: "stage", label: "Stage", kind: "text" },
+              { key: "status", label: "Cost", kind: "text", tones: { Fixed: "good", Provisional: "warning" } },
+              { key: "started", label: "Started", kind: "text" },
+              { key: "perUnit", label: "Per unit (Rs)", kind: "number", format: "num" },
+              { key: "done", label: "Done / qty", kind: "text" },
+              { key: "soFar", label: "So far (Rs)", kind: "number", format: "num" },
+              { key: "full", label: "In full (Rs)", kind: "number", format: "num" },
+              { key: "unpriced", label: "No FIFO price", kind: "text" },
+            ]}
+            rows={cost.stages.map((s) => ({ key: s.sfgCode, stage: `${s.stage} · ${s.sfgCode}`, status: s.status, started: s.startedOn ? `${s.startedOn.toISOString().slice(0, 10)} (${s.startedFrom === "done_change" ? "first done" : "commitment"})` : "", perUnit: s.perUnit, done: `${s.doneQty} / ${s.netQty}`, soFar: s.soFar, full: s.full, unpriced: s.unpriced.join(", ") }))}
+            rowKey="key"
+          />
+        </Panel>
+      )}
 
       {bomCheck && (
         <Panel id="bom" title="BOM: MC stage to production" subtitle={`MC BOM ${bomCheck.mcBom ?? "–"} (non-chain) → chain BOM ${bomCheck.orderChain ?? "–"}${bomCheck.expectedChain.length ? ` (predefined: ${bomCheck.expectedChain.join(", ")})` : ""}. Weights per unit of the cable.`} glyph="list">
