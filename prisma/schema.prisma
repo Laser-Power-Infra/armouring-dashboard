@@ -972,7 +972,7 @@ model FactoryChange {
   by       String
   tbl      String // the table changed, e.g. drawing
   key      String // the row's id
-  action   String // CHECK: add | remove
+  action   String // CHECK: add | remove | edit
   detail   Json?
 
   @@index([tbl, key])

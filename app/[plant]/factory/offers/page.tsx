@@ -6,7 +6,9 @@ import { dbFor } from "@/lib/db";
 import { dateTime, int, km } from "@/lib/format";
 import { loadOfferPlan } from "@/lib/sales/data";
 import { itemId } from "@/lib/sales/status";
-import { CALL_LEAD_DAYS } from "@/lib/sales/offer-plan";
+import { rupees } from "@/lib/sales/offer-plan";
+import { factoryMe } from "@/lib/factory/me";
+import { OfferRulesForm } from "./rules-form";
 import { plantOf } from "@/lib/plant-request";
 
 export const metadata = { title: "Factory · Offers to raise" };
@@ -22,7 +24,8 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   await connection();
   const plant = await plantOf(params);
   const sp = await searchParams;
-  const { contracts, today, inspectionDay, pulledAt } = await loadOfferPlan(dbFor(plant));
+  const [{ contracts, rules, rulesSaved, today, inspectionDay, pulledAt }, me] = await Promise.all([loadOfferPlan(dbFor(plant)), factoryMe()]);
+  const limit = rupees(rules.partOfferMinValue);
   const raise = contracts.filter((c) => c.verdict === "Raise full offer" || c.verdict === "Raise part offer");
   const waiting = contracts.filter((c) => c.verdict === "Wait: full qty needed");
   const initialFilters = typeof sp.verdict === "string" ? { verdict: sp.verdict } : undefined;
@@ -47,7 +50,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     party: c.party,
     owner: c.owner,
     verdict: c.verdict,
-    scheme: c.partAllowed ? "Part inspection (≥ ₹1 Cr)" : "Full only (< ₹1 Cr)",
+    scheme: c.partAllowed ? `Part inspection (≥ ${limit})` : `Full only (< ${limit})`,
     value: lakh(c.value),
     toOffer: c.toOffer,
     fromStock: c.fromStock,
@@ -63,6 +66,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     { key: "item", label: "Item", kind: "text" },
     { key: "um", label: "Unit", kind: "text" },
     { key: "mcNos", label: "Open MC", kind: "text" },
+    { key: "prodOrders", label: "Production orders", kind: "text" },
     { key: "toOffer", label: "Left to offer", kind: "number", format: "km" },
     { key: "fromStock", label: "In stock now", kind: "number", format: "km" },
     { key: "fromProduction", label: `Ready by ${inspectionDay}`, kind: "number", format: "km" },
@@ -81,6 +85,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
         item: l.item,
         um: l.um,
         mcNos: l.mcNos.join(", "),
+        prodOrders: l.prodOrders.map((p) => p.prodOrder).join(", ") || "None recorded",
         toOffer: l.toOffer,
         fromStock: l.fromStock,
         fromProduction: l.fromProduction,
@@ -90,29 +95,64 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
       })),
     );
 
+  const poColumns: SortColumn[] = [
+    { key: "prodOrder", label: "Production order", kind: "text", href: `/${plant}/factory/orders` },
+    { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id" },
+    { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
+    { key: "stage", label: "Stage", kind: "text", filter: true },
+    { key: "kmLeft", label: "km left", kind: "number", format: "km" },
+    { key: "readyOn", label: "Ready on (Club & Run)", kind: "text" },
+    { key: "counted", label: "In this offer", kind: "text", filter: true, tones: { Counted: "good", "Not counted": "neutral" } },
+    { key: "why", label: "Why", kind: "text", filter: true },
+  ];
+  const poRows = contracts
+    .filter((c) => c.verdict !== "Nothing ready")
+    .flatMap((c) =>
+      c.lines.flatMap((l) =>
+        l.prodOrders.map((p) => ({
+          key: `${p.prodOrder}_${l.contractNo}_${l.slno}`,
+          prodOrder: p.prodOrder,
+          id: itemId(l.contractNo, l.slno),
+          contract: `${l.contractNo} / ${l.slno}`,
+          verdict: c.verdict,
+          stage: p.stage,
+          kmLeft: p.kmLeft,
+          readyOn: p.readyOn,
+          counted: p.counted ? "Counted" : "Not counted",
+          why: p.why,
+        })),
+      ),
+    );
+
   return (
     <FactoryShell
       plant={plant}
       page="/offers"
       title="Inspection offers to raise"
-      subtitle={`Raised today ${today} for inspection by ${inspectionDay} (${CALL_LEAD_DAYS} days ahead). Stock on open MCs plus Club & Run's ready dates; ERP pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST.`}
+      subtitle={`Raised today ${today} for inspection by ${inspectionDay} (${rules.callLeadDays} days ahead). Stock on open MCs plus Club & Run's ready dates; ERP pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST.`}
     >
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
-        <Stat label="Contracts to offer today" value={int(raise.length)}  />
+        <Stat label="Contracts to offer today" value={int(raise.length)} />
         <Stat label="Offer qty" value={km(raise.reduce((a, c) => a + c.offer, 0), 1)} unit="km" />
         <Stat label="Offer value" value={km(raise.reduce((a, c) => a + c.offerValue, 0) / 1e7, 2)} unit="₹ Cr" />
-        <Stat label="Under ₹1 Cr, waiting for full qty" value={int(waiting.length)} tone={waiting.length ? "warning" : undefined} />
+        <Stat label={`Under ${limit}, waiting for full qty`} value={int(waiting.length)} tone={waiting.length ? "warning" : undefined} />
       </div>
+      <Panel id="rules" title="Offer rules" subtitle={`Days between raising the call and the inspection, and the order value from which a part offer may be raised. ${rulesSaved ? `Saved by ${rulesSaved.by ?? "–"}, ${dateTime(rulesSaved.at)} IST.` : "Not saved yet: the defaults apply."}`} glyph="list">
+        <OfferRulesForm plant={plant} rules={rules} canEdit={!!me?.can("rules")} />
+      </Panel>
       <Panel
         id="contracts"
         title="By contract"
-        subtitle="A contract of ₹1 Cr or more is proposed under the part inspection scheme with whatever is ready; a smaller one only when every open line can be offered in full. Order value = rate × ordered qty."
+        subtitle={`A contract of ${limit} or more is proposed under the part inspection scheme with whatever is ready; a smaller one only when every open line can be offered in full. Order value = rate × ordered qty.`}
         glyph="list"
       >
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="Offers by contract" columns={contractColumns} rows={contractRows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "offerValue", dir: "desc" }} empty="No contract has anything left to offer." />
       </Panel>
       <Panel id="lines" title="Offer lines" subtitle="Each contract line of the proposals, with the open MC to offer it against. A line under a contract that has to wait shows offer 0." glyph="list">
         <SortTable label="Offer lines" columns={lineColumns} rows={lineRows} rowKey="key" defaultSort={{ key: "offer", dir: "desc" }} empty="Nothing to offer today." />
+      </Panel>
+      <Panel id="prod-orders" title="Production orders behind the offers" subtitle={`Every production order recorded against a proposed line (ERP production order → MC → contract link), its stage and km left in this plant, and Club & Run's ready date. Only km left ready by ${inspectionDay} counts in the offer.`} glyph="list">
+        <SortTable label="Production orders behind the offers" columns={poColumns} rows={poRows} rowKey="key" defaultSort={{ key: "readyOn", dir: "asc" }} empty="No production order recorded against today's proposals." />
       </Panel>
     </FactoryShell>
   );

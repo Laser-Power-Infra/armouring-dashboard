@@ -8,6 +8,7 @@ import { notLinked } from "@/lib/factory/entry-data";
 import { loadStageLots } from "@/lib/factory/sampling-data";
 import { loadDiGap, loadMcGap } from "@/lib/mail/mc-data";
 import { loadOfferPlan } from "@/lib/sales/data";
+import { rupees } from "@/lib/sales/offer-plan";
 import { FACTORY_STAGES } from "@/lib/factory/stages";
 import { dateTime, int, km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
@@ -105,7 +106,7 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
       )}
 
       {offers && (
-        <Panel id="offers" title="Inspection offers to raise today" subtitle={`For inspection by ${offers.inspectionDay}: stock on open MCs plus what is ready by then. Part offers only on contracts of ₹1 Cr or more.`} glyph="list">
+        <Panel id="offers" title="Inspection offers to raise today" subtitle={`For inspection by ${offers.inspectionDay}: stock on open MCs plus what is ready by then. Part offers only on contracts of ${rupees(offers.rules.partOfferMinValue)} or more.`} glyph="list">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
             <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Raise full offer")}`} className="font-medium text-primary hover:underline">
               {int(offerCount("Raise full offer"))} full offer(s)
@@ -114,7 +115,7 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
               {int(offerCount("Raise part offer"))} part offer(s)
             </Link>
             <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Wait: full qty needed")}`} className="font-medium text-primary hover:underline">
-              {int(offerCount("Wait: full qty needed"))} under ₹1 Cr waiting for full qty
+              {int(offerCount("Wait: full qty needed"))} under {rupees(offers.rules.partOfferMinValue)} waiting for full qty
             </Link>
           </div>
         </Panel>

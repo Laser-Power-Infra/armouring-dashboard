@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeStock, offerPlan, type McStock, type PlanLine } from "../../lib/sales/offer-plan.ts";
+import { freeStock, offerPlan, offerRulesFrom, rupees, type McStock, type PlanLine } from "../../lib/sales/offer-plan.ts";
 import type { Chain, PlantOrder } from "../../lib/sales/status.ts";
 
 const today = new Date("2026-12-08T00:00:00Z");
@@ -64,5 +64,38 @@ describe("offerPlan", () => {
   it("lists orders with work left and no ready date", () => {
     const [c] = offerPlan([line({})], chainWith([], ["P726Y-00001"]), [], plant(5), eta(null), today);
     expect(c.lines[0].noReadyDate).toEqual(["P726Y-00001"]);
+  });
+});
+
+describe("production orders on a line", () => {
+  it("shows each recorded production order and why it counts or not", () => {
+    const mcs = [mc({ stock: 1 })];
+    const [late] = offerPlan([line({})], chainWith(mcs, ["P726Y-00001"]), mcs, plant(5), eta("2026-12-20"), today);
+    expect(late.lines[0].prodOrders).toEqual([{ prodOrder: "P726Y-00001", stage: "Sheathing", kmLeft: 5, readyOn: "2026-12-20", counted: false, why: "Ready after the inspection day" }]);
+    const [on] = offerPlan([line({})], chainWith(mcs, ["P726Y-00001"]), mcs, plant(5), eta("2026-12-15"), today);
+    expect(on.lines[0].prodOrders[0].counted).toBe(true);
+    const [none] = offerPlan([line({})], chainWith(mcs, ["P726Y-00009"]), mcs, plant(5), eta(null), today);
+    expect(none.lines[0].prodOrders[0].why).toBe("Not in this plant's plan");
+  });
+});
+
+describe("offer rules are settings", () => {
+  it("falls back to the defaults for anything missing or bad", () => {
+    expect(offerRulesFrom(null)).toEqual({ callLeadDays: 7, partOfferMinValue: 1e7 });
+    expect(offerRulesFrom({ callLeadDays: 3.5, partOfferMinValue: 5e6 })).toEqual({ callLeadDays: 7, partOfferMinValue: 5e6 });
+  });
+
+  it("uses the saved lead days and part-offer value", () => {
+    const mcs = [mc({ stock: 6 })];
+    // ₹50 lakh contract: full only by default, part allowed when the limit is ₹40 lakh.
+    expect(offerPlan([line({})], chainWith(mcs), mcs, new Map(), new Map(), today)[0].verdict).toBe("Wait: full qty needed");
+    expect(offerPlan([line({})], chainWith(mcs), mcs, new Map(), new Map(), today, { callLeadDays: 7, partOfferMinValue: 4e6 })[0].verdict).toBe("Raise part offer");
+    // Ready on 16 Dec: outside a 7-day lead, inside a 10-day one.
+    const withProd = (days: number) => offerPlan([line({})], chainWith(mcs, ["P726Y-00001"]), mcs, plant(5), eta("2026-12-16"), today, { callLeadDays: days, partOfferMinValue: 1e7 })[0].fromProduction;
+    expect([withProd(7), withProd(10)]).toEqual([0, 4]);
+  });
+
+  it("writes ₹ the way contracts are read", () => {
+    expect([rupees(1e7), rupees(5e6), rupees(2.5e7)]).toEqual(["₹1 Cr", "₹50 lakh", "₹2.5 Cr"]);
   });
 });

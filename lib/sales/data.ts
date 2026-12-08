@@ -3,7 +3,7 @@ import type { PrismaClient } from "../generated/prisma/client.ts";
 import { plantToday } from "../club/load.ts";
 import { loadOrders } from "../factory/data.ts";
 import { mailsForOrder } from "../mail/data.ts";
-import { CALL_LEAD_DAYS, offerPlan } from "./offer-plan.ts";
+import { OFFER_RULES_KEY, offerPlan, offerRulesFrom } from "./offer-plan.ts";
 import { chainOf, itemView, type Chain, type ContractLine, type ItemView, type PlantOrder } from "./status.ts";
 
 const lineSelect = {
@@ -78,14 +78,23 @@ export async function itemsForOrder(db: PrismaClient, prodOrder: string) {
 
 /** Today's inspection offers to raise, per contract (lib/sales/offer-plan.ts). */
 export async function loadOfferPlan(db: PrismaClient) {
-  const [lines, chain, mcs, side, sync] = await Promise.all([
+  const [lines, chain, mcs, side, sync, saved] = await Promise.all([
     db.salesContractLine.findMany({ select: { ...lineSelect, rate: true }, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] }),
     loadChain(db),
     db.salesMcLine.findMany({ select: { mcNo: true, slno: true, contractNo: true, itemCode: true, qty: true, qtyOffered: true, qtyBilled: true, stock: true } }),
     plantSide(db),
     lastSalesSync(db),
+    db.setting.findUnique({ where: { key: OFFER_RULES_KEY } }),
   ]);
+  const rules = offerRulesFrom(saved?.value);
   const today = plantToday();
   const day = new Date(`${today}T00:00:00Z`);
-  return { contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day), today, inspectionDay: new Date(day.getTime() + CALL_LEAD_DAYS * 86_400_000).toISOString().slice(0, 10), pulledAt: sync?.finishedAt ?? null };
+  return {
+    contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day, rules),
+    rules,
+    rulesSaved: saved ? { by: saved.updatedBy, at: saved.updatedAt } : null,
+    today,
+    inspectionDay: new Date(day.getTime() + rules.callLeadDays * 86_400_000).toISOString().slice(0, 10),
+    pulledAt: sync?.finishedAt ?? null,
+  };
 }
