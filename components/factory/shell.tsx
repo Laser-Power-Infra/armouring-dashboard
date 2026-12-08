@@ -11,6 +11,7 @@ export const FACTORY_PAGES = [
   { path: "/bom", label: "BOM checks" },
   { path: "/cost", label: "Stage cost" },
   { path: "/offers", label: "Offers to raise" },
+  { path: "/inspection", label: "Inspection documents" },
   { path: "/di", label: "Inspection to DI" },
   { path: "/orders", label: "Orders" },
   { path: "/material", label: "Material in" },
