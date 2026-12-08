@@ -22,7 +22,7 @@ export const FACTORY_PAGES = [
 export type FactoryPage = (typeof FACTORY_PAGES)[number]["path"];
 
 /** A Factory page: the app's top bar, the Factory pages, then the page title. Phone-first: entry happens on the floor. */
-export function FactoryShell({ plant, page, title, subtitle, back, children }: { plant: PlantId; page: FactoryPage; title: string; subtitle?: ReactNode; back?: { href: string; label: string }; children: ReactNode }) {
+export function FactoryShell({ plant, page, title, subtitle, back, wide = false, children }: { plant: PlantId; page: FactoryPage; title: string; subtitle?: ReactNode; back?: { href: string; label: string }; wide?: boolean; children: ReactNode }) {
   return (
     <>
       <header className="sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface print:hidden">
@@ -43,7 +43,7 @@ export function FactoryShell({ plant, page, title, subtitle, back, children }: {
           ))}
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-[1400px] flex-1 space-y-5 px-4 py-6 sm:px-6">
+      <main className={`mx-auto w-full ${wide ? "" : "max-w-[1400px] "}flex-1 space-y-5 px-4 py-6 sm:px-6`}>
         <div>
           {back && (
             <Link href={back.href} className="mb-2 inline-flex h-8 items-center text-label text-primary hover:underline">

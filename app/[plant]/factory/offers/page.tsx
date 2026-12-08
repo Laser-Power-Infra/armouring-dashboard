@@ -1,13 +1,13 @@
 import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel, Stat } from "@/components/ui/panel";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import type { SortColumn } from "@/components/ui/sort-table";
 import { dbFor } from "@/lib/db";
 import { dateTime, int, km } from "@/lib/format";
 import { loadOfferPlan } from "@/lib/sales/data";
 import { itemId } from "@/lib/sales/status";
 import { PART_CHOICE_LABEL, rupees } from "@/lib/sales/offer-plan";
-import { OfferLinesTable } from "./lines-table";
+import { OffersViews } from "./views";
 import { PlanToggle } from "./plan-toggle";
 import { factoryMe } from "@/lib/factory/me";
 import { OfferRulesForm } from "./rules-form";
@@ -67,14 +67,14 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   }));
 
   const lineColumns: SortColumn[] = [
-    { key: "party", label: "Party", kind: "text", filter: true },
-    { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id" },
-    { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
-    { key: "item", label: "Item", kind: "text" },
-    { key: "um", label: "Unit", kind: "text" },
-    { key: "offerOn", label: "Offer on", kind: "text" },
-    { key: "pvNote", label: "PV (favourable offer date)", kind: "text" },
-    { key: "partRule", label: "Part offer rule", kind: "text", filter: true, tones: { "Part offer acceptable": "good", "Part offer not acceptable": "warning" } },
+    { key: "party", label: "Party", kind: "text", filter: true, width: "8%" },
+    { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id", width: "7%" },
+    { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES, width: "7%" },
+    { key: "item", label: "Item", kind: "text", width: "10%" },
+    { key: "um", label: "Unit", kind: "text", width: "3.5%" },
+    { key: "offerOn", label: "Offer on", kind: "text", width: "5%" },
+    { key: "pvNote", label: "PV (favourable offer date)", kind: "text", width: "8%" },
+    { key: "partRule", label: "Part offer rule", kind: "text", filter: true, tones: { "Part offer acceptable": "good", "Part offer not acceptable": "warning" }, width: "8%" },
     { key: "mcNos", label: "Open MC", kind: "text" },
     { key: "prodOrders", label: "Production orders", kind: "text" },
     { key: "toOffer", label: "Left to offer", kind: "number", format: "km" },
@@ -97,12 +97,12 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
         partChoice: l.partChoice,
         offerOn: l.offerOn,
         pvNote: l.pv?.note ?? "",
-        partRule: l.partChoice === "auto" ? `${PART_CHOICE_LABEL.auto}: ${l.partOk ? "part allowed" : "full only"}` : PART_CHOICE_LABEL[l.partChoice],
+        partRule: l.partChoice === "auto" ? `Order value: ${l.partOk ? "part allowed" : "full only"}` : PART_CHOICE_LABEL[l.partChoice],
         verdict: c.verdict,
         item: l.item,
         um: l.um,
         mcNos: l.mcNos.join(", "),
-        prodOrders: l.prodOrders.map((p) => p.prodOrder).join(", ") || "None recorded",
+        prodOrders: l.prodOrders.length ? `${l.prodOrders.slice(0, 2).map((p) => p.prodOrder).join(", ")}${l.prodOrders.length > 2 ? ` +${l.prodOrders.length - 2} more` : ""}` : "None recorded",
         toOffer: l.toOffer,
         fromStock: l.fromStock,
         fromProduction: l.fromProduction,
@@ -134,7 +134,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
           contract: `${l.contractNo} / ${l.slno}`,
           party: c.party,
           verdict: c.verdict,
-          stage: p.stage,
+          stage: p.stage ?? "Not in plan",
           kmLeft: p.kmLeft,
           readyOn: p.readyOn,
           counted: p.counted ? "Counted" : "Not counted",
@@ -147,6 +147,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     <FactoryShell
       plant={plant}
       page="/offers"
+      wide
       title="Inspection offers to raise"
       subtitle={`Raised today ${today} for inspection by ${inspectionDay} (${rules.callLeadDays} days ahead). Stock on open MCs plus Club & Run's ready dates; ERP pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST; PV index and factors read ${pvPulledAt ? dateTime(pvPulledAt) : "–"} IST.`}
     >
@@ -161,20 +162,34 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
       <Panel id="rules" title="Offer rules" subtitle={`Days between raising the call and the inspection, and the order value from which a part offer may be raised. ${rulesSaved ? `Saved by ${rulesSaved.by ?? "–"}, ${dateTime(rulesSaved.at)} IST.` : "Not saved yet: the defaults apply."}`} glyph="list">
         <OfferRulesForm plant={plant} rules={rules} canEdit={!!me?.can("rules")} />
       </Panel>
-      <Panel
-        id="contracts"
-        title="By contract"
-        subtitle={`A contract of ${limit} or more is proposed under the part inspection scheme with whatever is ready; a smaller one only when every open line can be offered in full. Order value = rate × ordered qty. Variable-price lines whose PV is fixed by the offer date are offered on their favourable date: the offer date whose index month (circular, or provisional for the latest month) gives the highest PV, up to the schedule end.`}
-        glyph="list"
-      >
-        <SortTable key={JSON.stringify(initialFilters ?? {})} label="Offers by contract" columns={contractColumns} rows={contractRows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "offerValue", dir: "desc" }} empty="No contract has anything left to offer." />
-      </Panel>
-      <Panel id="lines" title="Offer lines" subtitle={`Each contract line of the proposals, with the open MC to offer it against. Part offer: acceptable offers what is ready, not acceptable only the full qty; as per order value follows the contract (${limit} or more: part allowed). Offer qty is what goes after that.`} glyph="list">
-        <OfferLinesTable columns={lineColumns} rows={lineRows} canEdit={!!me?.can("offers")} />
-      </Panel>
-      <Panel id="prod-orders" title="Production orders behind the offers" subtitle={`Every production order recorded against a proposed line (ERP production order → MC → contract link), its stage and km left in this plant, and Club & Run's ready date. Only km left ready by ${inspectionDay} counts in the offer.`} glyph="list">
-        <SortTable label="Production orders behind the offers" columns={poColumns} rows={poRows} rowKey="key" defaultSort={{ key: "readyOn", dir: "asc" }} empty="No production order recorded against today's proposals." />
-      </Panel>
+      <OffersViews
+        initialFilters={initialFilters}
+        canEditLines={!!me?.can("offers")}
+        start={sp.view === "lines" || sp.view === "prod-orders" ? sp.view : "contracts"}
+        views={[
+          {
+            key: "contracts",
+            label: "By contract",
+            note: `A contract of ${limit} or more is proposed under the part inspection scheme with whatever is ready; a smaller one only when every open line can be offered in full. Order value = rate × ordered qty. Variable-price lines whose PV is fixed by the offer date are offered on their favourable date (highest PV of the circular or provisional index months, up to the schedule end).`,
+            columns: contractColumns,
+            rows: contractRows,
+          },
+          {
+            key: "lines",
+            label: "Offer lines",
+            note: `Each contract line of the proposals, with the open MC to offer it against. Part offer: acceptable offers what is ready, not acceptable only the full qty; as per order value follows the contract (${limit} or more: part allowed).`,
+            columns: lineColumns,
+            rows: lineRows,
+          },
+          {
+            key: "prod-orders",
+            label: "Production orders",
+            note: `Every production order recorded against a proposed line, its stage and km left in this plant, and Club & Run's ready date. Only km left ready by ${inspectionDay} counts in the offer.`,
+            columns: poColumns,
+            rows: poRows,
+          },
+        ]}
+      />
     </FactoryShell>
   );
 }

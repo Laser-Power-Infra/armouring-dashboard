@@ -1,0 +1,45 @@
+"use client";
+
+import { useState } from "react";
+import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { OfferLinesTable } from "./lines-table";
+
+type Row = Record<string, string | number | null>;
+type View = { key: "contracts" | "lines" | "prod-orders"; label: string; note: string; columns: SortColumn[]; rows: Row[] };
+
+/** The three lists of the Offers page, picked from a left panel; the list shown fits the page width (no sideways scroll). */
+export function OffersViews({ views, initialFilters, canEditLines, start = "contracts" }: { views: View[]; initialFilters?: Record<string, string>; canEditLines: boolean; start?: View["key"] }) {
+  const [on, setOn] = useState<View["key"]>(start);
+  const v = views.find((x) => x.key === on) ?? views[0];
+  return (
+    <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <nav aria-label="Offer lists" className="flex gap-2 md:sticky md:top-32 md:flex-col md:self-start">
+        {views.map((x) => (
+          <button
+            key={x.key}
+            type="button"
+            onClick={() => setOn(x.key)}
+            aria-current={x.key === on ? "true" : undefined}
+            className={`flex flex-1 items-center justify-between gap-2 rounded-control border px-3 py-2.5 text-left text-label md:flex-none ${x.key === on ? "border-primary bg-primary-tint font-medium text-primary" : "border-line-2 bg-surface text-ink hover:border-ink-3 hover:bg-ground"}`}
+          >
+            <span>{x.label}</span>
+            <span className="num text-caption text-ink-2">{x.rows.length}</span>
+          </button>
+        ))}
+      </nav>
+      <section aria-label={v.label} className="min-w-0 space-y-3 rounded-panel border border-line-2 bg-surface p-4">
+        <div>
+          <h2 className="text-title font-medium text-ink">{v.label}</h2>
+          <p className="text-caption text-ink-2">{v.note}</p>
+        </div>
+        {v.key === "lines" ? (
+          <OfferLinesTable columns={v.columns} rows={v.rows} canEdit={canEditLines} />
+        ) : v.key === "contracts" ? (
+          <SortTable key={JSON.stringify(initialFilters ?? {})} fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "offerValue", dir: "desc" }} empty="No contract has anything left to offer." />
+        ) : (
+          <SortTable fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" defaultSort={{ key: "readyOn", dir: "asc" }} empty="No production order recorded against today's proposals." />
+        )}
+      </section>
+    </div>
+  );
+}

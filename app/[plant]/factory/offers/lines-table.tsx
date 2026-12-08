@@ -19,6 +19,7 @@ export function OfferLinesTable({ columns, rows, canEdit }: { columns: SortColum
       rowKey="key"
       defaultSort={{ key: "offer", dir: "desc" }}
       empty="Nothing to offer today."
+      fit
       action={{ label: "Part offer", render: (r) => <PartPicker contractNo={String(r.contractNo)} slno={Number(r.slno)} value={r.partChoice as PartChoice} canEdit={canEdit} /> }}
     />
   );
@@ -36,7 +37,7 @@ function PartPicker({ contractNo, slno, value, canEdit }: { contractNo: string; 
     });
   return (
     <div className="flex flex-col gap-1">
-      <Select aria-label={`Part offer for ${contractNo} / ${slno}`} value={value} disabled={!canEdit || pending} onChange={(e) => change(e.target.value)} title={canEdit ? undefined : "Needs the Offers to raise right"} className="min-w-52">
+      <Select aria-label={`Part offer for ${contractNo} / ${slno}`} value={value} disabled={!canEdit || pending} onChange={(e) => change(e.target.value)} title={canEdit ? undefined : "Needs the Offers to raise right"} className="w-full min-w-32">
         {(Object.keys(PART_CHOICE_LABEL) as PartChoice[]).map((k) => (
           <option key={k} value={k}>
             {PART_CHOICE_LABEL[k]}

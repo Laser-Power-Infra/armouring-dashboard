@@ -23,6 +23,8 @@ export type SortColumn = {
   hrefKey?: string;
   /** The cell is a status word: its badge colour by value. Status is always a word, never colour alone. */
   tones?: Record<string, Tone>;
+  /** With `fit`: the column's share of the table width, e.g. "6%". Columns without one share what is left. */
+  width?: string;
 };
 
 const PAGE = 50;
@@ -50,6 +52,7 @@ export function SortTable({
   initialFilters,
   empty = "Nothing to show.",
   action,
+  fit = false,
 }: {
   label: string;
   columns: SortColumn[];
@@ -61,7 +64,11 @@ export function SortTable({
   empty?: string;
   /** A last column of buttons for each row. Only from a client component: a function cannot come from the server. */
   action?: { label: string; render: (row: Record<string, Value>) => ReactNode };
+  /** Fit the page width: headings and cells wrap instead of scrolling sideways. */
+  fit?: boolean;
 }) {
+  const cellCls = fit ? "border-b border-r border-line-2 px-1.5 py-1.5 align-top [overflow-wrap:anywhere]" : cell;
+  const headCls = fit ? "border-b border-r border-line-2 bg-ground px-0 align-bottom text-caption font-normal text-ink-2" : head;
   const [sort, setSort] = useState(defaultSort ?? null);
   const [q, setQ] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>(initialFilters ?? {});
@@ -128,18 +135,18 @@ export function SortTable({
           {view.length === rows.length ? `${rows.length} rows` : `${view.length} of ${rows.length} rows`}
         </span>
       </div>
-      <div className="overflow-x-auto border-l border-t border-line-2">
-        <table className="w-full border-separate border-spacing-0 text-left text-label">
+      <div className={`${fit ? "" : "overflow-x-auto "}border-l border-t border-line-2`}>
+        <table className={`w-full border-separate border-spacing-0 text-left ${fit ? "table-fixed text-caption" : "text-label"}`}>
           <thead>
             <tr>
               {columns.map((c) => {
                 const on = sort?.key === c.key;
                 return (
-                  <th key={c.key} className={head} aria-sort={on ? (sort!.dir === "asc" ? "ascending" : "descending") : "none"}>
+                  <th key={c.key} className={headCls} style={fit && c.width ? { width: c.width } : undefined} aria-sort={on ? (sort!.dir === "asc" ? "ascending" : "descending") : "none"}>
                     <button
                       type="button"
                       onClick={() => toggle(c.key, c.kind)}
-                      className={`flex h-9 w-full items-center gap-1 px-3 hover:text-ink ${c.kind === "number" ? "justify-end" : ""} ${on ? "font-medium text-ink" : ""}`}
+                      className={`flex w-full items-center gap-1 hover:text-ink ${fit ? "min-h-9 px-1.5 py-1 text-left [overflow-wrap:anywhere]" : "h-9 px-3"} ${c.kind === "number" ? "justify-end" : ""} ${on ? "font-medium text-ink" : ""}`}
                     >
                       {c.label}
                       <span aria-hidden className="w-3 text-center">{on ? (sort!.dir === "asc" ? "↑" : "↓") : ""}</span>
@@ -147,23 +154,23 @@ export function SortTable({
                   </th>
                 );
               })}
-              {action && <th className={`${head} px-3`}>{action.label}</th>}
+              {action && <th className={`${headCls} px-1.5`} style={fit ? { width: "9%" } : undefined}>{action.label}</th>}
             </tr>
           </thead>
           <tbody>
             {view.slice(0, shown).map((r) => (
               <tr key={String(r[rowKey])} className="hover:bg-ground">
                 {columns.map((c) => (
-                  <td key={c.key} className={`${cell} ${c.kind === "number" ? "num whitespace-nowrap text-right" : ""}`}>
-                    <CellValue c={c} v={r[c.key]} row={r} />
+                  <td key={c.key} className={`${cellCls} ${c.kind === "number" ? `num text-right ${fit ? "" : "whitespace-nowrap"}` : ""}`}>
+                    <CellValue c={c} v={r[c.key]} row={r} wrap={fit} />
                   </td>
                 ))}
-                {action && <td className={`${cell} whitespace-nowrap`}>{action.render(r)}</td>}
+                {action && <td className={`${cellCls} ${fit ? "" : "whitespace-nowrap"}`}>{action.render(r)}</td>}
               </tr>
             ))}
             {view.length === 0 && (
               <tr>
-                <td className={`${cell} text-ink-2`} colSpan={columns.length + (action ? 1 : 0)}>
+                <td className={`${cellCls} text-ink-2`} colSpan={columns.length + (action ? 1 : 0)}>
                   {filtered ? "No rows match the search or filters." : empty}
                 </td>
               </tr>
@@ -178,10 +185,10 @@ export function SortTable({
   );
 }
 
-function CellValue({ c, v, row }: { c: SortColumn; v: Value; row: Record<string, Value> }) {
+function CellValue({ c, v, row, wrap }: { c: SortColumn; v: Value; row: Record<string, Value>; wrap: boolean }) {
   if (blank(v)) return <span className="text-ink-3">–</span>;
   const text = typeof v === "number" ? (c.format === "km" ? km(v, 2) : v.toLocaleString("en-IN")) : v;
-  if (c.tones) return <Badge tone={c.tones[String(v)] ?? "neutral"}>{text}</Badge>;
+  if (c.tones) return <Badge tone={c.tones[String(v)] ?? "neutral"} wrap={wrap}>{text}</Badge>;
   if (c.href)
     return (
       <Link href={`${c.href}/${encodeURIComponent(String(c.hrefKey ? row[c.hrefKey] : v))}`} className="font-medium text-primary hover:underline">

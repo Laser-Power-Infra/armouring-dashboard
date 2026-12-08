@@ -94,6 +94,6 @@ const tones = {
   neutral: "bg-ground text-ink-2",
 } as const;
 
-export function Badge({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-control px-1.5 py-0.5 text-caption ${tones[tone]}`}>{children}</span>;
+export function Badge({ tone, children, wrap = false }: { tone: keyof typeof tones; children: ReactNode; wrap?: boolean }) {
+  return <span className={`inline-flex items-center ${wrap ? "" : "whitespace-nowrap "}rounded-control px-1.5 py-0.5 text-caption ${tones[tone]}`}>{children}</span>;
 }
