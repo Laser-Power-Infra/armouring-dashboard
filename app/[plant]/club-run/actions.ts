@@ -6,7 +6,8 @@ import { actionDb } from "@/lib/plant-request";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { approveLot, changeClub, pendingFrom, SUPPLY_FROM } from "@/lib/club/club";
 import { failed, isStock, lotChecks, newLotDate, suggestLots } from "@/lib/club/insight";
-import { loadClub, plantToday } from "@/lib/club/load";
+import { isPolyPark, loadClub, plantToday, ppCounts, ppLotMachine } from "@/lib/club/load";
+import { COUNT_MAX, PP_COUNTS } from "@/lib/club/polypark";
 
 const yesNo = (v: string) => (v === "true" ? true : v === "false" ? false : null);
 
@@ -26,7 +27,14 @@ export async function editClubLot(lotNo: string, key: string, value: string): Pr
   let data: Record<string, unknown>;
   if (key === "approvedByMd") {
     if (role !== "admin") return "Only the MD can approve a lot.";
+    // Poly Park: the wire / strip counts are asked first, then the armouring machine is decided and kept on the lot.
+    const pp = v && (await isPolyPark(db)) ? await ppLotMachine(db, lot.lotNo) : null;
+    if (pp && "error" in pp) return pp.error;
     const why = await approveLot(db, user!.email ?? "unknown", lot.lotNo, v);
+    if (!why && pp?.machine) {
+      const rest = (lot.remarks ?? "").split(" · ").filter((x) => x && !x.startsWith("Armouring"));
+      await changeClub(db, user!.email ?? "unknown", "lot", lot.lotNo, { remarks: [...rest, pp.machine].join(" · ") });
+    }
     if (!why) changed();
     return why;
   } else if (key === "sentToPlant") {
@@ -142,7 +150,8 @@ export async function newLotFor(prodOrder: string): Promise<string | null> {
   if ("error" in r) return r.error ?? null;
   const lots = await db.kgpLot.findMany({ select: { lotNo: true, runOrder: true } });
   const n = Math.max(0, ...lots.map((l) => Number(/(\d+)$/.exec(l.lotNo)?.[1] ?? 0))) + 1;
-  const lotNo = `PL-${String(n).padStart(3, "0")}`;
+  // Poly Park lots are numbered PP-001, PP-002 …
+  const lotNo = `${(await isPolyPark(db)) ? "PP" : "PL"}-${String(n).padStart(3, "0")}`;
   await db.kgpLot.create({ data: { lotNo, runOrder: Math.max(0, ...lots.map((l) => l.runOrder)) + 1, approvedByMd: false, sentToPlant: false, status: "Draft", created: new Date(plantToday()), whatClubbed: r.o.cable } });
   await db.clubChange.create({ data: { by, tbl: "lot", key: lotNo, field: "created", newValue: `for ${prodOrder}` } });
   await changeClub(db, by, "order", prodOrder, { lotNo, runOrderInLot: 1, onHold: false, suggestedLot: r.top, promisedOn: r.fg ? new Date(r.fg) : null });
@@ -209,4 +218,22 @@ export async function removeOrder(prodOrder: string): Promise<string | null> {
   ]);
   changed();
   return null;
+}
+
+/** Poly Park "Strip-Wire Count": the MD fills how many wires or strips an armoured cable item has (1–84; blank clears it). */
+export async function setStripWireCount(form: FormData): Promise<void> {
+  const db = await actionDb();
+  const by = await md();
+  if (!by) throw new Error(NOT_MD);
+  const item = String(form.get("item") ?? "");
+  const count = Number(form.get("count"));
+  if (!item || !(await db.kgpOrder.count({ where: { cable: item } }))) throw new Error("No such item.");
+  if (form.get("count") !== "" && !(Number.isInteger(count) && count >= 1 && count <= COUNT_MAX)) throw new Error(`The count is a whole number from 1 to ${COUNT_MAX}.`);
+  const counts = await ppCounts(db);
+  const old = counts[item];
+  if (form.get("count") === "") delete counts[item];
+  else counts[item] = count;
+  await db.setting.upsert({ where: { key: PP_COUNTS }, create: { key: PP_COUNTS, value: counts, description: "Poly Park: wire / strip count per armoured cable item", updatedBy: by }, update: { value: counts, updatedBy: by } });
+  await db.clubChange.create({ data: { by, tbl: "order", key: item.slice(0, 200), field: "stripWireCount", oldValue: old ? String(old) : null, newValue: counts[item] ? String(counts[item]) : null } });
+  changed();
 }

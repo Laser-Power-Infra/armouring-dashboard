@@ -13,6 +13,7 @@
     "build:card1": "node scripts/build-card1.ts",
     "seed:rules": "node scripts/seed-rules.ts",
     "sync:dhulagori": "node scripts/dhulagori-sync.ts",
+    "sync:polypark": "node scripts/polypark-club-sync.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

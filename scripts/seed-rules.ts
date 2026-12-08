@@ -1,9 +1,11 @@
-// Loads one file of MD rules into md_rules: node scripts/seed-rules.ts prisma/data/<file>.json
+// Loads one file of MD rules into md_rules: node scripts/seed-rules.ts prisma/data/<file>.json [plant]
+// plant = an id from lib/plants.ts whose rules these are (default kgp), e.g. dhulagori for Poly Park.
 // Safe to re-run: a rule is added only when its code was never loaded, so a rule changed later is not overwritten.
 // shortcut: a new version of a file does not change rules already loaded; replace those through the MCP update_rule tool.
 import { readFileSync } from "node:fs";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { type Prisma, PrismaClient } from "../lib/generated/prisma/client.ts";
+import { isPlant, PLANTS } from "../lib/plants.ts";
 
 for (const f of [".env.local", ".env"]) {
   try {
@@ -12,15 +14,17 @@ for (const f of [".env.local", ".env"]) {
 }
 
 const file = process.argv[2];
-if (!file || !process.env.DATABASE_URL) {
-  console.error("Usage: node scripts/seed-rules.ts prisma/data/<file>.json   (needs DATABASE_URL in .env)");
+const plantId = process.argv[3] ?? "kgp";
+if (!file || !isPlant(plantId) || !process.env.DATABASE_URL) {
+  console.error(`Usage: node scripts/seed-rules.ts prisma/data/<file>.json [${Object.keys(PLANTS).join(" | ")}]   (needs DATABASE_URL in .env)`);
   process.exit(1);
 }
 
 type RuleIn = { rule_id: string; title: string; rule_text: string; source_date: string; [rest: string]: unknown };
 const { rules, ...header } = JSON.parse(readFileSync(file, "utf8")) as { ruleset: string; rule_count: number; rules: RuleIn[] };
 
-const db = new PrismaClient({ adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL }) });
+const schema = (PLANTS[plantId] as { schema?: string }).schema;
+const db = new PrismaClient({ adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL }, schema ? { schema } : undefined) });
 try {
   if (!header.ruleset || rules.length !== header.rule_count) throw new Error(`${file}: needs a "ruleset" name, and rule_count (${header.rule_count}) must match its ${rules.length} rules`);
   const bad = rules.find((r) => !r.rule_id || !r.title || !r.rule_text || Number.isNaN(Date.parse(r.source_date)));

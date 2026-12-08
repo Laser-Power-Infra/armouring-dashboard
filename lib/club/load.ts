@@ -1,17 +1,22 @@
 // Loads everything the Club & Run plan view, lot checks and new-order inbox need, in one place.
 import type { PrismaClient } from "../generated/prisma/client.ts";
-import { dayOf, expectedDates, lotViews, profileOf, type Eta, type LineIn, type PlanIn, type Profile } from "./insight.ts";
+import { lotMachine, machineFor, PP_COUNTS, PP_RULESET, ppExtra } from "./polypark.ts";
+import { dayOf, expectedDates, isStock, lotViews, profileOf, type Eta, type LineIn, type PlanIn, type Profile } from "./insight.ts";
 
 /** Today in plant time (IST). */
 export const plantToday = (now = new Date()) => new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 
+/** The plant whose database this is follows the Poly Park rules: its rulebook holds that ruleset. */
+export const isPolyPark = (db: Pick<PrismaClient, "setting">) => db.setting.findUnique({ where: { key: PP_RULESET }, select: { key: true } }).then(Boolean);
+
 export async function loadClub(db: PrismaClient, now = new Date()) {
   const today = plantToday(now);
-  const [orders, lots, lines, issue] = await Promise.all([
+  const [orders, lots, lines, issue, polyPark] = await Promise.all([
     db.kgpOrder.findMany(),
     db.kgpLot.findMany({ orderBy: { runOrder: "asc" } }),
     db.kgpOrderLine.findMany({ select: { prodOrder: true, fgType: true, stage: true, sfgItem: true, netQty: true, doneQty: true, balance: true, sfgBom: true } }),
     db.cardIssue.findFirst({ orderBy: [{ issueDate: "desc" }, { rev: "desc" }], select: { id: true, version: true, d0: true, s8PulledAt: true, loadedAt: true } }),
+    isPolyPark(db),
   ]);
   const boms = [...new Set(lines.filter((l) => l.stage === "ARMOURING" && l.sfgBom).map((l) => l.sfgBom!))];
   const [armourRows, planRows, drumRows] = await Promise.all([
@@ -23,12 +28,39 @@ export async function loadClub(db: PrismaClient, now = new Date()) {
   const armourOf = new Map(armourRows.filter((r) => !/ROD/i.test(r.material)).map((r) => [r.sfgBom, r.material]));
   const plan: PlanIn[] = planRows.map((r) => ({ ...r, day: r.day.toISOString().slice(0, 10) }));
   const profiles = new Map<string, Profile>(orders.map((o) => [o.prodOrder, profileOf(o.prodOrder, lines as LineIn[], armourOf, o.finishBalKm ?? 0)]));
+  if (polyPark)
+    for (const o of orders) {
+      const p = profiles.get(o.prodOrder)!;
+      p.insulation ??= o.insulation; // an HT core line does not name its insulation; the finished cable does
+      p.pp = ppExtra(o.mcNo, p);
+    }
   const etas: Map<string, Eta> = expectedDates(orders, lots, profiles, plan, today);
   const views = lotViews(lots, orders, profiles, etas, plan, today);
-  return { today, orders, lots, lines: lines as LineIn[], plan, drums: drumRows, issue, profiles, etas, views };
+  return { polyPark, today, orders, lots, lines: lines as LineIn[], plan, drums: drumRows, issue, profiles, etas, views };
 }
 
 export type ClubData = Awaited<ReturnType<typeof loadClub>>;
+
+/** Wire / strip count per armoured cable item (the cable's name), as the MD filled them. */
+export const ppCounts = async (db: Pick<PrismaClient, "setting">) => ((await db.setting.findUnique({ where: { key: PP_COUNTS } }))?.value ?? {}) as Record<string, number>;
+
+/**
+ * Poly Park, when a lot comes up for approval (PCR-I-01, I-02): every item's wire / strip count is asked first; with
+ * the counts filled, the lot's armouring machine is decided.
+ */
+export async function ppLotMachine(db: PrismaClient, lotNo: string): Promise<{ machine: string | null } | { error: string }> {
+  const [d, counts] = await Promise.all([loadClub(db), ppCounts(db)]);
+  const mine = d.orders.filter((o) => o.lotNo === lotNo && !isStock(o));
+  const ask = [...new Set(mine.filter((o) => !counts[o.cable ?? ""]).map((o) => o.cable ?? o.prodOrder))];
+  if (ask.length) return { error: `How many wires or strips? Fill the count on the Strip-Wire Count tab for: ${ask.join("; ")}.` };
+  const machines = mine.map((o) => {
+    const a = d.profiles.get(o.prodOrder)?.pp?.armour;
+    return { o, machine: a ? machineFor(a, counts[o.cable!]) : null };
+  });
+  const none = machines.filter((m) => !m.machine);
+  if (none.length) return { error: `No armouring machine takes: ${none.map((m) => `${m.o.cable} (${m.o.armour ?? "armour not in the ERP BOM"}, count ${counts[m.o.cable!]})`).join("; ")}.` };
+  return { machine: lotMachine(machines.map((m) => m.machine!)) };
+}
 
 /** The latest snapshot of expected FG dates before today, so the page can show how far each date moved (plan 3.7). */
 export async function prevEtas(db: PrismaClient, today: string) {

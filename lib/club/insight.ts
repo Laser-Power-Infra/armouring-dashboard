@@ -2,6 +2,8 @@
 // rules CR-E-21..29, expected finish dates from the latest production cards, the traffic-jam check and the
 // "what if" delay. Pure functions: the pages load the rows and pass them in.
 
+import { ppChecks, type PpExtra } from "./polypark.ts";
+
 type Day = string; // YYYY-MM-DD
 
 export type OrderIn = {
@@ -64,6 +66,8 @@ export type Profile = {
   stages: Partial<Record<Stage, { done: number; net: number }>>;
   /** The stage still to finish first; "Done" when nothing is left at Kharagpur. */
   pending: string;
+  /** Set for a plant on the Poly Park rules (lib/club/load.ts): its lots are checked by those rules, not CR-E. */
+  pp?: PpExtra;
 };
 
 const sizeIn = (s: string) => {
@@ -121,6 +125,7 @@ const show = (v: string | number | null | undefined) => (v === null || v === und
  * already in it; an empty lot (a new one) passes every "same as the lot" check. `running` = the lot is on a machine now.
  */
 export function lotChecks(o: Profile, lot: Profile[], running: boolean): Check[] {
+  if (o.pp) return ppChecks(o, lot, running);
   // The lot is described by an order SFG still lists; a finished order has no lines left to read it from.
   const first = lot.find((p) => p.conductorSize !== null || p.armoured) ?? lot[0];
   const same = (code: string, label: string, pick: (p: Profile) => string | number | null, blocking = true): Check => {

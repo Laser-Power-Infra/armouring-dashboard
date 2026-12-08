@@ -17,7 +17,7 @@ export const SUPPLY_FROM =["Manufacture", "Dead stock", "Old stock", "Free stock
 /** Kharagpur orders; P126Y is Poly Park. The series alone decides the plant. */
 export const KGP_SERIES = "P726Y";
 
-const STAGE_FIELD = {
+export const STAGE_FIELD = {
   CONDUCTOR: "conductorBalCoreKm",
   INSULATION: "insulationBalCoreKm",
   LAYING: "layingBalKm",
