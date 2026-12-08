@@ -135,7 +135,7 @@ export function SortTable({
           {view.length === rows.length ? `${rows.length} rows` : `${view.length} of ${rows.length} rows`}
         </span>
       </div>
-      <div className={`${fit ? "" : "overflow-x-auto "}border-l border-t border-line-2`}>
+      <div className={`${fit ? "h-[65vh] overflow-y-auto [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 " : "overflow-x-auto "}border-l border-t border-line-2`}>
         <table className={`w-full border-separate border-spacing-0 text-left ${fit ? "table-fixed text-caption" : "text-label"}`}>
           <thead>
             <tr>
