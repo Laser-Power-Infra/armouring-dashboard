@@ -6,7 +6,7 @@ import { mailsForOrder } from "../mail/data.ts";
 import { PV_RULES, scheduleEnd } from "./pv.ts";
 import { loadPvData } from "./pv-sheet.ts";
 import { favourableOffer, offerDays, type PvTiming } from "./pv-timing.ts";
-import { isPartChoice, OFFER_RULES_KEY, offerPlan, offerRulesFrom, type PartChoice } from "./offer-plan.ts";
+import { offeredSoFar, isPartChoice, OFFER_RULES_KEY, offerPlan, offerRulesFrom, type PartChoice } from "./offer-plan.ts";
 import { chainOf, itemView, type Chain, type ContractLine, type ItemView, type PlantOrder } from "./status.ts";
 
 const lineSelect = {
@@ -15,7 +15,7 @@ const lineSelect = {
 } as const;
 
 async function loadChain(db: PrismaClient, where?: { contractNo: string }): Promise<Chain> {
-  const mcs = await db.salesMcLine.findMany({ where, select: { mcNo: true, slno: true, contractNo: true, itemCode: true, stock: true } });
+  const mcs = await db.salesMcLine.findMany({ where, select: { mcNo: true, slno: true, contractNo: true, itemCode: true, stock: true, qtyOffered: true } });
   const mcNos = [...new Set(mcs.map((m) => m.mcNo))];
   const byMc = where ? { mcNo: { in: mcNos } } : undefined;
   const [prodOrders, offers, requests, inspections] = await Promise.all([
@@ -107,7 +107,7 @@ export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
   const dateRules = pvData?.rules.length ? pvData.rules : Object.entries(PV_RULES).flatMap(([code, r]) => (r.offsetDays === null ? [] : [{ code, event: r.event, days: r.offsetDays }]));
   const pv = new Map<string, PvTiming>();
   for (const l of lines) {
-    if (!/^VARIABLE$/i.test(l.rateType ?? "") || l.qtyOrdered - l.qtyOffered <= 0.001) continue;
+    if (!/^VARIABLE$/i.test(l.rateType ?? "") || l.qtyOrdered - offeredSoFar(l, mcs) <= 0.001) continue;
     const days = offerDays(l.pvType, dateRules);
     const rows = pvData?.lines.filter((p) => p.contractNo === l.contractNo && p.itemCode === l.itemCode) ?? [];
     const row = rows.find((p) => !p.offered) ?? rows[0];

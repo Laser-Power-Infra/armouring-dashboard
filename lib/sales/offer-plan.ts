@@ -90,10 +90,20 @@ export type ContractOffer = {
  * Stock on an MC not yet offered: MC stock still holds what was offered but not billed (offered, inspected, DI'd), so
  * that is taken off first.
  */
+/**
+ * Qty already offered for inspection on a contract line. The contract's own count can lag (S426Y-00221: 0 on the contract
+ * while its MC shows 300 offered and inspected), so the most of the contract's offered, inspected, DI and billed counts and
+ * the offered qty on its MCs is taken.
+ */
+export function offeredSoFar(line: Pick<ContractLine, "contractNo" | "itemCode" | "qtyOffered" | "qtyInspected" | "qtyDi" | "qtyBilled">, mcs: Pick<McStock, "contractNo" | "itemCode" | "qtyOffered">[]) {
+  const viaMc = mcs.filter((m) => m.contractNo === line.contractNo && m.itemCode === line.itemCode).reduce((a, m) => a + m.qtyOffered, 0);
+  return Math.max(line.qtyOffered, line.qtyInspected, line.qtyDi, line.qtyBilled, viaMc);
+}
+
 export const freeStock = (m: McStock) => Math.max(0, m.stock - Math.max(0, m.qtyOffered - m.qtyBilled));
 
 export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date, rules: OfferRules = DEFAULT_OFFER_RULES): LineOffer {
-  const toOffer = Math.max(0, line.qtyOrdered - line.qtyOffered);
+  const toOffer = Math.max(0, line.qtyOrdered - offeredSoFar(line, mcs));
   const mine = mcs.filter((m) => m.contractNo === line.contractNo && m.itemCode === line.itemCode && m.qty - m.qtyOffered > EPS);
   const stock = mine.reduce((a, m) => a + freeStock(m), 0);
   const fromStock = Math.min(toOffer, stock);
@@ -155,7 +165,7 @@ export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant
   for (const l of lines) byContract.set(l.contractNo, [...(byContract.get(l.contractNo) ?? []), l]);
   const out: ContractOffer[] = [];
   for (const [contractNo, all] of byContract) {
-    const open = all.filter((l) => l.qtyOrdered - l.qtyOffered > EPS);
+    const open = all.filter((l) => l.qtyOrdered - offeredSoFar(l, mcs) > EPS);
     if (!open.length) continue;
     const value = all.reduce((a, l) => a + (l.rate ?? 0) * l.qtyOrdered, 0);
     const partAllowed = value >= rules.partOfferMinValue;

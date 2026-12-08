@@ -7,7 +7,7 @@ export type ContractLine = {
   qtyOrdered: number; qtyOffered: number; qtyInspected: number; qtyDi: number; qtyBilled: number;
   rateType: string | null; pvType: string | null; planSchedule: string | null; deliveryTerms: string | null;
 };
-export type McLine = { mcNo: string; slno: number; contractNo: string | null; itemCode: string; stock: number };
+export type McLine = { mcNo: string; slno: number; contractNo: string | null; itemCode: string; stock: number; qtyOffered?: number };
 export type ProdLink = { prodOrder: string; mcNo: string; contractNo: string; fgItemCode: string };
 export type Offer = { offerNo: string; slno: number; offerDate: Date | null; proposeDate: Date | null; mcNo: string | null; contractNo: string | null; contractSlno: number | null; itemCode: string; qtyOffered: number; qtyInspected: number; qtyBalance: number };
 export type Request = { reqId: string; mcNo: string; itemCode: string; qty: number; proposeDate: Date | null; requestedAt: Date | null };
@@ -85,7 +85,9 @@ export function itemView(line: ContractLine, chain: Chain, plant: Map<string, Pl
   const stage = working.length ? working.reduce((a, o) => (o.kmLeft > a.kmLeft ? o : a)).stage : mine.length ? "All stages done" : null;
 
   const openOffers = chain.offers.filter((o) => o.qtyBalance > EPS);
-  const toOffer = line.qtyOrdered - line.qtyOffered > EPS;
+  // The contract's offered count can lag its MCs (S426Y-00221): take the most of the two.
+  const offered = Math.max(line.qtyOffered, line.qtyInspected, line.qtyDi, line.qtyBilled, chain.mcs.reduce((a, m) => a + (m.qtyOffered ?? 0), 0));
+  const toOffer = line.qtyOrdered - offered > EPS;
   // A request is a plan: one whose date is more than a week gone is stale (an offer has it now, or it was dropped).
   const fresh = new Date(today.getTime() - 7 * DAY);
   const requests = toOffer ? chain.requests.filter((r) => r.proposeDate && r.proposeDate >= fresh) : [];

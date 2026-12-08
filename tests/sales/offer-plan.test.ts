@@ -130,3 +130,11 @@ describe("PV offer date", () => {
     expect([c.verdict, c.offerOn]).toEqual(["Raise full offer", "2026-12-08"]);
   });
 });
+
+describe("offered qty that only the MC shows", () => {
+  it("drops a line the contract still shows as not offered when its MC was offered in full (S426Y-00221)", () => {
+    const mcs = [mc({ qty: 300, qtyOffered: 300, stock: 192.625 })];
+    const out = offerPlan([line({ qtyOrdered: 300, qtyOffered: 0 })], chainWith(mcs), mcs, new Map(), new Map(), today);
+    expect(out).toEqual([]);
+  });
+});
