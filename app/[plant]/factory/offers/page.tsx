@@ -8,6 +8,7 @@ import { loadOfferPlan } from "@/lib/sales/data";
 import { itemId } from "@/lib/sales/status";
 import { PART_CHOICE_LABEL, rupees } from "@/lib/sales/offer-plan";
 import { OfferLinesTable } from "./lines-table";
+import { PlanToggle } from "./plan-toggle";
 import { factoryMe } from "@/lib/factory/me";
 import { OfferRulesForm } from "./rules-form";
 import { plantOf } from "@/lib/plant-request";
@@ -25,7 +26,8 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   await connection();
   const plant = await plantOf(params);
   const sp = await searchParams;
-  const [{ contracts, rules, rulesSaved, today, inspectionDay, pulledAt, pvPulledAt }, me] = await Promise.all([loadOfferPlan(dbFor(plant)), factoryMe()]);
+  const livePlan = sp.plan === "live";
+  const [{ contracts, rules, rulesSaved, today, inspectionDay, pulledAt, pvPulledAt, plan: planInfo }, me] = await Promise.all([loadOfferPlan(dbFor(plant), livePlan), factoryMe()]);
   const limit = rupees(rules.partOfferMinValue);
   const raise = contracts.filter((c) => c.verdict === "Raise full offer" || c.verdict === "Raise part offer");
   const waiting = contracts.filter((c) => c.verdict === "Wait: full qty needed");
@@ -65,6 +67,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   }));
 
   const lineColumns: SortColumn[] = [
+    { key: "party", label: "Party", kind: "text", filter: true },
     { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id" },
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
     { key: "item", label: "Item", kind: "text" },
@@ -90,6 +93,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
         contract: `${l.contractNo} / ${l.slno}`,
         contractNo: l.contractNo,
         slno: l.slno,
+        party: c.party,
         partChoice: l.partChoice,
         offerOn: l.offerOn,
         pvNote: l.pv?.note ?? "",
@@ -111,6 +115,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   const poColumns: SortColumn[] = [
     { key: "prodOrder", label: "Production order", kind: "text", href: `/${plant}/factory/orders` },
     { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id" },
+    { key: "party", label: "Party", kind: "text", filter: true },
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
     { key: "stage", label: "Stage", kind: "text", filter: true },
     { key: "kmLeft", label: "km left", kind: "number", format: "km" },
@@ -127,6 +132,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
           prodOrder: p.prodOrder,
           id: itemId(l.contractNo, l.slno),
           contract: `${l.contractNo} / ${l.slno}`,
+          party: c.party,
           verdict: c.verdict,
           stage: p.stage,
           kmLeft: p.kmLeft,
@@ -144,6 +150,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
       title="Inspection offers to raise"
       subtitle={`Raised today ${today} for inspection by ${inspectionDay} (${rules.callLeadDays} days ahead). Stock on open MCs plus Club & Run's ready dates; ERP pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST; PV index and factors read ${pvPulledAt ? dateTime(pvPulledAt) : "–"} IST.`}
     >
+      <PlanToggle live={planInfo.live} asOf={planInfo.asOf ? (planInfo.live ? `${dateTime(planInfo.asOf)} IST` : planInfo.asOf.toISOString().slice(0, 10)) : "– (no snapshot yet)"} />
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-5">
         <Stat label="Contracts to offer today" value={int(raise.length)} />
         <Stat label="Offer qty" value={km(raise.reduce((a, c) => a + c.offer, 0), 1)} unit="km" />

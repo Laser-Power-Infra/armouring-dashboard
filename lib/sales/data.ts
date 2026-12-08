@@ -1,6 +1,6 @@
 // Phase 1c: what the Items pages and the order page's chain read. Server only.
 import type { PrismaClient } from "../generated/prisma/client.ts";
-import { plantToday } from "../club/load.ts";
+import { loadClub, plantToday } from "../club/load.ts";
 import { loadOrders } from "../factory/data.ts";
 import { mailsForOrder } from "../mail/data.ts";
 import { PV_RULES, scheduleEnd } from "./pv.ts";
@@ -27,12 +27,20 @@ async function loadChain(db: PrismaClient, where?: { contractNo: string }): Prom
   return { mcs, prodOrders, offers, requests, inspections };
 }
 
-/** This plant's orders by production order, and Club & Run's latest expected FG date of each. */
-async function plantSide(db: PrismaClient) {
-  const [{ rows }, latest] = await Promise.all([loadOrders(db), db.clubEta.findFirst({ orderBy: { day: "desc" }, select: { day: true } })]);
-  const etas = latest ? await db.clubEta.findMany({ where: { day: latest.day }, select: { prodOrder: true, fgReady: true } }) : [];
+/**
+ * This plant's orders by production order, and Club & Run's expected FG date of each: the day's stored snapshot, or with
+ * `live` worked out now from the current plan, so a change made in the plan today shows at once.
+ */
+async function plantSide(db: PrismaClient, live = false) {
+  const { rows } = await loadOrders(db);
   const plant = new Map<string, PlantOrder>(rows.map((r) => [r.prodOrder, { prodOrder: r.prodOrder, stage: r.stage, kmLeft: r.kmLeft }]));
-  return { plant, eta: new Map(etas.map((e) => [e.prodOrder, e.fgReady])) };
+  if (live) {
+    const { etas } = await loadClub(db);
+    return { plant, eta: new Map([...etas.values()].map((e) => [e.prodOrder, e.fgReady ? new Date(`${e.fgReady}T00:00:00Z`) : null])), etaAsOf: new Date(), live: true };
+  }
+  const latest = await db.clubEta.findFirst({ orderBy: { day: "desc" }, select: { day: true } });
+  const etas = latest ? await db.clubEta.findMany({ where: { day: latest.day }, select: { prodOrder: true, fgReady: true } }) : [];
+  return { plant, eta: new Map(etas.map((e) => [e.prodOrder, e.fgReady])), etaAsOf: latest?.day ?? null, live: false };
 }
 
 export async function lastSalesSync(db: PrismaClient) {
@@ -80,12 +88,12 @@ export async function itemsForOrder(db: PrismaClient, prodOrder: string) {
 }
 
 /** Today's inspection offers to raise, per contract (lib/sales/offer-plan.ts). */
-export async function loadOfferPlan(db: PrismaClient) {
+export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
   const [lines, chain, mcs, side, sync, saved, picks, pvData] = await Promise.all([
     db.salesContractLine.findMany({ select: { ...lineSelect, rate: true }, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] }),
     loadChain(db),
     db.salesMcLine.findMany({ select: { mcNo: true, slno: true, contractNo: true, itemCode: true, qty: true, qtyOffered: true, qtyBilled: true, stock: true } }),
-    plantSide(db),
+    plantSide(db, livePlan),
     lastSalesSync(db),
     db.setting.findUnique({ where: { key: OFFER_RULES_KEY } }),
     db.offerPartChoice.findMany(),
@@ -109,6 +117,7 @@ export async function loadOfferPlan(db: PrismaClient) {
   return {
     contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day, rules, choices, pv),
     pvPulledAt: pvData?.pulledAt ?? null,
+    plan: { live: side.live, asOf: side.etaAsOf },
     rules,
     rulesSaved: saved ? { by: saved.updatedBy, at: saved.updatedAt } : null,
     today,
