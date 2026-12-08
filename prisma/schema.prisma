@@ -1564,3 +1564,17 @@ model InspectionVisit {
 
   @@map("inspection_visits")
 }
+
+/// MD rule R5: where each production order is to be delivered, recorded within 3 days of issue (lib/sales/delivery.ts).
+/// issuedOn = the day the order first appeared in the ERP copy; null = already open when tracking started (09-Dec-26).
+model ProdOrderDelivery {
+  prodOrder      String    @id @map("prod_order")
+  issuedOn       DateTime? @map("issued_on") @db.Date
+  location       String?
+  notKnown       Boolean   @default(false) @map("not_known")
+  expectedDiDate DateTime? @map("expected_di_date") @db.Date
+  updatedBy      String?   @map("updated_by")
+  updatedAt      DateTime? @map("updated_at") @db.Timestamptz
+
+  @@map("prod_order_delivery")
+}
