@@ -12,6 +12,7 @@ import { syncRmLedger, syncStageCosts } from "@/lib/factory/cost-sync";
 import { syncMcBoms } from "@/lib/factory/mc-bom-sync";
 import { syncSaleBills } from "@/lib/sales/sale-bills";
 import { syncSales } from "@/lib/sales/sync";
+import { syncPvSheet } from "@/lib/sales/pv-sheet";
 
 // Scheduled copy of the sales chain (phase 1c) from the SFG Data API, the ERP item master and the Bobbin Log sheet,
 // e.g. hourly from n8n. Kharagpur only, like the
@@ -69,8 +70,13 @@ export async function POST(req: Request) {
       async (l) => ({ ok: true, ...l, stages: await syncStageCosts(db) }),
       (e: Error) => ({ ok: false, error: e.message }),
     );
+    // PV index (circular and provisional months), contract factors and date rules, for the favourable offer date.
+    const pv = await syncPvSheet(db).then(
+      (p) => ({ ok: true, ...p }),
+      (e: Error) => ({ ok: false, error: e.message }),
+    );
     changedOutside();
-    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills, mcBoms, costs }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok && mcBoms.ok && costs.ok ? 200 : 502 });
+    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills, mcBoms, costs, pv }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok && mcBoms.ok && costs.ok && pv.ok ? 200 : 502 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }

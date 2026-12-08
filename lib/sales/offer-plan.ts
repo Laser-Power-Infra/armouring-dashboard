@@ -3,6 +3,7 @@
 // by the inspection day. A contract worth at least the part-offer value may be offered in part (part inspection scheme);
 // a smaller one only when every open line can be offered in full. Both numbers are settings (OFFER_RULES_KEY), changed on
 // the Offers page; the defaults below apply only until someone saves them.
+import type { PvTiming } from "./pv-timing.ts";
 import { chainOf, type Chain, type ContractLine, type PlantOrder } from "./status.ts";
 
 /** A person's call on one contract line: "yes" part offer acceptable, "no" not acceptable; "auto" (no choice saved) = by order value. */
@@ -32,7 +33,7 @@ const EPS = 0.001;
 export type PlanLine = ContractLine & { rate: number | null };
 export type McStock = { mcNo: string; slno: number; contractNo: string | null; itemCode: string; qty: number; qtyOffered: number; qtyBilled: number; stock: number };
 
-export const OFFER_VERDICT = ["Raise full offer", "Raise part offer", "Wait: full qty needed", "Nothing ready"] as const;
+export const OFFER_VERDICT = ["Raise full offer", "Raise part offer", "Hold: PV better later", "Wait: full qty needed", "Nothing ready"] as const;
 export type OfferVerdict = (typeof OFFER_VERDICT)[number];
 
 export type LineOffer = {
@@ -56,6 +57,10 @@ export type LineOffer = {
   partChoice: PartChoice;
   partOk: boolean;
   offerNow: number;
+  /** Variable-price line whose PV is fixed by the offer date: the favourable offer date from the provisional/circular index. */
+  pv: PvTiming | null;
+  /** Today, or the favourable PV date when that is later. */
+  offerOn: string;
   /** A request to offer this item, entered in the SFG dashboard in the last week or for a later day. */
   requested: string | null;
 };
@@ -70,6 +75,8 @@ export type ContractOffer = {
   value: number;
   partAllowed: boolean;
   verdict: OfferVerdict;
+  /** Today, or when every line that can go is better offered later for PV, the earliest of their favourable dates. */
+  offerOn: string;
   toOffer: number;
   fromStock: number;
   fromProduction: number;
@@ -117,6 +124,8 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
     partChoice: "auto",
     partOk: true,
     offerNow: offer,
+    pv: null,
+    offerOn: today.toISOString().slice(0, 10),
     short: Math.max(0, toOffer - offer),
     noReadyDate: working.filter((o) => !eta.get(o.prodOrder)).map((o) => o.prodOrder),
     prodOrders: chain.prodOrders.map((p): ProdOrderUse => {
@@ -140,7 +149,8 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
  * its full qty. Lines left to the order value follow the contract: at or over the part-offer value, what is ready; under it,
  * nothing until every such line can go in full.
  */
-export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date, rules: OfferRules = DEFAULT_OFFER_RULES, choices: Map<string, PartChoice> = new Map()): ContractOffer[] {
+export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date, rules: OfferRules = DEFAULT_OFFER_RULES, choices: Map<string, PartChoice> = new Map(), pv: Map<string, PvTiming> = new Map()): ContractOffer[] {
+  const todayDay = today.toISOString().slice(0, 10);
   const byContract = new Map<string, PlanLine[]>();
   for (const l of lines) byContract.set(l.contractNo, [...(byContract.get(l.contractNo) ?? []), l]);
   const out: ContractOffer[] = [];
@@ -149,7 +159,10 @@ export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant
     if (!open.length) continue;
     const value = all.reduce((a, l) => a + (l.rate ?? 0) * l.qtyOrdered, 0);
     const partAllowed = value >= rules.partOfferMinValue;
-    const raw = open.map((l) => ({ ...lineOffer(l, chainOf(l, chain), mcs, plant, eta, today, rules), partChoice: choices.get(`${l.contractNo}_${l.slno}`) ?? ("auto" as PartChoice) }));
+    const raw = open.map((l) => {
+      const t = pv.get(`${l.contractNo}_${l.slno}`) ?? null;
+      return { ...lineOffer(l, chainOf(l, chain), mcs, plant, eta, today, rules), partChoice: choices.get(`${l.contractNo}_${l.slno}`) ?? ("auto" as PartChoice), pv: t, offerOn: t && t.bestDate > todayDay ? t.bestDate : todayDay };
+    });
     const autoFull = raw.filter((l) => l.partChoice === "auto").every((l) => l.short <= EPS);
     const ls = raw.map((l) => {
       const partOk = l.partChoice === "yes" || (l.partChoice === "auto" && partAllowed);
@@ -159,7 +172,9 @@ export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant
     const sum = (k: "toOffer" | "fromStock" | "fromProduction" | "offer" | "offerNow" | "short") => ls.reduce((a, l) => a + l[k], 0);
     const offer = sum("offerNow");
     const full = ls.every((l) => l.short <= EPS);
-    const verdict: OfferVerdict = offer <= EPS ? (sum("offer") > EPS ? "Wait: full qty needed" : "Nothing ready") : full ? "Raise full offer" : "Raise part offer";
+    const going = ls.filter((l) => l.offerNow > EPS);
+    const hold = going.length > 0 && going.every((l) => l.offerOn > todayDay);
+    const verdict: OfferVerdict = offer <= EPS ? (sum("offer") > EPS ? "Wait: full qty needed" : "Nothing ready") : hold ? "Hold: PV better later" : full ? "Raise full offer" : "Raise part offer";
     const head = all[0];
     out.push({
       contractNo,
@@ -169,6 +184,7 @@ export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant
       value,
       partAllowed,
       verdict,
+      offerOn: hold ? going.map((l) => l.offerOn).sort()[0] : todayDay,
       toOffer: sum("toOffer"),
       fromStock: sum("fromStock"),
       fromProduction: sum("fromProduction"),

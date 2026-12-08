@@ -18,17 +18,18 @@ export const instant = false;
 /** ₹ in lakh, the way the contracts are read: 1 Cr = 100 lakh. */
 const lakh = (v: number) => Math.round(v / 1e3) / 100;
 
-const TONES = { "Raise full offer": "good", "Raise part offer": "good", "Wait: full qty needed": "warning", "Nothing ready": "neutral" } as const;
+const TONES = { "Raise full offer": "good", "Raise part offer": "good", "Hold: PV better later": "warning", "Wait: full qty needed": "warning", "Nothing ready": "neutral" } as const;
 
 /** The inspection offer to raise today against each client contract: stock on its open MCs plus what is ready by the inspection day. */
 export default async function OffersPage({ params, searchParams }: PageProps<"/[plant]/factory/offers">) {
   await connection();
   const plant = await plantOf(params);
   const sp = await searchParams;
-  const [{ contracts, rules, rulesSaved, today, inspectionDay, pulledAt }, me] = await Promise.all([loadOfferPlan(dbFor(plant)), factoryMe()]);
+  const [{ contracts, rules, rulesSaved, today, inspectionDay, pulledAt, pvPulledAt }, me] = await Promise.all([loadOfferPlan(dbFor(plant)), factoryMe()]);
   const limit = rupees(rules.partOfferMinValue);
   const raise = contracts.filter((c) => c.verdict === "Raise full offer" || c.verdict === "Raise part offer");
   const waiting = contracts.filter((c) => c.verdict === "Wait: full qty needed");
+  const held = contracts.filter((c) => c.verdict === "Hold: PV better later");
   const initialFilters = typeof sp.verdict === "string" ? { verdict: sp.verdict } : undefined;
 
   const contractColumns: SortColumn[] = [
@@ -36,6 +37,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     { key: "party", label: "Party", kind: "text", filter: true },
     { key: "owner", label: "Marketing", kind: "text", filter: true },
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
+    { key: "offerOn", label: "Offer on", kind: "text" },
     { key: "scheme", label: "Scheme", kind: "text", filter: true },
     { key: "value", label: "Order value ₹ lakh", kind: "number", format: "num" },
     { key: "toOffer", label: "Left to offer", kind: "number", format: "km" },
@@ -51,6 +53,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     party: c.party,
     owner: c.owner,
     verdict: c.verdict,
+    offerOn: c.offerOn,
     scheme: c.partAllowed ? `Part inspection (≥ ${limit})` : `Full only (< ${limit})`,
     value: lakh(c.value),
     toOffer: c.toOffer,
@@ -66,6 +69,8 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
     { key: "item", label: "Item", kind: "text" },
     { key: "um", label: "Unit", kind: "text" },
+    { key: "offerOn", label: "Offer on", kind: "text" },
+    { key: "pvNote", label: "PV (favourable offer date)", kind: "text" },
     { key: "partRule", label: "Part offer rule", kind: "text", filter: true, tones: { "Part offer acceptable": "good", "Part offer not acceptable": "warning" } },
     { key: "mcNos", label: "Open MC", kind: "text" },
     { key: "prodOrders", label: "Production orders", kind: "text" },
@@ -86,6 +91,8 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
         contractNo: l.contractNo,
         slno: l.slno,
         partChoice: l.partChoice,
+        offerOn: l.offerOn,
+        pvNote: l.pv?.note ?? "",
         partRule: l.partChoice === "auto" ? `${PART_CHOICE_LABEL.auto}: ${l.partOk ? "part allowed" : "full only"}` : PART_CHOICE_LABEL[l.partChoice],
         verdict: c.verdict,
         item: l.item,
@@ -135,12 +142,13 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
       plant={plant}
       page="/offers"
       title="Inspection offers to raise"
-      subtitle={`Raised today ${today} for inspection by ${inspectionDay} (${rules.callLeadDays} days ahead). Stock on open MCs plus Club & Run's ready dates; ERP pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST.`}
+      subtitle={`Raised today ${today} for inspection by ${inspectionDay} (${rules.callLeadDays} days ahead). Stock on open MCs plus Club & Run's ready dates; ERP pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST; PV index and factors read ${pvPulledAt ? dateTime(pvPulledAt) : "–"} IST.`}
     >
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-5">
         <Stat label="Contracts to offer today" value={int(raise.length)} />
         <Stat label="Offer qty" value={km(raise.reduce((a, c) => a + c.offer, 0), 1)} unit="km" />
         <Stat label="Offer value" value={km(raise.reduce((a, c) => a + c.offerValue, 0) / 1e7, 2)} unit="₹ Cr" />
+        <Stat label="Held for a better PV date" value={int(held.length)} tone={held.length ? "warning" : undefined} />
         <Stat label={`Under ${limit}, waiting for full qty`} value={int(waiting.length)} tone={waiting.length ? "warning" : undefined} />
       </div>
       <Panel id="rules" title="Offer rules" subtitle={`Days between raising the call and the inspection, and the order value from which a part offer may be raised. ${rulesSaved ? `Saved by ${rulesSaved.by ?? "–"}, ${dateTime(rulesSaved.at)} IST.` : "Not saved yet: the defaults apply."}`} glyph="list">
@@ -149,7 +157,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
       <Panel
         id="contracts"
         title="By contract"
-        subtitle={`A contract of ${limit} or more is proposed under the part inspection scheme with whatever is ready; a smaller one only when every open line can be offered in full. Order value = rate × ordered qty.`}
+        subtitle={`A contract of ${limit} or more is proposed under the part inspection scheme with whatever is ready; a smaller one only when every open line can be offered in full. Order value = rate × ordered qty. Variable-price lines whose PV is fixed by the offer date are offered on their favourable date: the offer date whose index month (circular, or provisional for the latest month) gives the highest PV, up to the schedule end.`}
         glyph="list"
       >
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="Offers by contract" columns={contractColumns} rows={contractRows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "offerValue", dir: "desc" }} empty="No contract has anything left to offer." />

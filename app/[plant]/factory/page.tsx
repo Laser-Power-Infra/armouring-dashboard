@@ -114,6 +114,9 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
             <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Raise part offer")}`} className="font-medium text-primary hover:underline">
               {int(offerCount("Raise part offer"))} part offer(s)
             </Link>
+            <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Hold: PV better later")}`} className="font-medium text-primary hover:underline">
+              {int(offerCount("Hold: PV better later"))} held for a better PV date
+            </Link>
             <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Wait: full qty needed")}`} className="font-medium text-primary hover:underline">
               {int(offerCount("Wait: full qty needed"))} under {rupees(offers.rules.partOfferMinValue)} waiting for full qty
             </Link>

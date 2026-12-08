@@ -117,3 +117,16 @@ describe("part offer choice per line", () => {
     expect([c.verdict, c.offer]).toEqual(["Raise full offer", 10]);
   });
 });
+
+describe("PV offer date", () => {
+  const full = [mc({ stock: 10 })];
+  const timing = (bestDate: string) => new Map([["S426Y-00001_1", { status: "ok" as const, todayMonth: "2026-11-01", bestMonth: "2026-12-01", bestDate, pvToday: 100, pvBest: 200, provisional: true, note: "" }]]);
+  it("holds a contract whose lines are better offered later", () => {
+    const [c] = offerPlan([line({})], chainWith(full), full, new Map(), new Map(), today, undefined, undefined, timing("2026-12-31"));
+    expect([c.verdict, c.offerOn, c.lines[0].offerOn]).toEqual(["Hold: PV better later", "2026-12-31", "2026-12-31"]);
+  });
+  it("raises today when today is the favourable date", () => {
+    const [c] = offerPlan([line({})], chainWith(full), full, new Map(), new Map(), today, undefined, undefined, timing("2026-12-08"));
+    expect([c.verdict, c.offerOn]).toEqual(["Raise full offer", "2026-12-08"]);
+  });
+});
