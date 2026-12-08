@@ -59,8 +59,17 @@ export type LineOffer = {
   offerNow: number;
   /** Variable-price line whose PV is fixed by the offer date: the favourable offer date from the provisional/circular index. */
   pv: PvTiming | null;
-  /** Today, or the favourable PV date when that is later. */
-  offerOn: string;
+  /** Proposed offer date: when the qty this line may go with is in stock or ready by the inspection after it (part
+   * allowed: the first date any is; full only: the date all of it is), moved to the favourable PV date when that is
+   * later. Null when stock and the plan's ready dates never cover it. */
+  offerOn: string | null;
+  /** Qty that can be offered on the proposed date. */
+  qtyOn: number;
+  /** First date any qty can be offered, and the date the whole qty can; null when the plan does not get there. */
+  firstDate: string | null;
+  fullDate: string | null;
+  /** Qty offerable by offer date: stock now plus production whose ready date is within the call lead after the date. */
+  steps: { date: string; qty: number }[];
   /** A request to offer this item, entered in the SFG dashboard in the last week or for a later day. */
   requested: string | null;
 };
@@ -75,8 +84,8 @@ export type ContractOffer = {
   value: number;
   partAllowed: boolean;
   verdict: OfferVerdict;
-  /** Today, or when every line that can go is better offered later for PV, the earliest of their favourable dates. */
-  offerOn: string;
+  /** Today when something goes today (later when PV says hold); else the earliest proposed date of its lines. */
+  offerOn: string | null;
   toOffer: number;
   fromStock: number;
   fromProduction: number;
@@ -100,6 +109,10 @@ export function offeredSoFar(line: Pick<ContractLine, "contractNo" | "itemCode" 
   return Math.max(line.qtyOffered, line.qtyInspected, line.qtyDi, line.qtyBilled, viaMc);
 }
 
+const day = (d: Date) => d.toISOString().slice(0, 10);
+/** Qty offerable on a date, from a line's steps. */
+export const qtyAt = (steps: { date: string; qty: number }[], date: string | null) => (date ? (steps.filter((s) => s.date <= date).at(-1)?.qty ?? 0) : 0);
+
 export const freeStock = (m: McStock) => Math.max(0, m.stock - Math.max(0, m.qtyOffered - m.qtyBilled));
 
 export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date, rules: OfferRules = DEFAULT_OFFER_RULES): LineOffer {
@@ -115,6 +128,16 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
   const ready = byKm ? working.filter((o) => { const d = eta.get(o.prodOrder); return !!d && d <= inspectionDay; }).reduce((a, o) => a + o.kmLeft, 0) : 0;
   const fromProduction = Math.min(toOffer - fromStock, ready);
   const offer = fromStock + fromProduction;
+
+  // Offer dates ahead: today, then each day a production order's ready date comes within the call lead.
+  const lead = rules.callLeadDays * DAY;
+  const ahead = byKm
+    ? working.flatMap((o) => { const d = eta.get(o.prodOrder); return d ? [{ t: Math.max(today.getTime(), d.getTime() - lead), km: o.kmLeft }] : []; })
+    : [];
+  const times = [...new Set([today.getTime(), ...ahead.map((a) => a.t)])].sort((a, b) => a - b);
+  const steps = times.map((t) => ({ date: day(new Date(t)), qty: Math.min(toOffer, stock + ahead.filter((a) => a.t <= t).reduce((x, a) => x + a.km, 0)) }));
+  const firstDate = steps.find((s) => s.qty > EPS)?.date ?? null;
+  const fullDate = steps.find((s) => s.qty >= toOffer - EPS)?.date ?? null;
 
   const fresh = new Date(today.getTime() - rules.callLeadDays * DAY);
   const mcNos = new Set(chain.mcs.map((m) => m.mcNo));
@@ -135,7 +158,11 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
     partOk: true,
     offerNow: offer,
     pv: null,
-    offerOn: today.toISOString().slice(0, 10),
+    offerOn: firstDate,
+    qtyOn: qtyAt(steps, firstDate),
+    firstDate,
+    fullDate,
+    steps,
     short: Math.max(0, toOffer - offer),
     noReadyDate: working.filter((o) => !eta.get(o.prodOrder)).map((o) => o.prodOrder),
     prodOrders: chain.prodOrders.map((p): ProdOrderUse => {
@@ -159,7 +186,7 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
  * its full qty. Lines left to the order value follow the contract: at or over the part-offer value, what is ready; under it,
  * nothing until every such line can go in full.
  */
-export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date, rules: OfferRules = DEFAULT_OFFER_RULES, choices: Map<string, PartChoice> = new Map(), pv: Map<string, PvTiming> = new Map()): ContractOffer[] {
+export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date, rules: OfferRules = DEFAULT_OFFER_RULES, choices: Map<string, PartChoice> = new Map(), pvAt: (lineId: string, from: Date) => PvTiming | null = () => null): ContractOffer[] {
   const todayDay = today.toISOString().slice(0, 10);
   const byContract = new Map<string, PlanLine[]>();
   for (const l of lines) byContract.set(l.contractNo, [...(byContract.get(l.contractNo) ?? []), l]);
@@ -169,21 +196,24 @@ export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant
     if (!open.length) continue;
     const value = all.reduce((a, l) => a + (l.rate ?? 0) * l.qtyOrdered, 0);
     const partAllowed = value >= rules.partOfferMinValue;
-    const raw = open.map((l) => {
-      const t = pv.get(`${l.contractNo}_${l.slno}`) ?? null;
-      return { ...lineOffer(l, chainOf(l, chain), mcs, plant, eta, today, rules), partChoice: choices.get(`${l.contractNo}_${l.slno}`) ?? ("auto" as PartChoice), pv: t, offerOn: t && t.bestDate > todayDay ? t.bestDate : todayDay };
-    });
-    const autoFull = raw.filter((l) => l.partChoice === "auto").every((l) => l.short <= EPS);
+    const raw = open.map((l) => ({ ...lineOffer(l, chainOf(l, chain), mcs, plant, eta, today, rules), partChoice: choices.get(`${l.contractNo}_${l.slno}`) ?? ("auto" as PartChoice) }));
+    const autos = raw.filter((l) => l.partChoice === "auto");
+    const autoFull = autos.every((l) => l.short <= EPS);
+    // Under the part-offer value, lines left to the order value go together: on the day the last of them is full.
+    const togetherOn = autos.every((l) => l.fullDate) ? autos.map((l) => l.fullDate!).sort().at(-1) ?? null : null;
     const ls = raw.map((l) => {
       const partOk = l.partChoice === "yes" || (l.partChoice === "auto" && partAllowed);
       const goes = l.short <= EPS ? (l.partChoice !== "auto" || partAllowed || autoFull) : partOk;
-      return { ...l, partOk, offerNow: goes ? l.offer : 0 };
+      const proposed = partOk ? l.firstDate : l.partChoice === "no" ? l.fullDate : togetherOn;
+      const t = proposed ? pvAt(`${l.contractNo}_${l.slno}`, new Date(`${proposed}T00:00:00Z`)) : null;
+      const offerOn = proposed && t && t.bestDate > proposed ? t.bestDate : proposed;
+      return { ...l, partOk, offerNow: goes ? l.offer : 0, pv: t, offerOn, qtyOn: qtyAt(l.steps, offerOn) };
     });
     const sum = (k: "toOffer" | "fromStock" | "fromProduction" | "offer" | "offerNow" | "short") => ls.reduce((a, l) => a + l[k], 0);
     const offer = sum("offerNow");
     const full = ls.every((l) => l.short <= EPS);
     const going = ls.filter((l) => l.offerNow > EPS);
-    const hold = going.length > 0 && going.every((l) => l.offerOn > todayDay);
+    const hold = going.length > 0 && going.every((l) => !!l.offerOn && l.offerOn > todayDay);
     const verdict: OfferVerdict = offer <= EPS ? (sum("offer") > EPS ? "Wait: full qty needed" : "Nothing ready") : hold ? "Hold: PV better later" : full ? "Raise full offer" : "Raise part offer";
     const head = all[0];
     out.push({
@@ -194,7 +224,7 @@ export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant
       value,
       partAllowed,
       verdict,
-      offerOn: hold ? going.map((l) => l.offerOn).sort()[0] : todayDay,
+      offerOn: hold ? going.map((l) => l.offerOn!).sort()[0] : offer > EPS ? todayDay : (ls.map((l) => l.offerOn).filter((d): d is string => !!d).sort()[0] ?? null),
       toOffer: sum("toOffer"),
       fromStock: sum("fromStock"),
       fromProduction: sum("fromProduction"),

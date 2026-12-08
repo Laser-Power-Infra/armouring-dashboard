@@ -39,7 +39,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     { key: "party", label: "Party", kind: "text", filter: true },
     { key: "owner", label: "Marketing", kind: "text", filter: true },
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
-    { key: "offerOn", label: "Offer on", kind: "text" },
+    { key: "offerOn", label: "Proposed offer date", kind: "text" },
     { key: "scheme", label: "Scheme", kind: "text", filter: true },
     { key: "value", label: "Order value ₹ lakh", kind: "number", format: "num" },
     { key: "toOffer", label: "Left to offer", kind: "number", format: "km" },
@@ -55,7 +55,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     party: c.party,
     owner: c.owner,
     verdict: c.verdict,
-    offerOn: c.offerOn,
+    offerOn: c.offerOn ?? "Not covered by plan",
     scheme: c.partAllowed ? `Part inspection (≥ ${limit})` : `Full only (< ${limit})`,
     value: lakh(c.value),
     toOffer: c.toOffer,
@@ -70,9 +70,10 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     { key: "party", label: "Party", kind: "text", filter: true, width: "8%" },
     { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id", width: "7%" },
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES, width: "7%" },
-    { key: "item", label: "Item", kind: "text", width: "10%" },
-    { key: "um", label: "Unit", kind: "text", width: "3.5%" },
-    { key: "offerOn", label: "Offer on", kind: "text", width: "5%" },
+    { key: "item", label: "Item (unit)", kind: "text", width: "10%" },
+    { key: "offerOn", label: "Proposed offer date", kind: "text", width: "6%" },
+    { key: "qtyOn", label: "Qty on that date", kind: "number", format: "km" },
+    { key: "fullDate", label: "Full qty ready to offer", kind: "text", width: "6%" },
     { key: "pvNote", label: "PV (favourable offer date)", kind: "text", width: "8%" },
     { key: "partRule", label: "Part offer rule", kind: "text", filter: true, tones: { "Part offer acceptable": "good", "Part offer not acceptable": "warning" }, width: "8%" },
     { key: "mcNos", label: "Open MC", kind: "text" },
@@ -80,12 +81,11 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     { key: "toOffer", label: "Left to offer", kind: "number", format: "km" },
     { key: "fromStock", label: "In stock now", kind: "number", format: "km" },
     { key: "fromProduction", label: `Ready by ${inspectionDay}`, kind: "number", format: "km" },
-    { key: "offer", label: "Offer qty", kind: "number", format: "km" },
+    { key: "offer", label: "Offer qty today", kind: "number", format: "km" },
     { key: "short", label: "Short", kind: "number", format: "km" },
     { key: "note", label: "Note", kind: "text" },
   ];
   const lineRows = contracts
-    .filter((c) => c.verdict !== "Nothing ready")
     .flatMap((c) =>
       c.lines.map((l) => ({
         key: `${l.contractNo}_${l.slno}`,
@@ -95,12 +95,13 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
         slno: l.slno,
         party: c.party,
         partChoice: l.partChoice,
-        offerOn: l.offerOn,
+        offerOn: l.offerOn ?? "Not covered by plan",
+        qtyOn: l.qtyOn,
+        fullDate: l.fullDate ?? "Not covered by plan",
         pvNote: l.pv?.note ?? "",
         partRule: l.partChoice === "auto" ? `Order value: ${l.partOk ? "part allowed" : "full only"}` : PART_CHOICE_LABEL[l.partChoice],
         verdict: c.verdict,
-        item: l.item,
-        um: l.um,
+        item: `${l.item} (${l.um ?? "–"})`,
         mcNos: l.mcNos.join(", "),
         prodOrders: l.prodOrders.length ? `${l.prodOrders.slice(0, 2).map((p) => p.prodOrder).join(", ")}${l.prodOrders.length > 2 ? ` +${l.prodOrders.length - 2} more` : ""}` : "None recorded",
         toOffer: l.toOffer,
@@ -124,7 +125,6 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     { key: "why", label: "Why", kind: "text", filter: true },
   ];
   const poRows = contracts
-    .filter((c) => c.verdict !== "Nothing ready")
     .flatMap((c) =>
       c.lines.flatMap((l) =>
         l.prodOrders.map((p) => ({
@@ -177,7 +177,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
           {
             key: "lines",
             label: "Offer lines",
-            note: `Each contract line of the proposals, with the open MC to offer it against. Part offer: acceptable offers what is ready, not acceptable only the full qty; as per order value follows the contract (${limit} or more: part allowed).`,
+            note: `Every contract line with qty left to offer, with its proposed offer date: the first date its qty is in stock or ready by the inspection after it (all of it when a part offer is not allowed), moved to the favourable PV date for variable-price lines. Part offer: acceptable offers what is ready, not acceptable only the full qty; as per order value follows the contract (${limit} or more: part allowed).`,
             columns: lineColumns,
             rows: lineRows,
           },

@@ -6,7 +6,7 @@ import { mailsForOrder } from "../mail/data.ts";
 import { PV_RULES, scheduleEnd } from "./pv.ts";
 import { loadPvData } from "./pv-sheet.ts";
 import { favourableOffer, offerDays, type PvTiming } from "./pv-timing.ts";
-import { offeredSoFar, isPartChoice, OFFER_RULES_KEY, offerPlan, offerRulesFrom, type PartChoice } from "./offer-plan.ts";
+import { isPartChoice, OFFER_RULES_KEY, offerPlan, offerRulesFrom, type PartChoice } from "./offer-plan.ts";
 import { chainOf, itemView, type Chain, type ContractLine, type ItemView, type PlantOrder } from "./status.ts";
 
 const lineSelect = {
@@ -105,17 +105,18 @@ export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
   const day = new Date(`${today}T00:00:00Z`);
   // PV code date rules: the sheet's map, else the ones known in code.
   const dateRules = pvData?.rules.length ? pvData.rules : Object.entries(PV_RULES).flatMap(([code, r]) => (r.offsetDays === null ? [] : [{ code, event: r.event, days: r.offsetDays }]));
-  const pv = new Map<string, PvTiming>();
-  for (const l of lines) {
-    if (!/^VARIABLE$/i.test(l.rateType ?? "") || l.qtyOrdered - offeredSoFar(l, mcs) <= 0.001) continue;
+  // The favourable PV offer date of a variable-price line, counted from the date its qty is ready.
+  const byId = new Map(lines.map((l) => [`${l.contractNo}_${l.slno}`, l]));
+  const pvAt = (id: string, from: Date): PvTiming | null => {
+    const l = byId.get(id);
+    if (!l || !pvData || !/^VARIABLE$/i.test(l.rateType ?? "")) return null;
     const days = offerDays(l.pvType, dateRules);
-    const rows = pvData?.lines.filter((p) => p.contractNo === l.contractNo && p.itemCode === l.itemCode) ?? [];
+    const rows = pvData.lines.filter((p) => p.contractNo === l.contractNo && p.itemCode === l.itemCode);
     const row = rows.find((p) => !p.offered) ?? rows[0];
-    if (days === null || !row || !pvData) continue;
-    pv.set(`${l.contractNo}_${l.slno}`, favourableOffer(row, pvData.index, days, day, scheduleEnd(l.planSchedule, l.deliveryTerms)));
-  }
+    return days === null || !row ? null : favourableOffer(row, pvData.index, days, from, scheduleEnd(l.planSchedule, l.deliveryTerms));
+  };
   return {
-    contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day, rules, choices, pv),
+    contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day, rules, choices, pvAt),
     pvPulledAt: pvData?.pulledAt ?? null,
     plan: { live: side.live, asOf: side.etaAsOf },
     rules,

@@ -120,7 +120,7 @@ describe("part offer choice per line", () => {
 
 describe("PV offer date", () => {
   const full = [mc({ stock: 10 })];
-  const timing = (bestDate: string) => new Map([["S426Y-00001_1", { status: "ok" as const, todayMonth: "2026-11-01", bestMonth: "2026-12-01", bestDate, pvToday: 100, pvBest: 200, provisional: true, note: "" }]]);
+  const timing = (bestDate: string) => () => ({ status: "ok" as const, todayMonth: "2026-11-01", bestMonth: "2026-12-01", bestDate, pvToday: 100, pvBest: 200, provisional: true, note: "" });
   it("holds a contract whose lines are better offered later", () => {
     const [c] = offerPlan([line({})], chainWith(full), full, new Map(), new Map(), today, undefined, undefined, timing("2026-12-31"));
     expect([c.verdict, c.offerOn, c.lines[0].offerOn]).toEqual(["Hold: PV better later", "2026-12-31", "2026-12-31"]);
@@ -136,5 +136,26 @@ describe("offered qty that only the MC shows", () => {
     const mcs = [mc({ qty: 300, qtyOffered: 300, stock: 192.625 })];
     const out = offerPlan([line({ qtyOrdered: 300, qtyOffered: 0 })], chainWith(mcs), mcs, new Map(), new Map(), today);
     expect(out).toEqual([]);
+  });
+});
+
+describe("proposed offer date for every line", () => {
+  const prod = (ready: string, km = 5) => [new Map<string, PlantOrder>([["P726Y-00001", { prodOrder: "P726Y-00001", stage: "Sheathing", kmLeft: km }]]), eta(ready)] as const;
+  it("a part-allowed line is proposed on the first day anything is ready, a full-only one when all of it is", () => {
+    const [pl, et] = prod("2026-12-25", 4);
+    const mcs = [mc({ stock: 6 })];
+    const [big] = offerPlan([line({ rate: 2_000_000 })], chainWith(mcs, ["P726Y-00001"]), mcs, pl, et, today);
+    expect([big.lines[0].offerOn, big.lines[0].qtyOn, big.lines[0].fullDate]).toEqual(["2026-12-08", 6, "2026-12-18"]);
+    const [small] = offerPlan([line({})], chainWith(mcs, ["P726Y-00001"]), mcs, pl, et, today);
+    expect([small.verdict, small.lines[0].offerOn, small.lines[0].qtyOn, small.offerOn]).toEqual(["Wait: full qty needed", "2026-12-18", 10, "2026-12-18"]);
+  });
+  it("proposes a date for a line with nothing in stock, from the plan", () => {
+    const [pl, et] = prod("2026-12-30", 10);
+    const [c] = offerPlan([line({})], chainWith([], ["P726Y-00001"]), [], pl, et, today);
+    expect([c.verdict, c.lines[0].firstDate, c.offerOn]).toEqual(["Nothing ready", "2026-12-23", "2026-12-23"]);
+  });
+  it("has no date when the plan never covers the qty", () => {
+    const [c] = offerPlan([line({})], chainWith([]), [], new Map(), new Map(), today);
+    expect([c.lines[0].offerOn, c.offerOn]).toEqual([null, null]);
   });
 });
