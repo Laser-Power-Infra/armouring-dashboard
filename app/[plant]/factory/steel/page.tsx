@@ -24,7 +24,7 @@ export default async function SteelPage({ params, searchParams }: PageProps<"/[p
   const initialFilters = typeof sp.lot === "string" ? { lot: sp.lot } : undefined;
   const columns: SortColumn[] = [
     { key: "coil", label: "Entry", kind: "text", href: `/${plant}/factory/steel` },
-    { key: "saved", label: "Saved (IST)", kind: "text" },
+    { key: "saved", label: "Saved (IST)", kind: "date" },
     { key: "coilNo", label: "Coil no.", kind: "text" },
     { key: "heatNo", label: "Heat / lot", kind: "text" },
     { key: "size", label: "Strip / wire", kind: "text", filter: true },

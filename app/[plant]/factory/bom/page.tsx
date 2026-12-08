@@ -57,7 +57,7 @@ export default async function BomPage({ params, searchParams }: PageProps<"/[pla
         <SortTable
           label="MC BOM changes"
           columns={[
-            { key: "at", label: "Seen", kind: "text" },
+            { key: "at", label: "Seen", kind: "date" },
             { key: "contractNo", label: "Contract", kind: "text" },
             { key: "itemCode", label: "Item", kind: "text" },
             { key: "field", label: "What", kind: "text", filter: true },

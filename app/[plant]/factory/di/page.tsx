@@ -23,9 +23,9 @@ export default async function DiPage({ params, searchParams }: PageProps<"/[plan
   const reqColumns: SortColumn[] = [
     { key: "refs", label: "Contract / MC / offer / inspection", kind: "text" },
     { key: "status", label: "Status", kind: "text", filter: true, tones: { Requested: "critical", "Finance approved": "warning", "Marketing approved": "warning", Approved: "warning", "DI entered": "good" } },
-    { key: "requested", label: "Requested", kind: "text" },
-    { key: "finance", label: "Finance approved", kind: "text" },
-    { key: "marketing", label: "Marketing approved", kind: "text" },
+    { key: "requested", label: "Requested", kind: "date" },
+    { key: "finance", label: "Finance approved", kind: "date" },
+    { key: "marketing", label: "Marketing approved", kind: "date" },
     { key: "days", label: "Days waiting", kind: "number", format: "num" },
     { key: "subject", label: "Mail subject", kind: "text" },
   ];
@@ -41,7 +41,7 @@ export default async function DiPage({ params, searchParams }: PageProps<"/[plan
   }));
   const gapColumns: SortColumn[] = [
     { key: "inspectionNo", label: "Inspection", kind: "text" },
-    { key: "date", label: "Inspected", kind: "text" },
+    { key: "date", label: "Inspected", kind: "date" },
     { key: "offerNo", label: "Offer", kind: "text" },
     { key: "mcNo", label: "MC no.", kind: "text" },
     { key: "contractNo", label: "Contract", kind: "text" },

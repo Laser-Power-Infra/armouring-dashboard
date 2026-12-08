@@ -64,11 +64,11 @@ export default async function FactoryItemsPage({ params, searchParams }: PagePro
     { key: "status", label: "Status", kind: "text", filter: true, tones: STATUS_TONES },
     { key: "stage", label: "Stage at plant", kind: "text", filter: true },
     { key: "kmLeft", label: "km left at plant", kind: "number", format: "km" },
-    { key: "nextCall", label: "Inspection call", kind: "text" },
+    { key: "nextCall", label: "Inspection call", kind: "date" },
     { key: "callFrom", label: "Call from", kind: "text" },
     { key: "ready", label: "Ready by call?", kind: "text", filter: true, tones: READY_TONE },
     { key: "pv", label: "PV", kind: "text", filter: true },
-    { key: "scheduleEnd", label: "Schedule end", kind: "text" },
+    { key: "scheduleEnd", label: "Schedule end", kind: "date" },
   ];
   const rows = items.map((i) => ({
     id: i.id, contract: i.contract, owner: i.owner, party: i.party, poNo: i.poNo, item: i.item, ordered: round(i.ordered), toSupply: round(i.toSupply),

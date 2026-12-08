@@ -28,11 +28,11 @@ export default async function MaterialPage({ params, searchParams }: PageProps<"
   const base = `/${plant}/factory/material`;
   const columns: SortColumn[] = [
     { key: "receipt", label: "Receipt", kind: "text", href: base },
-    { key: "saved", label: "Saved (IST)", kind: "text" },
+    { key: "saved", label: "Saved (IST)", kind: "date" },
     ...(inhouse ? [] : [{ key: "source", label: "Came from", kind: "text" as const, filter: true }]),
     { key: "party", label: inhouse ? "From unit" : "Sent by", kind: "text", filter: true },
     { key: "docNo", label: "Document no.", kind: "text" },
-    { key: "docDate", label: "Doc date", kind: "text" },
+    { key: "docDate", label: "Doc date", kind: "date" },
     { key: "item", label: "Material as written", kind: "text" },
     { key: "erpItem", label: "ERP item", kind: "text", filter: true, tones: { [NOT_LINKED]: "warning" } },
     { key: "qty", label: "Qty", kind: "number", format: "num" },

@@ -4,11 +4,13 @@ import { useState } from "react";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { OfferLinesTable } from "./lines-table";
 import { RaisedTable } from "./raised-table";
+import { ContractsTable } from "./contracts-table";
+import { ReadinessTable } from "./readiness-table";
 
 type Row = Record<string, string | number | null>;
-type View = { key: "contracts" | "lines" | "prod-orders" | "raised"; label: string; note: string; columns: SortColumn[]; rows: Row[] };
+type View = { key: "contracts" | "lines" | "prod-orders" | "raised" | "readiness"; label: string; note: string; columns: SortColumn[]; rows: Row[] };
 
-/** The three lists of the Offers page, picked from a left panel; the list shown fits the page width (no sideways scroll). */
+/** The lists of the Offers page, picked from a left panel; the list shown fits the page width (no sideways scroll). */
 export function OffersViews({ views, initialFilters, canEditLines, today, start = "contracts" }: { views: View[]; initialFilters?: Record<string, string>; canEditLines: boolean; today: string; start?: View["key"] }) {
   const [on, setOn] = useState<View["key"]>(start);
   const [open, setOpen] = useState(true);
@@ -42,8 +44,10 @@ export function OffersViews({ views, initialFilters, canEditLines, today, start 
           <OfferLinesTable columns={v.columns} rows={v.rows} canEdit={canEditLines} today={today} />
         ) : v.key === "raised" ? (
           <RaisedTable columns={v.columns} rows={v.rows} canEdit={canEditLines} />
+        ) : v.key === "readiness" ? (
+          <ReadinessTable columns={v.columns} rows={v.rows} />
         ) : v.key === "contracts" ? (
-          <SortTable key={JSON.stringify(initialFilters ?? {})} fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "priority", dir: "asc" }} empty="No contract has anything left to offer." />
+          <ContractsTable columns={v.columns} rows={v.rows} canEdit={canEditLines} initialFilters={initialFilters} />
         ) : (
           <SortTable fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" defaultSort={{ key: "readyOn", dir: "asc" }} empty="No production order recorded against today's proposals." />
         )}

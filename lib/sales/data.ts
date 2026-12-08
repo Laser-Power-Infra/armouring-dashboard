@@ -6,7 +6,7 @@ import { mailsForOrder } from "../mail/data.ts";
 import { PV_RULES, scheduleEnd } from "./pv.ts";
 import { loadPvData } from "./pv-sheet.ts";
 import { favourableOffer, offerDays, type PvTiming } from "./pv-timing.ts";
-import { isPartChoice, OFFER_RULES_KEY, offerPlan, offerRulesFrom, type PartChoice } from "./offer-plan.ts";
+import { isPartChoice, OFFER_RULES_KEY, offerPlan, offerReadiness, offerRulesFrom, OWNER_WHATSAPP_KEY, whatsappFrom, type PartChoice } from "./offer-plan.ts";
 import { chainOf, itemView, type Chain, type ContractLine, type ItemView, type PlantOrder } from "./status.ts";
 
 const lineSelect = {
@@ -89,7 +89,7 @@ export async function itemsForOrder(db: PrismaClient, prodOrder: string) {
 
 /** Today's inspection offers to raise, per contract (lib/sales/offer-plan.ts). */
 export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
-  const [lines, chain, mcs, side, sync, saved, picks, pvData, waivers, entries, armour] = await Promise.all([
+  const [lines, chain, mcs, side, sync, saved, picks, pvData, waivers, entries, armour, wa] = await Promise.all([
     db.salesContractLine.findMany({ select: { ...lineSelect, rate: true }, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] }),
     loadChain(db),
     db.salesMcLine.findMany({ select: { mcNo: true, slno: true, contractNo: true, itemCode: true, qty: true, qtyOffered: true, qtyBilled: true, stock: true } }),
@@ -101,6 +101,7 @@ export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
     db.offerLineInspection.findMany(),
     db.offerEntry.findMany({ orderBy: { raisedAt: "desc" }, take: 500 }),
     db.kgpOrderLine.findMany({ where: { stage: "ARMOURING", doneQty: { gt: 0 } }, select: { prodOrder: true }, distinct: ["prodOrder"] }),
+    db.setting.findUnique({ where: { key: OWNER_WHATSAPP_KEY } }),
   ]);
   // An offer raised here counts against its line until an ERP copy taken after it was raised (which then shows it).
   const erpAt = sync?.finishedAt ?? new Date(0);
@@ -129,6 +130,9 @@ export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
       waived: new Set(waivers.map((w) => `${w.contractNo}_${w.slno}`)),
     }),
     entries: entries.map((e) => ({ ...e, inErp: !e.cancelledAt && e.raisedAt <= erpAt })),
+    readiness: offerReadiness(lines, chain, mcs, side.plant, side.eta, day),
+    whatsapp: whatsappFrom(wa?.value),
+    owners: [...new Set(lines.map((l) => l.owner).filter((o): o is string => !!o))].sort(),
     pvPulledAt: pvData?.pulledAt ?? null,
     plan: { live: side.live, asOf: side.etaAsOf },
     rules,

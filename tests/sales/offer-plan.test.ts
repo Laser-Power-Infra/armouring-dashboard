@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeStock, offerPlan, offerRulesFrom, partyOrProject, rupees, type McStock, type PlanLine } from "../../lib/sales/offer-plan.ts";
+import { freeStock, offerPlan, offerReadiness, offerRulesFrom, partyOrProject, rupees, type McStock, type PlanLine } from "../../lib/sales/offer-plan.ts";
 import type { Chain, PlantOrder } from "../../lib/sales/status.ts";
 
 const today = new Date("2026-12-08T00:00:00Z");
@@ -198,5 +198,27 @@ describe("party or project", () => {
     expect(partyOrProject("LASER POWER & INFRA LTD.", "BW25Y-00007 (WBSEDCL - RDSS - NADIA PK-29)")).toBe("Laser project: WBSEDCL - RDSS - NADIA PK-29");
     expect(partyOrProject("LASER POWER & INFRA LTD.", "BW25Y-00007")).toBe("LASER POWER & INFRA LTD.");
     expect(partyOrProject("WBSEDCL", "X (Y)")).toBe("WBSEDCL");
+  });
+});
+
+describe("expected readiness", () => {
+  it("is today from stock, else the ready date of the order that completes the qty", () => {
+    const pl = new Map<string, PlantOrder>([["P726Y-00001", { prodOrder: "P726Y-00001", stage: "Armouring", kmLeft: 4 }]]);
+    const mcs = [mc({ stock: 6 })];
+    const [c] = offerPlan([line({ rate: 2_000_000 })], chainWith(mcs, ["P726Y-00001"]), mcs, pl, eta("2026-12-10"), today);
+    expect(c.lines[0].readyBy).toBe("2026-12-10");
+    const [d] = offerPlan([line({ rate: 2_000_000 })], chainWith(mcs), mcs, new Map(), new Map(), today);
+    expect(d.lines[0].readyBy).toBe(null);
+  });
+});
+
+describe("offers vs readiness", () => {
+  const off = (o: Partial<Chain["offers"][number]>) => ({ offerNo: "OF1", slno: 1, offerDate: new Date("2026-12-01T00:00:00Z"), proposeDate: new Date("2026-12-12T00:00:00Z"), mcNo: "L126Y-00001", contractNo: "S426Y-00001", contractSlno: 1, itemCode: "FG1", qtyOffered: 10, qtyInspected: 0, qtyBalance: 10, ...o });
+  it("lists inspected offers as done and flags a pending one short by its inspection date", () => {
+    const pl = new Map<string, PlantOrder>([["P726Y-00001", { prodOrder: "P726Y-00001", stage: "Armouring", kmLeft: 6 }]]);
+    const mcs = [mc({ stock: 4 })];
+    const chain = { ...chainWith(mcs, ["P726Y-00001"]), offers: [off({}), off({ offerNo: "OF0", qtyInspected: 5, qtyBalance: 0 })] };
+    const rows = offerReadiness([line({})], chain, mcs, pl, eta("2026-12-20"), today);
+    expect(rows.map((r) => [r.offerNo, r.done, r.ready, r.short, r.readyBy])).toEqual([["OF0", true, true, 0, null], ["OF1", false, false, 6, "2026-12-20"]]);
   });
 });

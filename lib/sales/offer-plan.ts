@@ -47,7 +47,13 @@ export type McStock = { mcNo: string; slno: number; contractNo: string | null; i
 export const OFFER_VERDICT = ["Raise full offer", "Raise part offer", "Hold: PV better later", "Wait: full qty needed", "Nothing ready"] as const;
 export type OfferVerdict = (typeof OFFER_VERDICT)[number];
 
+export const OFFER_STATUS = ["Not offered", "Part offered", "Fully offered"] as const;
+export type OfferStatus = (typeof OFFER_STATUS)[number];
+
 export type LineOffer = {
+  /** ERP offer nos. raised against the line, and whether any qty is offered yet (ERP plus raised in the app). */
+  offerNos: string[];
+  offerStatus: OfferStatus;
   contractNo: string;
   slno: number;
   itemCode: string;
@@ -89,6 +95,8 @@ export type LineOffer = {
   /** First date any qty can be offered, and the date the whole qty can; null when the plan does not get there. */
   firstDate: string | null;
   fullDate: string | null;
+  /** Expected readiness: the date the whole qty left is in stock or finished by the plan (Club & Run ready dates); null when the plan does not get there. */
+  readyBy: string | null;
   /** Qty offerable by offer date: stock now plus production whose ready date is within the call lead after the date. */
   steps: { date: string; qty: number }[];
   /** A request to offer this item, entered in the SFG dashboard in the last week or for a later day. */
@@ -178,12 +186,24 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
   const times = [...new Set([today.getTime(), ...ahead.map((a) => a.t)])].sort((a, b) => a - b);
   const steps = times.map((t) => ({ date: day(new Date(t)), qty: Math.min(toOffer, stock + ahead.filter((a) => a.t <= t).reduce((x, a) => x + a.km, 0)) }));
   const firstDate = steps.find((s) => s.qty > EPS)?.date ?? null;
+  // Readiness (no call lead): today when stock covers it, else the ready date of the order that completes the qty.
+  const readyAt = (byKm ? working : []).flatMap((o) => { const d = eta.get(o.prodOrder); return d ? [{ t: d.getTime(), km: o.kmLeft }] : []; }).sort((a, b) => a.t - b.t);
+  let have = stock;
+  let readyBy: string | null = have >= toOffer - EPS ? day(today) : null;
+  for (const r of readyAt) {
+    if (readyBy) break;
+    have += r.km;
+    if (have >= toOffer - EPS) readyBy = day(new Date(Math.max(r.t, today.getTime())));
+  }
   const fullDate = steps.find((s) => s.qty >= toOffer - EPS)?.date ?? null;
 
   const fresh = new Date(today.getTime() - rules.callLeadDays * DAY);
   const mcNos = new Set(chain.mcs.map((m) => m.mcNo));
   const req = chain.requests.filter((r) => mcNos.has(r.mcNo) && r.proposeDate && r.proposeDate >= fresh).sort((a, b) => a.proposeDate!.getTime() - b.proposeDate!.getTime())[0];
+  const done = offeredSoFar(line, mcs) + raisedInApp;
   return {
+    offerNos: [...new Set(chain.offers.map((o) => o.offerNo))].sort(),
+    offerStatus: done <= EPS ? "Not offered" : done >= line.qtyOrdered - EPS ? "Fully offered" : "Part offered",
     contractNo: line.contractNo,
     slno: line.slno,
     itemCode: line.itemCode,
@@ -209,6 +229,7 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
     raisedInApp,
     firstDate,
     fullDate,
+    readyBy,
     steps,
     short: Math.max(0, toOffer - offer),
     noReadyDate: working.filter((o) => !eta.get(o.prodOrder)).map((o) => o.prodOrder),
@@ -293,4 +314,90 @@ export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant
     });
   }
   return out.sort((a, b) => a.priority - b.priority || OFFER_VERDICT.indexOf(a.verdict) - OFFER_VERDICT.indexOf(b.verdict) || b.offerValue - a.offerValue);
+}
+
+/** An ERP offer still waiting for inspection, checked against the material there by its inspection date. */
+export type OfferReadiness = {
+  contractNo: string;
+  slno: number;
+  party: string | null;
+  poNo: string | null;
+  owner: string | null;
+  item: string;
+  um: string | null;
+  offerNo: string;
+  offerDate: string | null;
+  inspectionOn: string | null;
+  /** Qty of this and the line's earlier open offers, still to be inspected. */
+  need: number;
+  balance: number;
+  available: number;
+  short: number;
+  /** When stock plus Club & Run ready dates cover it; null when the plan does not get there. */
+  readyBy: string | null;
+  ready: boolean;
+  qtyOffered: number;
+  qtyInspected: number;
+  /** Inspection done: shown for reference, not checked and no message. */
+  done: boolean;
+};
+
+/**
+ * Every ERP offer of a line. Inspected ones are listed as done. Open ones (balance not yet inspected), earliest inspection first per line. Material for them: the line's MC stock
+ * less what is inspected and not yet billed, plus production orders (sold by km) ready by the inspection date. A past
+ * inspection date is checked against today.
+ */
+export function offerReadiness(lines: PlanLine[], chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date): OfferReadiness[] {
+  const out: OfferReadiness[] = [];
+  for (const l of lines) {
+    const c = chainOf(l, chain);
+    const when = (o: Chain["offers"][number]) => (o.proposeDate ?? o.offerDate ?? today).getTime();
+    if (!c.offers.length) continue;
+    const base = { contractNo: l.contractNo, slno: l.slno, party: l.party, poNo: l.poNo, owner: l.owner, item: l.itemName ?? l.itemCode, um: l.um };
+    for (const o of c.offers.filter((x) => x.qtyBalance <= EPS)) {
+      out.push({ ...base, offerNo: o.offerNo, offerDate: o.offerDate ? day(o.offerDate) : null, inspectionOn: o.proposeDate ? day(o.proposeDate) : null, need: 0, balance: 0, available: 0, short: 0, readyBy: null, ready: true, qtyOffered: o.qtyOffered, qtyInspected: o.qtyInspected, done: true });
+    }
+    const open = c.offers.filter((o) => o.qtyBalance > EPS).sort((a, b) => when(a) - when(b));
+    if (!open.length) continue;
+    const onHand = mcs.filter((m) => m.contractNo === l.contractNo && m.itemCode === l.itemCode).reduce((a, m) => a + Math.max(0, m.stock), 0);
+    const stock = Math.max(0, onHand - Math.max(0, l.qtyInspected - l.qtyBilled));
+    const byKm = (l.um ?? "KM").toUpperCase() === "KM";
+    const prod = byKm
+      ? c.prodOrders
+          .map((p) => plant.get(p.prodOrder))
+          .filter((o): o is PlantOrder => !!o && o.kmLeft > EPS)
+          .flatMap((o) => { const d = eta.get(o.prodOrder); return d ? [{ t: d.getTime(), km: o.kmLeft }] : []; })
+          .sort((a, b) => a.t - b.t)
+      : [];
+    const at = (t: number) => stock + prod.filter((p) => p.t <= t).reduce((a, p) => a + p.km, 0);
+    let need = 0;
+    for (const o of open) {
+      need += o.qtyBalance;
+      const t = Math.max(when(o), today.getTime());
+      const available = at(t);
+      const short = Math.max(0, need - available);
+      let readyBy: string | null = short <= EPS ? day(new Date(t)) : null;
+      if (!readyBy) {
+        let have = stock;
+        for (const p of prod) if ((have += p.km) >= need - EPS) { readyBy = day(new Date(Math.max(p.t, today.getTime()))); break; }
+      }
+      out.push({
+        ...base, qtyOffered: o.qtyOffered, qtyInspected: o.qtyInspected, done: false,
+        offerNo: o.offerNo, offerDate: o.offerDate ? day(o.offerDate) : null, inspectionOn: o.proposeDate ? day(o.proposeDate) : null,
+        need, balance: o.qtyBalance, available, short, readyBy, ready: short <= EPS,
+      });
+    }
+  }
+  return out;
+}
+
+/** Account holder → WhatsApp no. (digits with country code), kept in settings. */
+export const OWNER_WHATSAPP_KEY = "owner_whatsapp";
+export function whatsappFrom(v: unknown): Record<string, string> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, n]) => typeof n === "string" && /^\d{10,15}$/.test(n)) as [string, string][]);
+}
+/** Click-to-send WhatsApp link: to the number when known, else WhatsApp opens with the text and a contact to pick. */
+export function whatsappLink(number: string | null | undefined, text: string) {
+  return `https://wa.me/${number ?? ""}?text=${encodeURIComponent(text)}`;
 }

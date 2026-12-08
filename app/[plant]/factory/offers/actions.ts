@@ -4,7 +4,7 @@ import { changed } from "@/lib/cached";
 import { factoryMe } from "@/lib/factory/me";
 import { NO_RIGHT } from "@/lib/factory/rights";
 import { actionDb } from "@/lib/plant-request";
-import { isInspectionChoice, isPartChoice, OFFER_RULES_KEY, offerRulesFrom, PART_CHOICE_LABEL } from "@/lib/sales/offer-plan";
+import { isInspectionChoice, isPartChoice, OFFER_RULES_KEY, offerRulesFrom, OWNER_WHATSAPP_KEY, PART_CHOICE_LABEL, whatsappFrom } from "@/lib/sales/offer-plan";
 import { plantToday } from "@/lib/club/load";
 
 /** Saves the offer rules (needs the "rules" right). Lakh are entered; ₹ are stored. Logged with the old and new values. */
@@ -118,6 +118,43 @@ export async function cancelOffer(id: number): Promise<string | null> {
   await db.$transaction([
     db.offerEntry.update({ where: { id }, data: { cancelledAt: new Date(), cancelledBy: me.email } }),
     db.factoryChange.create({ data: { by: me.email, tbl: "offer_entry", key: String(id), action: "remove", detail: { contractNo: e.contractNo, slno: e.slno, qty: e.qty } } }),
+  ]);
+  changed();
+  return null;
+}
+
+/** Part offer acceptable or not for every open line of a contract at once (needs the "offers" right). Logged per line. */
+export async function setContractPartChoice(contractNo: string, slnos: number[], choice: string): Promise<string | null> {
+  if (!Array.isArray(slnos) || !slnos.length) return "No open line on this contract.";
+  for (const slno of slnos) {
+    const e = await setPartChoice(contractNo, slno, choice);
+    if (e) return e;
+  }
+  return null;
+}
+
+/** Account holders' WhatsApp nos. (needs the "rules" right). Digits with the country code, e.g. 919800000000; blank clears. Logged. */
+export async function saveWhatsAppNumbers(numbers: Record<string, string>): Promise<string | null> {
+  const me = await factoryMe();
+  if (!me) return "Sign in to change this.";
+  if (!me.can("rules")) return NO_RIGHT("rules");
+  if (!numbers || typeof numbers !== "object") return "Nothing to save.";
+  const value: Record<string, string> = {};
+  for (const [owner, raw] of Object.entries(numbers)) {
+    const n = String(raw ?? "").replace(/[\s+\-()]/g, "");
+    if (!n) continue;
+    if (!/^\d{10,15}$/.test(n)) return `${owner}: enter the WhatsApp no. as digits with the country code, e.g. 91 and the 10-digit mobile no.`;
+    value[owner] = n.length === 10 ? `91${n}` : n;
+  }
+  const db = await actionDb();
+  const old = whatsappFrom((await db.setting.findUnique({ where: { key: OWNER_WHATSAPP_KEY } }))?.value);
+  await db.$transaction([
+    db.setting.upsert({
+      where: { key: OWNER_WHATSAPP_KEY },
+      create: { key: OWNER_WHATSAPP_KEY, value, description: "Marketing account holder → WhatsApp no., for offers not ready by their inspection date", updatedBy: me.email },
+      update: { value, updatedBy: me.email },
+    }),
+    db.factoryChange.create({ data: { by: me.email, tbl: "setting", key: OWNER_WHATSAPP_KEY, action: "edit", detail: { old, new: value } } }),
   ]);
   changed();
   return null;

@@ -23,8 +23,8 @@ export default async function McPage({ params, searchParams }: PageProps<"/[plan
   const reqColumns: SortColumn[] = [
     { key: "contracts", label: "Contract", kind: "text" },
     { key: "status", label: "Status", kind: "text", filter: true, tones: { Requested: "critical", Approved: "warning", "MC issued": "warning", "Production order raised": "good" } },
-    { key: "requested", label: "Requested", kind: "text" },
-    { key: "approved", label: "Approved", kind: "text" },
+    { key: "requested", label: "Requested", kind: "date" },
+    { key: "approved", label: "Approved", kind: "date" },
     { key: "mcs", label: "MC no.", kind: "text" },
     { key: "prodOrders", label: "Production orders", kind: "text" },
     { key: "days", label: "Days waiting", kind: "number", format: "num" },

@@ -45,7 +45,7 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
   const foCount = new Set(bills.map((b) => b.foNo).filter(Boolean)).size;
   const billColumns: SortColumn[] = [
     { key: "billNo", label: "Invoice", kind: "text" },
-    { key: "date", label: "Date", kind: "text" },
+    { key: "date", label: "Date", kind: "date" },
     { key: "qty", label: `Qty (${unit})`, kind: "number", format: "num" },
     { key: "foNo", label: "FO no.", kind: "text", filter: true },
     { key: "transporter", label: "Transporter", kind: "text" },
@@ -188,8 +188,8 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
 const OFFER_COLUMNS: SortColumn[] = [
   { key: "kind", label: "Kind", kind: "text", filter: true },
   { key: "no", label: "Offer / MC no.", kind: "text" },
-  { key: "date", label: "Offered / requested", kind: "text" },
-  { key: "call", label: "Inspection date proposed", kind: "text" },
+  { key: "date", label: "Offered / requested", kind: "date" },
+  { key: "call", label: "Inspection date proposed", kind: "date" },
   { key: "qty", label: "Qty", kind: "number", format: "num" },
   { key: "done", label: "Inspected", kind: "number", format: "num" },
   { key: "left", label: "Left to inspect", kind: "number", format: "num" },
