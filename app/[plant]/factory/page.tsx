@@ -7,6 +7,7 @@ import { loadOrders } from "@/lib/factory/data";
 import { notLinked } from "@/lib/factory/entry-data";
 import { loadStageLots } from "@/lib/factory/sampling-data";
 import { loadDiGap, loadMcGap } from "@/lib/mail/mc-data";
+import { loadOfferPlan } from "@/lib/sales/data";
 import { FACTORY_STAGES } from "@/lib/factory/stages";
 import { dateTime, int, km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
@@ -20,7 +21,15 @@ const OTHER = ["All stages done", "No SFG lines"];
 export default async function FactoryHomePage({ params }: PageProps<"/[plant]/factory">) {
   await connection();
   const plant = await plantOf(params);
-  const [{ rows, pulledAt }, loose, stageLots, mc, di] = await Promise.all([loadOrders(dbFor(plant)), notLinked(dbFor(plant)), loadStageLots(dbFor(plant)), plant === "kgp" ? loadMcGap(dbFor(plant)) : null, plant === "kgp" ? loadDiGap(dbFor(plant)) : null]);
+  const [{ rows, pulledAt }, loose, stageLots, mc, di, offers] = await Promise.all([
+    loadOrders(dbFor(plant)),
+    notLinked(dbFor(plant)),
+    loadStageLots(dbFor(plant)),
+    plant === "kgp" ? loadMcGap(dbFor(plant)) : null,
+    plant === "kgp" ? loadDiGap(dbFor(plant)) : null,
+    plant === "kgp" ? loadOfferPlan(dbFor(plant)) : null,
+  ]);
+  const offerCount = (v: string) => offers?.contracts.filter((c) => c.verdict === v).length ?? 0;
   const diWaiting = di?.requests.filter((r) => r.status !== "DI entered") ?? [];
   const mcOpen = mc?.requests.filter((r) => r.status !== "Production order raised") ?? [];
   const sampling = stageLots.filter((l) => l.status === "Sampling");
@@ -90,6 +99,22 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
             </Link>
             <Link href={`/${plant}/factory/mc#no-prod-order`} className="font-medium text-primary hover:underline">
               {int(mc.noProdOrder.length)} ERP MCs with no production order
+            </Link>
+          </div>
+        </Panel>
+      )}
+
+      {offers && (
+        <Panel id="offers" title="Inspection offers to raise today" subtitle={`For inspection by ${offers.inspectionDay}: stock on open MCs plus what is ready by then. Part offers only on contracts of ₹1 Cr or more.`} glyph="list">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
+            <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Raise full offer")}`} className="font-medium text-primary hover:underline">
+              {int(offerCount("Raise full offer"))} full offer(s)
+            </Link>
+            <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Raise part offer")}`} className="font-medium text-primary hover:underline">
+              {int(offerCount("Raise part offer"))} part offer(s)
+            </Link>
+            <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Wait: full qty needed")}`} className="font-medium text-primary hover:underline">
+              {int(offerCount("Wait: full qty needed"))} under ₹1 Cr waiting for full qty
             </Link>
           </div>
         </Panel>

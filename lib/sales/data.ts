@@ -3,6 +3,7 @@ import type { PrismaClient } from "../generated/prisma/client.ts";
 import { plantToday } from "../club/load.ts";
 import { loadOrders } from "../factory/data.ts";
 import { mailsForOrder } from "../mail/data.ts";
+import { CALL_LEAD_DAYS, offerPlan } from "./offer-plan.ts";
 import { chainOf, itemView, type Chain, type ContractLine, type ItemView, type PlantOrder } from "./status.ts";
 
 const lineSelect = {
@@ -73,4 +74,18 @@ export async function itemsForOrder(db: PrismaClient, prodOrder: string) {
   const fg = new Set(links.map((l) => l.fgItemCode));
   const lines = await db.salesContractLine.findMany({ where: { contractNo: { in: all } }, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] });
   return lines.filter((l) => fg.has(l.itemCode)).map((l) => ({ ...l, mcNos: links.filter((k) => k.fgItemCode === l.itemCode).map((k) => k.mcNo) }));
+}
+
+/** Today's inspection offers to raise, per contract (lib/sales/offer-plan.ts). */
+export async function loadOfferPlan(db: PrismaClient) {
+  const [lines, chain, mcs, side, sync] = await Promise.all([
+    db.salesContractLine.findMany({ select: { ...lineSelect, rate: true }, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] }),
+    loadChain(db),
+    db.salesMcLine.findMany({ select: { mcNo: true, slno: true, contractNo: true, itemCode: true, qty: true, qtyOffered: true, qtyBilled: true, stock: true } }),
+    plantSide(db),
+    lastSalesSync(db),
+  ]);
+  const today = plantToday();
+  const day = new Date(`${today}T00:00:00Z`);
+  return { contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day), today, inspectionDay: new Date(day.getTime() + CALL_LEAD_DAYS * 86_400_000).toISOString().slice(0, 10), pulledAt: sync?.finishedAt ?? null };
 }
