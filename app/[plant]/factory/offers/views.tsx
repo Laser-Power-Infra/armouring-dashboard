@@ -43,7 +43,7 @@ export function OffersViews({ views, initialFilters, canEditLines, today, start 
         ) : v.key === "raised" ? (
           <RaisedTable columns={v.columns} rows={v.rows} canEdit={canEditLines} />
         ) : v.key === "contracts" ? (
-          <SortTable key={JSON.stringify(initialFilters ?? {})} fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "offerValue", dir: "desc" }} empty="No contract has anything left to offer." />
+          <SortTable key={JSON.stringify(initialFilters ?? {})} fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "priority", dir: "asc" }} empty="No contract has anything left to offer." />
         ) : (
           <SortTable fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" defaultSort={{ key: "readyOn", dir: "asc" }} empty="No production order recorded against today's proposals." />
         )}
