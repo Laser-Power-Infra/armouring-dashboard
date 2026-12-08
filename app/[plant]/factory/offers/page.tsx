@@ -6,7 +6,7 @@ import { dbFor } from "@/lib/db";
 import { dateTime, int, km } from "@/lib/format";
 import { loadOfferPlan } from "@/lib/sales/data";
 import { itemId } from "@/lib/sales/status";
-import { PART_CHOICE_LABEL, rupees } from "@/lib/sales/offer-plan";
+import { INSPECTION_LABEL, PART_CHOICE_LABEL, partyOrProject, rupees } from "@/lib/sales/offer-plan";
 import { OffersViews } from "./views";
 import { PlanToggle } from "./plan-toggle";
 import { factoryMe } from "@/lib/factory/me";
@@ -27,16 +27,18 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   const plant = await plantOf(params);
   const sp = await searchParams;
   const livePlan = sp.plan === "live";
-  const [{ contracts, rules, rulesSaved, today, inspectionDay, pulledAt, pvPulledAt, plan: planInfo }, me] = await Promise.all([loadOfferPlan(dbFor(plant), livePlan), factoryMe()]);
+  const [{ contracts, rules, rulesSaved, today, inspectionDay, pulledAt, pvPulledAt, plan: planInfo, entries }, me] = await Promise.all([loadOfferPlan(dbFor(plant), livePlan), factoryMe()]);
   const limit = rupees(rules.partOfferMinValue);
+  const who = new Map(contracts.map((c) => [c.contractNo, partyOrProject(c.party, c.poNo)]));
   const raise = contracts.filter((c) => c.verdict === "Raise full offer" || c.verdict === "Raise part offer");
   const waiting = contracts.filter((c) => c.verdict === "Wait: full qty needed");
   const held = contracts.filter((c) => c.verdict === "Hold: PV better later");
   const initialFilters = typeof sp.verdict === "string" ? { verdict: sp.verdict } : undefined;
 
   const contractColumns: SortColumn[] = [
+    { key: "priority", label: "Priority", kind: "text", filter: true, tones: { "P1 · armouring started": "critical", P2: "neutral" } },
     { key: "contractNo", label: "Contract", kind: "text" },
-    { key: "party", label: "Party", kind: "text", filter: true },
+    { key: "party", label: "Party / project", kind: "text", filter: true },
     { key: "owner", label: "Marketing", kind: "text", filter: true },
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
     { key: "offerOn", label: "Proposed offer date", kind: "text" },
@@ -52,7 +54,8 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   const contractRows = contracts.map((c) => ({
     key: c.contractNo,
     contractNo: c.contractNo,
-    party: c.party,
+    priority: c.priority === 1 ? "P1 · armouring started" : "P2",
+    party: who.get(c.contractNo) ?? null,
     owner: c.owner,
     verdict: c.verdict,
     offerOn: c.offerOn ?? "Not covered by plan",
@@ -67,56 +70,92 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   }));
 
   const lineColumns: SortColumn[] = [
-    { key: "party", label: "Party", kind: "text", filter: true, width: "8%" },
-    { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id", width: "7%" },
-    { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES, width: "7%" },
-    { key: "item", label: "Item (unit)", kind: "text", width: "10%" },
+    { key: "priority", label: "Priority", kind: "text", filter: true, tones: { "P1 · armouring started": "critical", P2: "neutral" }, width: "5%" },
+    { key: "party", label: "Party / project", kind: "text", filter: true, width: "7%" },
+    { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id", width: "6.5%" },
+    { key: "verdict", label: "Proposal today", kind: "text", filter: true, tones: TONES, width: "6.5%" },
+    { key: "item", label: "Item (unit)", kind: "text", width: "9%" },
     { key: "offerOn", label: "Proposed offer date", kind: "text", width: "6%" },
     { key: "qtyOn", label: "Qty on that date", kind: "number", format: "km" },
-    { key: "fullDate", label: "Full qty ready to offer", kind: "text", width: "6%" },
-    { key: "pvNote", label: "PV (favourable offer date)", kind: "text", width: "8%" },
-    { key: "partRule", label: "Part offer rule", kind: "text", filter: true, tones: { "Part offer acceptable": "good", "Part offer not acceptable": "warning" }, width: "8%" },
+    { key: "fullDate", label: "Full qty ready to offer", kind: "text", width: "5.5%" },
+    { key: "inspectionText", label: "Inspection", kind: "text", filter: true, tones: { "Inspection required": "neutral", "Inspection waived": "warning" }, width: "6%" },
+    { key: "partRule", label: "Part offer rule", kind: "text", filter: true, tones: { "Part offer acceptable": "good", "Part offer not acceptable": "warning" }, width: "6%" },
     { key: "mcNos", label: "Open MC", kind: "text" },
-    { key: "prodOrders", label: "Production orders", kind: "text" },
     { key: "toOffer", label: "Left to offer", kind: "number", format: "km" },
-    { key: "fromStock", label: "In stock now", kind: "number", format: "km" },
-    { key: "fromProduction", label: `Ready by ${inspectionDay}`, kind: "number", format: "km" },
+    { key: "fromStock", label: "Own MC stock", kind: "number", format: "km" },
+    { key: "clientStock", label: "Same client stock (item)", kind: "number", format: "km" },
+    { key: "itemStock", label: "All stock (item)", kind: "number", format: "km" },
     { key: "offer", label: "Offer qty today", kind: "number", format: "km" },
-    { key: "short", label: "Short", kind: "number", format: "km" },
+    { key: "notes", label: "Notes", kind: "text", width: "10%" },
+  ];
+  const lineRows = contracts.flatMap((c) =>
+    c.lines.map((l) => ({
+      key: `${l.contractNo}_${l.slno}`,
+      id: itemId(l.contractNo, l.slno),
+      contract: `${l.contractNo} / ${l.slno}`,
+      contractNo: l.contractNo,
+      slno: l.slno,
+      priority: l.priority === 1 ? "P1 · armouring started" : "P2",
+      party: who.get(c.contractNo) ?? null,
+      partChoice: l.partChoice,
+      inspection: l.inspection,
+      inspectionText: INSPECTION_LABEL[l.inspection],
+      offerOn: l.offerOn ?? "Not covered by plan",
+      offerOnDate: l.offerOn,
+      qtyOn: l.qtyOn,
+      fullDate: l.fullDate ?? "Not covered by plan",
+      partRule: l.partChoice === "auto" ? `Order value: ${l.partOk ? "part allowed" : "full only"}` : PART_CHOICE_LABEL[l.partChoice],
+      verdict: c.verdict,
+      item: `${l.item} (${l.um ?? "–"})`,
+      mcNos: l.mcNos.join(", "),
+      toOffer: l.toOffer,
+      fromStock: l.fromStock,
+      clientStock: l.clientStock,
+      itemStock: l.itemStock,
+      offer: l.offerNow,
+      notes: [
+        l.dateNote,
+        l.pv?.note,
+        l.raisedInApp > 0 ? `Raised in app: ${l.raisedInApp} (waiting for ERP)` : "",
+        l.requested ? `Request in SFG: ${l.requested}` : "",
+        l.prodOrders.length ? `Production orders: ${l.prodOrders.slice(0, 2).map((p) => p.prodOrder).join(", ")}${l.prodOrders.length > 2 ? ` +${l.prodOrders.length - 2} more` : ""}` : "No production order recorded",
+        l.noReadyDate.length ? `No ready date: ${l.noReadyDate.join(", ")}` : "",
+      ].filter(Boolean).join(" · "),
+    })),
+  );
+
+  const raisedColumns: SortColumn[] = [
+    { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id" },
+    { key: "party", label: "Party / project", kind: "text", filter: true },
+    { key: "mcNo", label: "MC no.", kind: "text" },
+    { key: "qty", label: "Qty", kind: "number", format: "km" },
+    { key: "offerDate", label: "Offer date", kind: "text" },
+    { key: "stockFrom", label: "Stock from", kind: "text", filter: true },
+    { key: "status", label: "Status", kind: "text", filter: true, tones: { "Waiting for ERP": "warning", "In the ERP copy": "good", Cancelled: "neutral" } },
+    { key: "raisedBy", label: "Raised by", kind: "text" },
+    { key: "raisedAt", label: "Raised", kind: "text" },
     { key: "note", label: "Note", kind: "text" },
   ];
-  const lineRows = contracts
-    .flatMap((c) =>
-      c.lines.map((l) => ({
-        key: `${l.contractNo}_${l.slno}`,
-        id: itemId(l.contractNo, l.slno),
-        contract: `${l.contractNo} / ${l.slno}`,
-        contractNo: l.contractNo,
-        slno: l.slno,
-        party: c.party,
-        partChoice: l.partChoice,
-        offerOn: l.offerOn ?? "Not covered by plan",
-        qtyOn: l.qtyOn,
-        fullDate: l.fullDate ?? "Not covered by plan",
-        pvNote: l.pv?.note ?? "",
-        partRule: l.partChoice === "auto" ? `Order value: ${l.partOk ? "part allowed" : "full only"}` : PART_CHOICE_LABEL[l.partChoice],
-        verdict: c.verdict,
-        item: `${l.item} (${l.um ?? "–"})`,
-        mcNos: l.mcNos.join(", "),
-        prodOrders: l.prodOrders.length ? `${l.prodOrders.slice(0, 2).map((p) => p.prodOrder).join(", ")}${l.prodOrders.length > 2 ? ` +${l.prodOrders.length - 2} more` : ""}` : "None recorded",
-        toOffer: l.toOffer,
-        fromStock: l.fromStock,
-        fromProduction: l.fromProduction,
-        offer: l.offerNow,
-        short: l.short,
-        note: [l.requested ? `Request in SFG: ${l.requested}` : "", l.noReadyDate.length ? `No ready date: ${l.noReadyDate.join(", ")}` : ""].filter(Boolean).join(" · "),
-      })),
-    );
+  const partyOf = who;
+  const raisedRows = entries.map((e) => ({
+    key: e.id,
+    id: itemId(e.contractNo, e.slno),
+    contract: `${e.contractNo} / ${e.slno}`,
+    party: partyOf.get(e.contractNo) ?? null,
+    mcNo: e.mcNo,
+    qty: e.qty,
+    offerDate: e.offerDate.toISOString().slice(0, 10),
+    stockFrom: e.stockFrom,
+    status: e.cancelledAt ? "Cancelled" : e.inErp ? "In the ERP copy" : "Waiting for ERP",
+    raisedBy: e.raisedBy,
+    raisedAt: dateTime(e.raisedAt),
+    note: e.note,
+  }));
 
   const poColumns: SortColumn[] = [
     { key: "prodOrder", label: "Production order", kind: "text", href: `/${plant}/factory/orders` },
     { key: "contract", label: "Contract / line", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id" },
-    { key: "party", label: "Party", kind: "text", filter: true },
+    { key: "party", label: "Party / project", kind: "text", filter: true },
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
     { key: "stage", label: "Stage", kind: "text", filter: true },
     { key: "kmLeft", label: "km left", kind: "number", format: "km" },
@@ -132,7 +171,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
           prodOrder: p.prodOrder,
           id: itemId(l.contractNo, l.slno),
           contract: `${l.contractNo} / ${l.slno}`,
-          party: c.party,
+          party: who.get(c.contractNo) ?? null,
           verdict: c.verdict,
           stage: p.stage ?? "Not in plan",
           kmLeft: p.kmLeft,
@@ -165,7 +204,8 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
       <OffersViews
         initialFilters={initialFilters}
         canEditLines={!!me?.can("offers")}
-        start={sp.view === "lines" || sp.view === "prod-orders" ? sp.view : "contracts"}
+        today={today}
+        start={sp.view === "lines" || sp.view === "prod-orders" || sp.view === "raised" ? sp.view : "contracts"}
         views={[
           {
             key: "contracts",
@@ -187,6 +227,13 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
             note: `Every production order recorded against a proposed line, its stage and km left in this plant, and Club & Run's ready date. Only km left ready by ${inspectionDay} counts in the offer.`,
             columns: poColumns,
             rows: poRows,
+          },
+          {
+            key: "raised",
+            label: "Raised in app",
+            note: "Inspection offers raised from this app. The ERP is not written: raise the same offer in the ERP. An entry counts against its line until an ERP copy taken after it shows the offer.",
+            columns: raisedColumns,
+            rows: raisedRows,
           },
         ]}
       />

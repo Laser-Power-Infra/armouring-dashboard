@@ -89,7 +89,7 @@ export async function itemsForOrder(db: PrismaClient, prodOrder: string) {
 
 /** Today's inspection offers to raise, per contract (lib/sales/offer-plan.ts). */
 export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
-  const [lines, chain, mcs, side, sync, saved, picks, pvData] = await Promise.all([
+  const [lines, chain, mcs, side, sync, saved, picks, pvData, waivers, entries, armour] = await Promise.all([
     db.salesContractLine.findMany({ select: { ...lineSelect, rate: true }, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] }),
     loadChain(db),
     db.salesMcLine.findMany({ select: { mcNo: true, slno: true, contractNo: true, itemCode: true, qty: true, qtyOffered: true, qtyBilled: true, stock: true } }),
@@ -98,7 +98,14 @@ export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
     db.setting.findUnique({ where: { key: OFFER_RULES_KEY } }),
     db.offerPartChoice.findMany(),
     loadPvData(db),
+    db.offerLineInspection.findMany(),
+    db.offerEntry.findMany({ orderBy: { raisedAt: "desc" }, take: 500 }),
+    db.kgpOrderLine.findMany({ where: { stage: "ARMOURING", doneQty: { gt: 0 } }, select: { prodOrder: true }, distinct: ["prodOrder"] }),
   ]);
+  // An offer raised here counts against its line until an ERP copy taken after it was raised (which then shows it).
+  const erpAt = sync?.finishedAt ?? new Date(0);
+  const raised = new Map<string, number>();
+  for (const e of entries) if (!e.cancelledAt && e.raisedAt > erpAt) raised.set(`${e.contractNo}_${e.slno}`, (raised.get(`${e.contractNo}_${e.slno}`) ?? 0) + e.qty);
   const choices = new Map<string, PartChoice>(picks.filter((p) => isPartChoice(p.choice)).map((p) => [`${p.contractNo}_${p.slno}`, p.choice as PartChoice]));
   const rules = offerRulesFrom(saved?.value);
   const today = plantToday();
@@ -116,7 +123,12 @@ export async function loadOfferPlan(db: PrismaClient, livePlan = false) {
     return days === null || !row ? null : favourableOffer(row, pvData.index, days, from, scheduleEnd(l.planSchedule, l.deliveryTerms));
   };
   return {
-    contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day, rules, choices, pvAt),
+    contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day, rules, choices, pvAt, {
+      armoured: new Set(armour.map((a) => a.prodOrder)),
+      raised,
+      waived: new Set(waivers.map((w) => `${w.contractNo}_${w.slno}`)),
+    }),
+    entries: entries.map((e) => ({ ...e, inErp: !e.cancelledAt && e.raisedAt <= erpAt })),
     pvPulledAt: pvData?.pulledAt ?? null,
     plan: { live: side.live, asOf: side.etaAsOf },
     rules,

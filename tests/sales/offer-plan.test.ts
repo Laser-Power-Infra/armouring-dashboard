@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeStock, offerPlan, offerRulesFrom, rupees, type McStock, type PlanLine } from "../../lib/sales/offer-plan.ts";
+import { freeStock, offerPlan, offerRulesFrom, partyOrProject, rupees, type McStock, type PlanLine } from "../../lib/sales/offer-plan.ts";
 import type { Chain, PlantOrder } from "../../lib/sales/status.ts";
 
 const today = new Date("2026-12-08T00:00:00Z");
@@ -81,17 +81,17 @@ describe("production orders on a line", () => {
 
 describe("offer rules are settings", () => {
   it("falls back to the defaults for anything missing or bad", () => {
-    expect(offerRulesFrom(null)).toEqual({ callLeadDays: 7, partOfferMinValue: 1e7 });
-    expect(offerRulesFrom({ callLeadDays: 3.5, partOfferMinValue: 5e6 })).toEqual({ callLeadDays: 7, partOfferMinValue: 5e6 });
+    expect(offerRulesFrom(null)).toEqual({ callLeadDays: 7, partOfferMinValue: 1e7, mondayToSaturday: true });
+    expect(offerRulesFrom({ callLeadDays: 3.5, partOfferMinValue: 5e6 })).toEqual({ callLeadDays: 7, partOfferMinValue: 5e6, mondayToSaturday: true });
   });
 
   it("uses the saved lead days and part-offer value", () => {
     const mcs = [mc({ stock: 6 })];
     // ₹50 lakh contract: full only by default, part allowed when the limit is ₹40 lakh.
     expect(offerPlan([line({})], chainWith(mcs), mcs, new Map(), new Map(), today)[0].verdict).toBe("Wait: full qty needed");
-    expect(offerPlan([line({})], chainWith(mcs), mcs, new Map(), new Map(), today, { callLeadDays: 7, partOfferMinValue: 4e6 })[0].verdict).toBe("Raise part offer");
+    expect(offerPlan([line({})], chainWith(mcs), mcs, new Map(), new Map(), today, { callLeadDays: 7, partOfferMinValue: 4e6, mondayToSaturday: true })[0].verdict).toBe("Raise part offer");
     // Ready on 16 Dec: outside a 7-day lead, inside a 10-day one.
-    const withProd = (days: number) => offerPlan([line({})], chainWith(mcs, ["P726Y-00001"]), mcs, plant(5), eta("2026-12-16"), today, { callLeadDays: days, partOfferMinValue: 1e7 })[0].fromProduction;
+    const withProd = (days: number) => offerPlan([line({})], chainWith(mcs, ["P726Y-00001"]), mcs, plant(5), eta("2026-12-16"), today, { callLeadDays: days, partOfferMinValue: 1e7, mondayToSaturday: true })[0].fromProduction;
     expect([withProd(7), withProd(10)]).toEqual([0, 4]);
   });
 
@@ -157,5 +157,46 @@ describe("proposed offer date for every line", () => {
   it("has no date when the plan never covers the qty", () => {
     const [c] = offerPlan([line({})], chainWith([]), [], new Map(), new Map(), today);
     expect([c.lines[0].offerOn, c.offerOn]).toEqual([null, null]);
+  });
+});
+
+describe("offer dates, priority, stock and inspection", () => {
+  const prod = (ready: string, km = 10) => [new Map<string, PlantOrder>([["P726Y-00001", { prodOrder: "P726Y-00001", stage: "Armouring", kmLeft: km }]]), eta(ready)] as const;
+  it("brings a Monday offer to the Saturday before", () => {
+    const [pl, et] = prod("2026-12-19");
+    const [c] = offerPlan([line({})], chainWith([], ["P726Y-00001"]), [], pl, et, today);
+    expect([c.lines[0].offerOn, c.lines[0].dateNote]).toEqual(["2026-12-12", null]);
+    const [pl2, et2] = prod("2026-12-21");
+    const [d] = offerPlan([line({})], chainWith([], ["P726Y-00001"]), [], pl2, et2, today);
+    expect([d.lines[0].offerOn, d.lines[0].qtyOn, d.lines[0].dateNote]).toEqual(["2026-12-12", 10, "Due Monday 2026-12-14: raised the Saturday before"]);
+    const ready = [mc({ stock: 10 })];
+    const [e] = offerPlan([line({})], chainWith(ready, ["P726Y-00001"]), ready, pl2, et2, new Date("2026-12-07T00:00:00Z"));
+    expect(e.lines[0].offerOn).toBe("2026-12-07"); // today is a Monday: the Saturday before is past
+  });
+  it("puts lines whose armouring has started first", () => {
+    const [pl, et] = prod("2026-12-30");
+    const out = offerPlan([line({}), line({ contractNo: "S426Y-00002" })], { ...chainWith([], ["P726Y-00001"]), prodOrders: [{ prodOrder: "P726Y-00001", mcNo: "x", contractNo: "S426Y-00002", fgItemCode: "FG1" }] }, [], pl, et, today, undefined, undefined, undefined, { armoured: new Set(["P726Y-00001"]) });
+    expect(out.map((c) => [c.contractNo, c.priority])).toEqual([["S426Y-00002", 1], ["S426Y-00001", 2]]);
+  });
+  it("shows the item's stock on every MC and on the same client's MCs", () => {
+    const mcs = [mc({ stock: 2 }), mc({ mcNo: "L126Y-00009", contractNo: "S426Y-00002", stock: 3 }), mc({ mcNo: "L126Y-00010", contractNo: "S426Y-00003", stock: 4 })];
+    const lines = [line({}), line({ contractNo: "S426Y-00002" }), line({ contractNo: "S426Y-00003", party: "Other" })];
+    const c = offerPlan(lines, chainWith(mcs), mcs, new Map(), new Map(), today).find((x) => x.contractNo === "S426Y-00001")!;
+    expect([c.lines[0].fromStock, c.lines[0].clientStock, c.lines[0].itemStock]).toEqual([2, 5, 9]);
+  });
+  it("takes qty raised in the app off what is left, and a waived inspection needs no call lead", () => {
+    const [c] = offerPlan([line({})], chainWith([]), [], new Map(), new Map(), today, undefined, undefined, undefined, { raised: new Map([["S426Y-00001_1", 4]]) });
+    expect(c.toOffer).toBe(6);
+    const [pl, et] = prod("2026-12-10");
+    const [w] = offerPlan([line({})], chainWith([], ["P726Y-00001"]), [], pl, et, today, undefined, undefined, undefined, { waived: new Set(["S426Y-00001_1"]) });
+    expect([w.lines[0].inspection, w.lines[0].offerOn, w.verdict]).toEqual(["waived", "2026-12-10", "Nothing ready"]);
+  });
+});
+
+describe("party or project", () => {
+  it("shows the project for the company's own contracts", () => {
+    expect(partyOrProject("LASER POWER & INFRA LTD.", "BW25Y-00007 (WBSEDCL - RDSS - NADIA PK-29)")).toBe("Laser project: WBSEDCL - RDSS - NADIA PK-29");
+    expect(partyOrProject("LASER POWER & INFRA LTD.", "BW25Y-00007")).toBe("LASER POWER & INFRA LTD.");
+    expect(partyOrProject("WBSEDCL", "X (Y)")).toBe("WBSEDCL");
   });
 });

@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
 import { OfferLinesTable } from "./lines-table";
+import { RaisedTable } from "./raised-table";
 
 type Row = Record<string, string | number | null>;
-type View = { key: "contracts" | "lines" | "prod-orders"; label: string; note: string; columns: SortColumn[]; rows: Row[] };
+type View = { key: "contracts" | "lines" | "prod-orders" | "raised"; label: string; note: string; columns: SortColumn[]; rows: Row[] };
 
 /** The three lists of the Offers page, picked from a left panel; the list shown fits the page width (no sideways scroll). */
-export function OffersViews({ views, initialFilters, canEditLines, start = "contracts" }: { views: View[]; initialFilters?: Record<string, string>; canEditLines: boolean; start?: View["key"] }) {
+export function OffersViews({ views, initialFilters, canEditLines, today, start = "contracts" }: { views: View[]; initialFilters?: Record<string, string>; canEditLines: boolean; today: string; start?: View["key"] }) {
   const [on, setOn] = useState<View["key"]>(start);
   const [open, setOpen] = useState(true);
   const v = views.find((x) => x.key === on) ?? views[0];
@@ -38,7 +39,9 @@ export function OffersViews({ views, initialFilters, canEditLines, start = "cont
           <p className="text-caption text-ink-2">{v.note}</p>
         </div>
         {v.key === "lines" ? (
-          <OfferLinesTable columns={v.columns} rows={v.rows} canEdit={canEditLines} />
+          <OfferLinesTable columns={v.columns} rows={v.rows} canEdit={canEditLines} today={today} />
+        ) : v.key === "raised" ? (
+          <RaisedTable columns={v.columns} rows={v.rows} canEdit={canEditLines} />
         ) : v.key === "contracts" ? (
           <SortTable key={JSON.stringify(initialFilters ?? {})} fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "offerValue", dir: "desc" }} empty="No contract has anything left to offer." />
         ) : (

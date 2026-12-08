@@ -1490,3 +1490,35 @@ model OfferPartChoice {
   @@id([contractNo, slno])
   @@map("offer_part_choices")
 }
+
+/// Per contract line on Offers to raise: inspection required (default, no row) or waived.
+model OfferLineInspection {
+  contractNo String   @map("contract_no")
+  slno       Int
+  inspection String // CHECK: waived
+  setBy      String   @map("set_by")
+  setAt      DateTime @default(now()) @map("set_at") @db.Timestamptz
+
+  @@id([contractNo, slno])
+  @@map("offer_line_inspection")
+}
+
+/// An inspection offer raised from this app (the ERP stays read-only): counted against the line until the ERP copy shows it.
+model OfferEntry {
+  id         Int       @id @default(autoincrement())
+  contractNo String    @map("contract_no")
+  slno       Int
+  mcNo       String?   @map("mc_no")
+  itemCode   String    @map("item_code")
+  qty        Float
+  offerDate  DateTime  @map("offer_date") @db.Date
+  stockFrom  String    @map("stock_from") // own | same item | same client | production
+  note       String?
+  raisedBy   String    @map("raised_by")
+  raisedAt   DateTime  @default(now()) @map("raised_at") @db.Timestamptz
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz
+  cancelledBy String?  @map("cancelled_by")
+
+  @@index([contractNo, slno])
+  @@map("offer_entries")
+}
