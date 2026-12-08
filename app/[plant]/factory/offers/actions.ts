@@ -4,7 +4,7 @@ import { changed } from "@/lib/cached";
 import { factoryMe } from "@/lib/factory/me";
 import { NO_RIGHT } from "@/lib/factory/rights";
 import { actionDb } from "@/lib/plant-request";
-import { OFFER_RULES_KEY, offerRulesFrom } from "@/lib/sales/offer-plan";
+import { isPartChoice, OFFER_RULES_KEY, offerRulesFrom, PART_CHOICE_LABEL } from "@/lib/sales/offer-plan";
 
 /** Saves the offer rules (needs the "rules" right). Lakh are entered; ₹ are stored. Logged with the old and new values. */
 export async function saveOfferRules(f: { callLeadDays: string; partOfferMinLakh: string }): Promise<string | null> {
@@ -26,6 +26,31 @@ export async function saveOfferRules(f: { callLeadDays: string; partOfferMinLakh
     }),
     db.factoryChange.create({ data: { by: me.email, tbl: "setting", key: OFFER_RULES_KEY, action: "edit", detail: { old, new: value } } }),
   ]);
+  changed();
+  return null;
+}
+
+/** Part offer acceptable or not for one contract line (needs the "offers" right); "auto" clears it back to the order-value rule. Logged. */
+export async function setPartChoice(contractNo: string, slno: number, choice: string): Promise<string | null> {
+  const me = await factoryMe();
+  if (!me) return "Sign in to change this.";
+  if (!me.can("offers")) return NO_RIGHT("offers");
+  if (!isPartChoice(choice)) return "Choose one of the options.";
+  if (typeof contractNo !== "string" || !contractNo || !Number.isInteger(slno)) return "Unknown contract line.";
+  const db = await actionDb();
+  const line = await db.salesContractLine.findUnique({ where: { contractNo_slno: { contractNo, slno } }, select: { slno: true } });
+  if (!line) return `${contractNo} / ${slno} is not a contract line.`;
+  const key = { contractNo_slno: { contractNo, slno } };
+  const old = (await db.offerPartChoice.findUnique({ where: key }))?.choice ?? "auto";
+  if (old === choice) return null;
+  const log = db.factoryChange.create({
+    data: { by: me.email, tbl: "offer_part_choice", key: `${contractNo}_${slno}`, action: choice === "auto" ? "remove" : old === "auto" ? "add" : "edit", detail: { old, new: choice, label: PART_CHOICE_LABEL[choice] } },
+  });
+  await db.$transaction(
+    choice === "auto"
+      ? [db.offerPartChoice.delete({ where: key }), log]
+      : [db.offerPartChoice.upsert({ where: key, create: { contractNo, slno, choice, setBy: me.email }, update: { choice, setBy: me.email, setAt: new Date() } }), log],
+  );
   changed();
   return null;
 }

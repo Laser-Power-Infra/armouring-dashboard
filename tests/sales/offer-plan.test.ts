@@ -99,3 +99,21 @@ describe("offer rules are settings", () => {
     expect([rupees(1e7), rupees(5e6), rupees(2.5e7)]).toEqual(["₹1 Cr", "₹50 lakh", "₹2.5 Cr"]);
   });
 });
+
+describe("part offer choice per line", () => {
+  const mcs = [mc({ stock: 6 })];
+  const pick = (c: "yes" | "no") => new Map([["S426Y-00001_1", c] as [string, "yes" | "no"]]);
+  it("lets a small contract's line go in part when marked acceptable", () => {
+    const [c] = offerPlan([line({})], chainWith(mcs), mcs, new Map(), new Map(), today, undefined, pick("yes"));
+    expect([c.verdict, c.offer, c.lines[0].partChoice]).toEqual(["Raise part offer", 6, "yes"]);
+  });
+  it("holds a big contract's line until full when marked not acceptable", () => {
+    const [c] = offerPlan([line({ rate: 2_000_000 })], chainWith(mcs), mcs, new Map(), new Map(), today, undefined, pick("no"));
+    expect([c.verdict, c.offer, c.lines[0].offerNow]).toEqual(["Wait: full qty needed", 0, 0]);
+  });
+  it("still offers a full line marked not acceptable", () => {
+    const full = [mc({ stock: 10 })];
+    const [c] = offerPlan([line({})], chainWith(full), full, new Map(), new Map(), today, undefined, pick("no"));
+    expect([c.verdict, c.offer]).toEqual(["Raise full offer", 10]);
+  });
+});

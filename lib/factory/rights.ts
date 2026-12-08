@@ -7,6 +7,7 @@ export const RIGHTS = [
   { key: "rules", label: "IS rules", hint: "Change IS limits and switch checks on or off" },
   { key: "drawings", label: "Drawings", hint: "Add drawings" },
   { key: "mails", label: "Order mails", hint: "Read mails now, link and unlink them" },
+  { key: "offers", label: "Offers to raise", hint: "Mark a contract line's part offer acceptable or not" },
 ] as const;
 export type Right = (typeof RIGHTS)[number]["key"];
 export const isRight = (s: string): s is Right => RIGHTS.some((r) => r.key === s);
@@ -15,7 +16,7 @@ const ALL = RIGHTS.map((r) => r.key) as Right[];
 export const ROLE_RIGHTS: Record<string, Right[]> = {
   admin: ALL,
   plant: ["material", "steel", "samples", "drawings"],
-  planner: ["drawings", "mails"],
+  planner: ["drawings", "mails", "offers"],
   operator: ["material", "steel"],
   inspection: ["samples"],
   viewer: [],

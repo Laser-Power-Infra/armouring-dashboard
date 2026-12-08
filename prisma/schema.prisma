@@ -1478,3 +1478,15 @@ model StageCost {
   @@id([prodOrder, sfgCode])
   @@map("stage_costs")
 }
+
+/// A person's call on whether a contract line may be offered for inspection in part (Offers to raise). No row = by order value.
+model OfferPartChoice {
+  contractNo String   @map("contract_no")
+  slno       Int
+  choice     String // CHECK: yes | no
+  setBy      String   @map("set_by")
+  setAt      DateTime @default(now()) @map("set_at") @db.Timestamptz
+
+  @@id([contractNo, slno])
+  @@map("offer_part_choices")
+}

@@ -6,7 +6,8 @@ import { dbFor } from "@/lib/db";
 import { dateTime, int, km } from "@/lib/format";
 import { loadOfferPlan } from "@/lib/sales/data";
 import { itemId } from "@/lib/sales/status";
-import { rupees } from "@/lib/sales/offer-plan";
+import { PART_CHOICE_LABEL, rupees } from "@/lib/sales/offer-plan";
+import { OfferLinesTable } from "./lines-table";
 import { factoryMe } from "@/lib/factory/me";
 import { OfferRulesForm } from "./rules-form";
 import { plantOf } from "@/lib/plant-request";
@@ -65,6 +66,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
     { key: "verdict", label: "Proposal", kind: "text", filter: true, tones: TONES },
     { key: "item", label: "Item", kind: "text" },
     { key: "um", label: "Unit", kind: "text" },
+    { key: "partRule", label: "Part offer rule", kind: "text", filter: true, tones: { "Part offer acceptable": "good", "Part offer not acceptable": "warning" } },
     { key: "mcNos", label: "Open MC", kind: "text" },
     { key: "prodOrders", label: "Production orders", kind: "text" },
     { key: "toOffer", label: "Left to offer", kind: "number", format: "km" },
@@ -81,6 +83,10 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
         key: `${l.contractNo}_${l.slno}`,
         id: itemId(l.contractNo, l.slno),
         contract: `${l.contractNo} / ${l.slno}`,
+        contractNo: l.contractNo,
+        slno: l.slno,
+        partChoice: l.partChoice,
+        partRule: l.partChoice === "auto" ? `${PART_CHOICE_LABEL.auto}: ${l.partOk ? "part allowed" : "full only"}` : PART_CHOICE_LABEL[l.partChoice],
         verdict: c.verdict,
         item: l.item,
         um: l.um,
@@ -89,7 +95,7 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
         toOffer: l.toOffer,
         fromStock: l.fromStock,
         fromProduction: l.fromProduction,
-        offer: c.verdict === "Wait: full qty needed" ? 0 : l.offer,
+        offer: l.offerNow,
         short: l.short,
         note: [l.requested ? `Request in SFG: ${l.requested}` : "", l.noReadyDate.length ? `No ready date: ${l.noReadyDate.join(", ")}` : ""].filter(Boolean).join(" · "),
       })),
@@ -148,8 +154,8 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
       >
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="Offers by contract" columns={contractColumns} rows={contractRows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "offerValue", dir: "desc" }} empty="No contract has anything left to offer." />
       </Panel>
-      <Panel id="lines" title="Offer lines" subtitle="Each contract line of the proposals, with the open MC to offer it against. A line under a contract that has to wait shows offer 0." glyph="list">
-        <SortTable label="Offer lines" columns={lineColumns} rows={lineRows} rowKey="key" defaultSort={{ key: "offer", dir: "desc" }} empty="Nothing to offer today." />
+      <Panel id="lines" title="Offer lines" subtitle={`Each contract line of the proposals, with the open MC to offer it against. Part offer: acceptable offers what is ready, not acceptable only the full qty; as per order value follows the contract (${limit} or more: part allowed). Offer qty is what goes after that.`} glyph="list">
+        <OfferLinesTable columns={lineColumns} rows={lineRows} canEdit={!!me?.can("offers")} />
       </Panel>
       <Panel id="prod-orders" title="Production orders behind the offers" subtitle={`Every production order recorded against a proposed line (ERP production order → MC → contract link), its stage and km left in this plant, and Club & Run's ready date. Only km left ready by ${inspectionDay} counts in the offer.`} glyph="list">
         <SortTable label="Production orders behind the offers" columns={poColumns} rows={poRows} rowKey="key" defaultSort={{ key: "readyOn", dir: "asc" }} empty="No production order recorded against today's proposals." />

@@ -5,6 +5,11 @@
 // the Offers page; the defaults below apply only until someone saves them.
 import { chainOf, type Chain, type ContractLine, type PlantOrder } from "./status.ts";
 
+/** A person's call on one contract line: "yes" part offer acceptable, "no" not acceptable; "auto" (no choice saved) = by order value. */
+export type PartChoice = "auto" | "yes" | "no";
+export const PART_CHOICE_LABEL: Record<PartChoice, string> = { auto: "As per order value", yes: "Part offer acceptable", no: "Part offer not acceptable" };
+export const isPartChoice = (s: string): s is PartChoice => s in PART_CHOICE_LABEL;
+
 export type OfferRules = { callLeadDays: number; partOfferMinValue: number };
 export const OFFER_RULES_KEY = "offer_plan_rules";
 export const DEFAULT_OFFER_RULES: OfferRules = { callLeadDays: 7, partOfferMinValue: 1e7 }; // 7 days, ₹1 Cr
@@ -47,6 +52,10 @@ export type LineOffer = {
   noReadyDate: string[];
   /** Every production order recorded against the line (ERP link), and whether its km left counts in this offer. */
   prodOrders: ProdOrderUse[];
+  /** Saved choice for this line, whether a part offer of it may go, and the qty proposed after that. */
+  partChoice: PartChoice;
+  partOk: boolean;
+  offerNow: number;
   /** A request to offer this item, entered in the SFG dashboard in the last week or for a later day. */
   requested: string | null;
 };
@@ -105,6 +114,9 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
     fromStock,
     fromProduction,
     offer,
+    partChoice: "auto",
+    partOk: true,
+    offerNow: offer,
     short: Math.max(0, toOffer - offer),
     noReadyDate: working.filter((o) => !eta.get(o.prodOrder)).map((o) => o.prodOrder),
     prodOrders: chain.prodOrders.map((p): ProdOrderUse => {
@@ -123,21 +135,31 @@ export function lineOffer(line: PlanLine, chain: Chain, mcs: McStock[], plant: M
   };
 }
 
-/** One proposal per contract with something left to offer. */
-export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date, rules: OfferRules = DEFAULT_OFFER_RULES): ContractOffer[] {
+/**
+ * One proposal per contract with something left to offer. A line's own choice wins: "yes" offers what is ready, "no" only
+ * its full qty. Lines left to the order value follow the contract: at or over the part-offer value, what is ready; under it,
+ * nothing until every such line can go in full.
+ */
+export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant: Map<string, PlantOrder>, eta: Map<string, Date | null>, today: Date, rules: OfferRules = DEFAULT_OFFER_RULES, choices: Map<string, PartChoice> = new Map()): ContractOffer[] {
   const byContract = new Map<string, PlanLine[]>();
   for (const l of lines) byContract.set(l.contractNo, [...(byContract.get(l.contractNo) ?? []), l]);
   const out: ContractOffer[] = [];
   for (const [contractNo, all] of byContract) {
     const open = all.filter((l) => l.qtyOrdered - l.qtyOffered > EPS);
     if (!open.length) continue;
-    const ls = open.map((l) => lineOffer(l, chainOf(l, chain), mcs, plant, eta, today, rules));
     const value = all.reduce((a, l) => a + (l.rate ?? 0) * l.qtyOrdered, 0);
     const partAllowed = value >= rules.partOfferMinValue;
-    const sum = (k: "toOffer" | "fromStock" | "fromProduction" | "offer" | "short") => ls.reduce((a, l) => a + l[k], 0);
-    const offer = sum("offer");
+    const raw = open.map((l) => ({ ...lineOffer(l, chainOf(l, chain), mcs, plant, eta, today, rules), partChoice: choices.get(`${l.contractNo}_${l.slno}`) ?? ("auto" as PartChoice) }));
+    const autoFull = raw.filter((l) => l.partChoice === "auto").every((l) => l.short <= EPS);
+    const ls = raw.map((l) => {
+      const partOk = l.partChoice === "yes" || (l.partChoice === "auto" && partAllowed);
+      const goes = l.short <= EPS ? (l.partChoice !== "auto" || partAllowed || autoFull) : partOk;
+      return { ...l, partOk, offerNow: goes ? l.offer : 0 };
+    });
+    const sum = (k: "toOffer" | "fromStock" | "fromProduction" | "offer" | "offerNow" | "short") => ls.reduce((a, l) => a + l[k], 0);
+    const offer = sum("offerNow");
     const full = ls.every((l) => l.short <= EPS);
-    const verdict: OfferVerdict = offer <= EPS ? "Nothing ready" : full ? "Raise full offer" : partAllowed ? "Raise part offer" : "Wait: full qty needed";
+    const verdict: OfferVerdict = offer <= EPS ? (sum("offer") > EPS ? "Wait: full qty needed" : "Nothing ready") : full ? "Raise full offer" : "Raise part offer";
     const head = all[0];
     out.push({
       contractNo,
@@ -151,7 +173,7 @@ export function offerPlan(lines: PlanLine[], chain: Chain, mcs: McStock[], plant
       fromStock: sum("fromStock"),
       fromProduction: sum("fromProduction"),
       offer,
-      offerValue: ls.reduce((a, l) => a + (l.rate ?? 0) * l.offer, 0),
+      offerValue: ls.reduce((a, l) => a + (l.rate ?? 0) * l.offerNow, 0),
       short: sum("short"),
       lines: ls,
     });

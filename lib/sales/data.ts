@@ -3,7 +3,7 @@ import type { PrismaClient } from "../generated/prisma/client.ts";
 import { plantToday } from "../club/load.ts";
 import { loadOrders } from "../factory/data.ts";
 import { mailsForOrder } from "../mail/data.ts";
-import { OFFER_RULES_KEY, offerPlan, offerRulesFrom } from "./offer-plan.ts";
+import { isPartChoice, OFFER_RULES_KEY, offerPlan, offerRulesFrom, type PartChoice } from "./offer-plan.ts";
 import { chainOf, itemView, type Chain, type ContractLine, type ItemView, type PlantOrder } from "./status.ts";
 
 const lineSelect = {
@@ -78,19 +78,21 @@ export async function itemsForOrder(db: PrismaClient, prodOrder: string) {
 
 /** Today's inspection offers to raise, per contract (lib/sales/offer-plan.ts). */
 export async function loadOfferPlan(db: PrismaClient) {
-  const [lines, chain, mcs, side, sync, saved] = await Promise.all([
+  const [lines, chain, mcs, side, sync, saved, picks] = await Promise.all([
     db.salesContractLine.findMany({ select: { ...lineSelect, rate: true }, orderBy: [{ contractNo: "asc" }, { slno: "asc" }] }),
     loadChain(db),
     db.salesMcLine.findMany({ select: { mcNo: true, slno: true, contractNo: true, itemCode: true, qty: true, qtyOffered: true, qtyBilled: true, stock: true } }),
     plantSide(db),
     lastSalesSync(db),
     db.setting.findUnique({ where: { key: OFFER_RULES_KEY } }),
+    db.offerPartChoice.findMany(),
   ]);
+  const choices = new Map<string, PartChoice>(picks.filter((p) => isPartChoice(p.choice)).map((p) => [`${p.contractNo}_${p.slno}`, p.choice as PartChoice]));
   const rules = offerRulesFrom(saved?.value);
   const today = plantToday();
   const day = new Date(`${today}T00:00:00Z`);
   return {
-    contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day, rules),
+    contracts: offerPlan(lines, chain, mcs, side.plant, side.eta, day, rules, choices),
     rules,
     rulesSaved: saved ? { by: saved.updatedBy, at: saved.updatedAt } : null,
     today,
