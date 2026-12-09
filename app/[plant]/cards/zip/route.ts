@@ -1,12 +1,13 @@
-import { cachedCards5, cachedIssues } from "@/lib/cached";
+import { cachedCards5, cachedIssues, cachedSupply } from "@/lib/cached";
 import { launchChrome, printPdf, zip } from "@/lib/cards/pdf";
 import { buildModel } from "@/lib/cards/v5/model";
 import { machineCards, no2File } from "@/lib/cards/v5/no2";
-import { CARDS5, card5File } from "@/lib/cards/v5/render";
+import { CARDS5, card5File, PART3 } from "@/lib/cards/v5/render";
+import { rmjList } from "@/lib/cards/v5/supply3";
 import { plantOf } from "@/lib/plant-request";
 
 // Every card of one issue as PDFs in one zip, in the folders of the issued Card No. 2 on Drive (28-Nov-26):
-// "Part n - <card>/…"; cards 4–8 split into "1 For section head", "2 For machine", "3 For inspection".
+// "Part n - <card>/…"; cards 4–8 split into "1 For process head", "2 For machine", "3 For inspection".
 export const maxDuration = 300;
 
 export async function GET(req: Request, { params }: { params: Promise<{ plant: string }> }) {
@@ -17,12 +18,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ plant: s
   const data = issue && (await cachedCards5(plant, issue.id));
   if (!data) return new Response("No such card issue", { status: 404 });
   const m = buildModel(data);
+  const rmj = rmjList(m, await cachedSupply(plant, data.issue.id));
   const page = (q: Record<string, string>) => new URL(`/${plant}/cards/production/v5?${new URLSearchParams({ issue: String(data.issue.id), ...q })}`, req.url).href;
   const files = CARDS5.flatMap((c) => {
     const s = data.r2.sections.find((x) => x.cardNo === c.no);
     // ASCII hyphen, not Drive's en dash: older Windows unzip garbles non-ASCII folder names.
-    const part = `Part ${c.no} - ${s?.title ?? c.fileKey.replaceAll("_", " ")}`;
-    const head = { name: `${part}/${s ? "1 For section head/" : ""}${card5File(c.no, data)}.pdf`, url: page({ card: String(c.no) }) };
+    const part = `Part ${c.no} - ${s?.title ?? ("folder" in c ? c.folder : c.fileKey)}`;
+    const head = { name: `${part}/${s ? "1 For process head/" : ""}${card5File(c.no, data)}.pdf`, url: page({ card: String(c.no) }) };
+    // Part 3 as the issued Card No. 3 folder: issue card, drum assembly, supply plan, then the justifications in their own folder.
+    if (c.no === 3)
+      return [
+        head,
+        ...PART3.map((p) => ({ name: `${part}/${p.file(data.issue.cardNo)}.pdf`, url: page({ card: "3", view: p.view }) })),
+        ...rmj.map((x) => ({ name: `${part}/Raw Material Requirement Justification/${x.key}.pdf`, url: page({ card: "3", view: "rmj", machine: x.key }) })),
+      ];
     if (!s) return [head];
     return [
       head,

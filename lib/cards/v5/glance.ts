@@ -1,60 +1,68 @@
-// Card 2 of 8 – All machines at a glance (2_All_Machines_at_a_Glance_Developer_Guide_v1.md, section 5).
-import { actbox, dMonY, doc, esc, kv, orTbc, table, tag, tr, type Action } from "./html.ts";
+// Card 2 of 8 – All machines at a glance, in the Card No. 3 layout (2_KGP_All_Machines_at_a_Glance_Card_No3, 08-Dec-26):
+// the actions and every machine, then the shifts each working machine runs per day, for labour planning.
+import { esc, TO_CONFIRM, type Action } from "./html.ts";
 import type { MachineView, Model } from "./model.ts";
+import { actionPanel, actionRef, b, C3, chunk, dd, doc, h2, sub, table, td, tr, type PageHead } from "./no3.ts";
+import { responsible } from "./summary.ts";
 
-export const loadTag = (mv: MachineView) => tag(mv.loadLabel, mv.load === "BOTTLENECK" ? "f" : mv.load === "NORMAL" ? "" : "s");
+const MACHINE_ROWS = 17;
+const GRID_FIRST = 21;
+const GRID_ROWS = 30;
 
-/** Machine × date strip (5.2): qty per day 1 dp on blue, "✓" for WD machines, bottleneck orange, "–" grey. */
-export function strip(m: Model, machines: MachineView[]) {
-  const head = m.days.map((d) => `<th>${+d.slice(8)}<br>${"SMTWTFS"[new Date(`${d}T00:00:00Z`).getUTCDay()]}</th>`).join("");
-  const rows = machines
-    .map((mv) => {
-      const cells = m.days
-        .map((d) => (mv.workDays.has(d) ? `<td class='${mv.name === m.bottleneck ? "bn" : "w"}'>${mv.isWd ? "✓" : (mv.qtyByDay.get(d) ?? 0).toFixed(1)}</td>` : `<td class='o'>–</td>`))
-        .join("");
-      return `<tr><td style='text-align:left;white-space:nowrap'><b>${esc(mv.name)}</b></td>${cells}</tr>`;
-    })
-    .join("");
-  return `<table class=strip data-section='machine-date'><thead><tr class=cont><th colspan=${m.days.length + 1}>Machine × date (continued)</th></tr><tr><th style="text-align:left">Machine</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
-}
-
-export const STRIP_LEGEND =
-  "<div class=leg><span><i style='background:#1c3a6b'></i>Working day · qty</span><span><i style='background:#c2410c'></i>Bottleneck machine</span><span>– = off day</span><span>✓ = runs</span></div>";
+type Shift = "D+N" | "D" | "?" | "";
+/** The shifts `mv` runs on `day`: its R2 shift on a working day ("?" = an R2 shift the card does not know), "" = off.
+ * shortcut: a plan row holds no shift, so every working day of a machine gets the same one; read it per day here when the plan stores it. */
+export const shiftOn = (mv: MachineView, day: string): Shift => (!mv.workDays.has(day) ? "" : mv.shift === "Day + Night" ? "D+N" : mv.shift === "Day" ? "D" : "?");
+const SHIFTS = { "D+N": 2, D: 1, "?": 0, "": 0 } as const;
 
 export function renderGlance(m: Model): string {
-  const { machines, period } = m;
-  const fields = (extra: [string, string, boolean?][]) =>
-    kv("fields", [["Period from", esc(dMonY(period.from))], ["Period to", esc(dMonY(period.to))], ["Days", String(period.days)], ["Data as of", orTbc(m.asOf)], ...extra]);
+  const sections = m.d.r2.sections;
+  const secNo = (mv: MachineView) => sections.findIndex((s) => s.section === mv.section);
+  // Section by section as the issued card lists them; within a section the R2 machine order.
+  const machines = m.machines.toSorted((a, c) => secNo(a) - secNo(c));
+  const count = (mv: MachineView, s: Shift) => m.days.filter((d) => shiftOn(mv, d) === s).length;
 
-  // A4 rows for every machine with men "to confirm", then A5 rows for every Low / No-work machine (5.1).
+  // The slowest step runs every day; then every Low / No-work machine, and men per shift still to fill.
   const actions: Action[] = [
+    ...machines.filter((mv) => mv.load === "BOTTLENECK").map((mv) => ({ item: mv.name, action: m.actionLabel("RUN_BOTTLENECK"), who: sections[secNo(mv)]?.supervisors ?? TO_CONFIRM, by: m.label("by:RUN_BOTTLENECK", TO_CONFIRM) })),
+    ...machines.filter((mv) => mv.load === "LOW" || mv.load === "NO_WORK").map((mv) => ({ item: mv.name, action: `${mv.loadLabel} · ${m.actionLabel("LABOUR_OTHER_USE")}`, who: m.owner("LABOUR_OTHER_USE"), by: m.byTime })),
     ...machines.filter((mv) => mv.menTbc).map((mv) => ({ item: `${mv.name} · Men per shift`, action: m.actionLabel("FILL_MEN"), who: m.owner("FILL_MEN"), by: m.byTime })),
-    ...machines.filter((mv) => mv.load === "LOW" || mv.load === "NO_WORK").map((mv) => ({ item: `${mv.name} · ${mv.loadLabel}`, action: m.actionLabel("LABOUR_OTHER_USE"), who: m.owner("LABOUR_OTHER_USE"), by: m.byTime })),
   ];
-  const glance = table(
-    "glance",
-    "All machines",
-    [{ head: "Machine" }, { head: "Section" }, { head: "Shift" }, { head: "Working days", cls: "n" }, { head: "Card days", cls: "n" }, { head: "Planned", cls: "n" }, { head: "Unit" }, { head: "Load" }, { head: "Men per shift", cls: "n" }, { head: "Labour on off days" }],
-    `<tbody>${machines
-      .map((mv) =>
-        tr([
-          [`<b>${esc(mv.name)}</b>`], [esc(mv.section)], [esc(mv.shift)], [String(mv.workingDays), "n"], [String(period.days), "n"], [esc(mv.planned), "n"], [esc(mv.planned === "–" ? "" : mv.unit)], [loadTag(mv)],
-          [`<span class='${mv.menTbc ? "att" : ""}'>${esc(mv.men)}</span>`, "n"], [mv.load === "LOW" || mv.load === "NO_WORK" ? "Other purposes" : "–"],
-        ]),
-      )
-      .join("")}</tbody>`,
+
+  const load = (mv: MachineView) => (mv.load === "NORMAL" ? esc(mv.loadLabel) : b(mv.loadLabel, mv.load === "BOTTLENECK" ? "cr" : "co"));
+  const shift = (mv: MachineView) => {
+    const [dn, day] = [count(mv, "D+N"), count(mv, "D")];
+    if (count(mv, "?")) return b(TO_CONFIRM, "co");
+    if (dn && day) return `${b(`Day shift only ${day} days`, "co")} · D+N ${dn} days`;
+    return day ? b("Day shift only", "co") : dn ? "D+N" : "";
+  };
+  const machinePages = chunk(machines, MACHINE_ROWS).map((list) =>
+    table(
+      [{ head: "Machine", w: 13.6 }, { head: "Group", w: 11.8 }, { head: "Section", w: 17.1 }, { head: "Working days", w: 13.3, cls: "r" }, { head: "Planned", w: 15.2, cls: "r" }, { head: "Load", w: 14 }, { head: "Shift", w: 15 }],
+      list.map((mv) =>
+        tr([td(b(mv.name)), td(esc(mv.grp)), td(esc(sections[secNo(mv)]?.title ?? mv.section)), td(`${mv.workingDays} of ${m.nDays}`, "r"), td(esc(mv.planned === "–" ? "–" : `${mv.planned} ${mv.unit}`), "r"), td(load(mv)), td(shift(mv))]),
+      ),
+    ),
   );
 
-  return doc("All machines at a glance", m.issue.cardNo, m.issue.review, m.watermark, [
-    {
-      title: "All machines at a glance",
-      label: m.label("page:All machines at a glance"),
-      body: fields([["Machines", String(machines.length)], ["Working", String(m.counts.working)]]) + actbox(actions) + glance,
-    },
-    {
-      title: "Machine × date",
-      label: m.label("page:All machines at a glance p2"),
-      body: fields([["Bottleneck", orTbc(m.bottleneck), true], ["Cell", "qty per day"]]) + actbox([]) + strip(m, machines) + STRIP_LEGEND,
-    },
-  ]);
+  // Date × working machine; a column as wide as its name needs.
+  const working = machines.filter((mv) => mv.workingDays > 0);
+  const weight = working.reduce((n, mv) => n + mv.name.length + 3, 0) || 1;
+  const cols = [{ head: "Date", w: 6 }, ...working.map((mv) => ({ head: mv.name, w: +((94 * (mv.name.length + 3)) / weight).toFixed(2) }))];
+  const cell = (s: Shift) => (s ? td(b(s, s === "D+N" ? "cn" : "co"), "c", `background:${s === "D+N" ? C3.navyTint : C3.orangeTint}`) : td(""));
+  const total = tr([td(b("Total shifts", "cn")), ...working.map((mv) => td(b(m.days.reduce((n, d) => n + SHIFTS[shiftOn(mv, d)], 0), "cn"), "c"))], `background:${C3.total}`);
+  const dayRows = m.days.map((d) => tr([td(b(dd(d))), ...working.map((mv) => cell(shiftOn(mv, d)))]));
+  const grids = [dayRows.slice(0, GRID_FIRST), ...(dayRows.length > GRID_FIRST ? chunk(dayRows.slice(GRID_FIRST), GRID_ROWS) : [])].map((rows, i) =>
+    table(cols, i ? rows : [total, ...rows], "--ph:1pt;--lh:8.55pt;--fs:7.12pt;--hfs:6.75pt;--pv:.3pt"),
+  );
+  const gridHead = h2("Shifts per day – for labour planning") + sub("D = day shift only · D+N = day and night shift · blank = off");
+
+  // The grid starts under the last machine rows when that page is not the action page, as issued.
+  const share = machinePages.length > 1;
+  const bodies = [
+    ...machinePages.map((t, i) => (i ? actionRef(1) : actionPanel(actions)) + t + (share && i === machinePages.length - 1 ? gridHead + grids[0] : "")),
+    ...grids.slice(share ? 1 : 0).map((g, i) => actionRef(1) + (!share && i === 0 ? gridHead : "") + g),
+  ];
+  const head: PageHead = { left: "All machines at a glance", forWho: responsible(m), title: "All machines at a glance", label: m.label("page:All machines at a glance") };
+  return doc(m, `All machines at a glance – Production Card No. ${m.issue.cardNo ?? "–"}`, head, bodies);
 }

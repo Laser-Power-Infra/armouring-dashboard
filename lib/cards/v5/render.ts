@@ -5,12 +5,20 @@ import { buildModel } from "./model.ts";
 import { renderRaw } from "./raw.ts";
 import { renderInspection, renderMachineCard, renderSectionHead } from "./no2.ts";
 import { renderSummary } from "./summary.ts";
+import { renderDrumAssembly3, type DrumInput } from "./drum3.ts";
+import { renderRmj, renderSupplyPlan, type SupplyInput } from "./supply3.ts";
 
-/** Tabs of the production page: card number, short label, file key (cards 4–8 take theirs from R2 sections). */
+/** Part 3 views besides the issue card: tab label, `view`, and the file name (Card No. 3 names). "rmj" takes `machine` = an rmjList key. */
+export const PART3 = [
+  { view: "drum", label: "Drum assembly", file: (no: number | null) => `3_KGP_Drum_Assembly_Card_No${no ?? "–"}` },
+  { view: "supply", label: "Supply plan", file: (no: number | null) => `RM_Supply_Plan_Card_No${no ?? "–"}` },
+] as const;
+
+/** Tabs of the production page: card number, short label, file key and zip folder of parts 1–3 (cards 4–8 take theirs from R2 sections). */
 export const CARDS5 = [
-  { no: 1, label: "Summary", fileKey: "Summary" },
-  { no: 2, label: "All machines", fileKey: "All_Machines_at_a_Glance" },
-  { no: 3, label: "Raw material", fileKey: "Raw_Material" },
+  { no: 1, label: "Summary", fileKey: "Summary", folder: "Summary" },
+  { no: 2, label: "All machines", fileKey: "All_Machines_at_a_Glance", folder: "All machines at a glance" },
+  { no: 3, label: "Raw material", fileKey: "Raw_Material_Issue", folder: "Raw material" },
   { no: 4, label: "Drawing & Conductor", fileKey: "Drawing_Conductor" },
   { no: 5, label: "Insulation & Sheath", fileKey: "Insulation_Sheath" },
   { no: 6, label: "Sioplas", fileKey: "Sioplas" },
@@ -19,11 +27,17 @@ export const CARDS5 = [
 ] as const;
 
 /** Cards 4–8 (Card No. 2 layout): `view` "machine" = the machine card of `machine`, "insp" = the inspection card, else the section-head card. */
-export function renderCard5(data: Card5Data, no: number, view?: string | null, machine?: string | null): string {
+export function renderCard5(data: Card5Data, no: number, view?: string | null, machine?: string | null, extra: { drums?: DrumInput; supply?: SupplyInput } = {}): string {
   const m = buildModel(data);
   if (no === 1) return renderSummary(m);
   if (no === 2) return renderGlance(m);
-  if (no === 3) return renderRaw(m);
+  if (no === 3) {
+    // Part 3 (Card No. 3 layout): the issue card, then the drum assembly, supply plan and one justification per material.
+    if (view === "drum" && extra.drums) return renderDrumAssembly3(m, extra.drums);
+    if (view === "supply" && extra.supply) return renderSupplyPlan(m, extra.supply);
+    if (view === "rmj" && extra.supply) return renderRmj(m, extra.supply, machine ?? "");
+    return renderRaw(m);
+  }
   if (view === "machine") return renderMachineCard(m, no, machine ?? "");
   if (view === "insp") return renderInspection(m, no);
   return renderSectionHead(m, no);

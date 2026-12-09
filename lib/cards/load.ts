@@ -12,7 +12,7 @@ import { latestRules, rulesToConfirm } from "./rules.ts";
 import { notPlannedRows, toConfirmRows } from "./v5/lists.ts";
 import { loadR2 } from "./v5/rules.ts";
 import { liveInputs } from "./v5/data.ts";
-import { snapshotData, storeSnapshot } from "./snapshot.ts";
+import { snapshotData, storeSnapshot, type SnapshotData } from "./snapshot.ts";
 import { parseCardPlan, parseDrumAssembly, parseDrumNeed, parseDrumStock, parseLabour, parseSpareMen, parseVersion } from "./sheet.ts";
 
 export type CardTabs = Record<"plan" | "labour" | "spare" | "need" | "assembly" | "stock", unknown[][]>;
@@ -113,6 +113,8 @@ export type BuildOptions = {
   note?: string;
   /** Who asked for this version: "<user email>" from the cards page, "MCP <email>" from the MCP tool. */
   by?: string;
+  /** Club & Run alone is read again; SFG/ERP tables are taken from the newest snapshot as they were, however old (user, 09-Dec-26). */
+  clubOnly?: boolean;
   read?: () => Promise<Grids>; readLabour?: () => Promise<LabourGrids>; readDrums?: () => Promise<DrumGrids> };
 
 /** A sync_runs row for a tab read without error. */
@@ -150,25 +152,31 @@ export const syncSources = (db: PrismaClient, { now = new Date(), read = readSou
  */
 export const buildCards = (db: PrismaClient, opts: BuildOptions = {}) => timed(db, () => build(db, opts));
 
-async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>, trigger: "sync" | "card") {
+async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>, trigger: "sync" | "card", clubOnly = false) {
   const grids = await read().catch(async (e) => {
     await db.syncRun.create({ data: { source: "S1 S3 S4 S8 RM", tab: "*", rows: 0, ok: false } });
     throw e;
   });
   // SFG (Data API or clone), when set and readable, replaces the sheets it holds (clone.ts); unreadable = the sheets alone, logged.
-  const clone = await readSfg().catch(async (e) => {
+  const last = clubOnly ? await db.sourceSnapshot.findFirst({ orderBy: { takenAt: "desc" } }) : null;
+  if (clubOnly && !last) throw new Error("Cards not built: no stored SFG data to plan from – run a full sync first");
+  const old = last?.data as SnapshotData | undefined;
+  const clone = clubOnly ? null : await readSfg().catch(async (e) => {
     await db.syncRun.create({ data: { source: "SFG clone", tab: (e as Error).message.slice(0, 200), rows: 0, ok: false } });
     return null;
   });
   // The sheets no longer give order lines (S8 dropped): without the clone there is nothing to plan from.
-  if (!clone && !grids.lines.length) throw new Error("Cards not built: SFG could not be read (SFG_DATA_API_URL / SFG_CLONE_URL). See SFG on the Connectors page.");
-  const pull = pullCheck(clone?.pulledAt ?? grids.readme, now);
+  if (!old && !clone && !grids.lines.length) throw new Error("Cards not built: SFG could not be read (SFG_DATA_API_URL / SFG_CLONE_URL). See SFG on the Connectors page.");
+  // Club & Run only: the 18-hour rule is not applied; the issue still carries the true SFG pull time.
+  const pull = old ? { pulledAt: last!.sfgPulledAt ?? "", problem: null } : pullCheck(clone?.pulledAt ?? grids.readme, now);
   const sheet = parseSources(grids);
   // Every order of Club & Run (sheet and dashboard) is pulled from the clone, P1 HT core orders included (guide v4, 1.1).
   const clubOrders = new Set([...sheet.orders, ...(await db.kgpOrder.findMany({ select: { prodOrder: true } }))].map((o) => o.prodOrder));
-  const tables = await storeSources(db, clone ? withClone(sheet, clone, clubOrders) : sheet, pull.pulledAt);
+  // JSON kept the snapshot's order dates as text.
+  const kept = old && { lines: old.tables.lines, bom: old.tables.bom, drums: old.tables.drums, rm: old.tables.rm, via: old.tables.via, sfgOrders: old.tables.sfgOrders.map((o) => ({ ...o, orderDate: o.orderDate ? new Date(o.orderDate) : null })) };
+  const tables = await storeSources(db, kept ? { ...sheet, ...kept } : clone ? withClone(sheet, clone, clubOrders) : sheet, pull.pulledAt);
   // Every input as read now, kept for good (Deepak 01-Dec-26, Part 3): a card made from it can always be planned again.
-  const snapshotId = await storeSnapshot(db, snapshotData(tables, clone), pull.pulledAt, trigger);
+  const snapshotId = await storeSnapshot(db, old ? { ...old, tables } : snapshotData(tables, clone), pull.pulledAt, trigger);
   const ppc = ppcOrders(tables);
   const clubBy = new Map(tables.orders.map((o) => [o.prodOrder, o]));
   const ppcRows: PpcRow[] = tables.sfgOrders
@@ -187,12 +195,13 @@ async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>, tri
   return { tables, pull, snapshotId };
 }
 
-async function build(db: PrismaClient, { now = new Date(), note = "", by, read = readSources, readLabour = readLabourSources, readDrums = readDrumSources }: BuildOptions) {
-  const { tables, pull, snapshotId } = await sync(db, now, read, "card");
+async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOnly = false, read = readSources, readLabour = readLabourSources, readDrums = readDrumSources }: BuildOptions) {
+  const { tables, pull, snapshotId } = await sync(db, now, read, "card", clubOnly);
+  if (clubOnly) note = [note.trim(), `Club & Run synced only; SFG/ERP balances as of ${pull.pulledAt}`].filter(Boolean).join(" – ");
   if (pull.problem) throw new Error(`Cards not built: ${pull.problem}`);
 
   // Day 0 = the day after the SFG pull (guide v4, 3); the pull is at most 18 hours old.
-  const d0 = addDays(/^\d{4}-\d{2}-\d{2}/.exec(pull.pulledAt)?.[0] ?? new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10), 1);
+  const d0 = addDays((clubOnly ? null : /^\d{4}-\d{2}-\d{2}/.exec(pull.pulledAt)?.[0]) ?? new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10), 1);
   const rules = await latestRules(db);
   const plan = planCard1(tables, d0, rules.rules);
   const { rows } = plan;

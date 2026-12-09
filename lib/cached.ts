@@ -6,6 +6,7 @@ import { dbFor } from "@/lib/db";
 import type { PlantId } from "@/lib/plants";
 import { getCard1Extras, getCardPlan, getDrums, getIssues, getLabour } from "@/lib/cards/data";
 import { getCards5 } from "@/lib/cards/v5/data";
+import { loadSupplyInput } from "@/lib/cards/v5/supply3";
 import { isStock } from "@/lib/club/insight";
 import { loadClub, plantToday, prevEtas } from "@/lib/club/load";
 
@@ -85,4 +86,12 @@ export async function cachedCards5(plant: PlantId, issueId: number) {
   life();
   const db = dbFor(plant);
   return getCards5(db, issueId);
+}
+
+/** Raw material stock and BOM of one issue, as the RM supply plan and justification cards read them (Card No. 3 layout). */
+export async function cachedSupply(plant: PlantId, issueId: number) {
+  "use cache: remote";
+  life();
+  const db = dbFor(plant);
+  return loadSupplyInput(db, issueId);
 }

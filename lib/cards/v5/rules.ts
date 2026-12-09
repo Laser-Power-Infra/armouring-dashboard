@@ -26,6 +26,7 @@ const labelRows = (f: File) => [
   ...Object.entries(f.actionLabels).map(([k, v]) => ({ key: `action:${k}`, label: v })),
   ...Object.entries(f.actionBy).map(([k, v]) => ({ key: `by:${k}`, label: v })),
   ...Object.entries(f.pageLabels).map(([k, v]) => ({ key: `page:${k}`, label: v })),
+  ...Object.entries(f.partFor).map(([k, v]) => ({ key: `for:${k}`, label: v })),
   ...Object.entries(f.cardFormat).map(([k, v]) => ({ key: `format:${k}`, label: String(v) })),
   ...Object.entries(f.colours).map(([k, v]) => ({ key: `colour:${k}`, label: v })),
 ];

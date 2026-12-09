@@ -16,7 +16,8 @@ if (!url) {
 
 const db = new PrismaClient({ adapter: new PrismaNeon({ connectionString: url }) });
 try {
-  const r = await buildCards(db);
+  // --club-only: Club & Run is read again, SFG/ERP is not; its tables come from the newest snapshot.
+  const r = await buildCards(db, { clubOnly: process.argv.includes("--club-only") });
   console.log(`Stored card issue ${r.version} (day 0 = ${r.d0}, ${r.jobLines} job lines) in the ${target} database`);
   for (const p of [r.labourProblem && `Card 2 not built: ${r.labourProblem}`, r.drumProblem && `Cards 3 and 4 not built: ${r.drumProblem}`]) if (p) console.log(p);
   if (r.notPlanned.length) console.log(`Not planned – to confirm:\n  ${r.notPlanned.join("\n  ")}`);

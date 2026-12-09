@@ -1,7 +1,7 @@
 {
- "version": "cards-v5.1",
- "date": "2026-11-30",
- "note_for_devs": "Seed every array into its table. Values marked to confirm stay as they are. v5.1 (30-Nov-26, Card No. 2 templates): sections title/head/supervisors, machines inspection (checklist variant; null = no inspection card), actionBy, RUN_* / ERP_ENTRY labels, cardFormat.inspectionReviewTime.",
+ "version": "cards-v5.5",
+ "date": "2026-12-09",
+ "note_for_devs": "Seed every array into its table. Values marked to confirm stay as they are. v5.1 (30-Nov-26, Card No. 2 templates): sections title/head/supervisors, machines inspection (checklist variant; null = no inspection card), actionBy, RUN_* / ERP_ENTRY labels, cardFormat.inspectionReviewTime. v5.2 (09-Dec-26, Raw material in the Card No. 2 layout): RM_ISSUE owner by name, RM_SHORTAGE owner, Raw material page label, cardFormat.stockCheckTime; RM_ISSUE_FIRST / RM_ISSUE_DAILY labels dropped. v5.3 (09-Dec-26, Card No. 3 layout): names, labels and times as on the issued Card No. 3; partFor = the 'For' of each part (label key for:<part>). v5.4 (09-Dec-26): RM supply plan and requirement-justification owners and times. v5.5 (09-Dec-26): SECTION_INCHARGE_<card no>, QC_DAY / QC_NIGHT owners; RUN_MACHINE_PAGES wording as on Card No. 3.",
  "sections": [
   {
    "seq": 1,
@@ -565,7 +565,7 @@
  "loadStatus": [
   {
    "code": "BOTTLENECK",
-   "label": "Bottleneck",
+   "label": "Slowest step",
    "rule": "machine = CardIssue.bottleneck"
   },
   {
@@ -786,33 +786,57 @@
   "FILL_MEN": "MD",
   "LABOUR_OTHER_USE": "Mukesh",
   "CONFIRM": "(from the to-confirm row)",
-  "RM_ISSUE": "KGP RM store"
+  "RM_ISSUE": "Prabhat Ranjan Pal",
+  "RM_SHORTAGE": "Mukesh",
+  "CARD_RESPONSIBLE": "Mukesh Sharma",
+  "REVIEW_ISSUE": "MD",
+  "RM_RESPONSIBLE": "Sanjay Agarwal",
+  "RM_STORE_TEAM": "Prabhat Ranjan Pal · Santosh Ratho",
+  "DRUM_ASSEMBLE": "V. Shrikant Rao",
+  "FLANGE_SHORT": "Sanjay",
+  "DRUM_SIZE_FILL": "Samrat",
+  "RM_SUPPLY": "Sanjay",
+  "RM_APPROVE": "Top management",
+  "RMJ_CHECK": "Mukesh",
+  "RMJ_DRUM_SIZE": "Samrat",
+  "SECTION_INCHARGE_4": "Debika Pan",
+  "SECTION_INCHARGE_6": "Kuntal Khanra",
+  "SECTION_INCHARGE_7": "Indrani Sasmal",
+  "SECTION_INCHARGE_8": "Indrani Sasmal",
+  "QC_DAY": "Tanmoy Kar (51772)",
+  "QC_NIGHT": "Suvajit Kar (62048)"
  },
  "actionLabels": {
   "SETUP_CHANGE": "Setup change",
   "ASSEMBLE_FG_DRUM": "Assemble FG drum",
   "VOLTAGE_HALT": "Voltage change halt",
   "FILL_MEN": "Fill value",
-  "LABOUR_OTHER_USE": "Utilize for other purposes",
+  "LABOUR_OTHER_USE": "labour to Labour Allocation Card",
   "CONFIRM": "Confirm",
-  "RM_ISSUE_FIRST": "Issue to machines",
-  "RM_ISSUE_DAILY": "Issue + tick Done",
   "NONE": "None",
-  "RUN_MACHINE_PAGES": "Run machine pages · date order",
+  "RUN_MACHINE_PAGES": "Run as per machine cards · date order",
   "RUN_JOBS": "Run jobs · date order",
-  "ERP_ENTRY": "ERP production entry · same shift"
+  "ERP_ENTRY": "ERP production entry · same shift",
+  "REVIEW_ISSUE": "Review · approve for issue",
+  "RUN_BOTTLENECK": "Slowest step · run every day · no stop",
+  "DRUM_LATE": "Assemble first",
+  "FLANGE_SHORT": "Flanges short at Kharagpur",
+  "FLANGE_CONFIRM": "Flange stock – to confirm",
+  "DRUM_STOCK_CONFIRM": "Confirm physical stock"
  },
  "actionBy": {
   "RUN_MACHINE_PAGES": "Daily",
   "RUN_JOBS": "Daily",
-  "ERP_ENTRY": "Each shift"
+  "ERP_ENTRY": "Each shift",
+  "RUN_BOTTLENECK": "Daily"
  },
  "pageLabels": {
   "Summary": "FOR INFORMATION ONLY – shift supervisors · action: Mukesh, MD",
-  "All machines at a glance": "FOR INFORMATION ONLY – shift supervisors · action: Mukesh, MD",
+  "All machines at a glance": "FOR ACTION – Mukesh",
   "All machines at a glance p2": "FOR INFORMATION ONLY – shift supervisors",
-  "Raw material": "FOR ACTION – KGP RM store (Prabhat Ranjan Pal, Santosh Ratho)",
-  "Section": "FOR ACTION – Shift supervisors and machine operators"
+  "Raw material": "FOR ACTION – KGP RM store",
+  "Section": "FOR ACTION – Shift supervisors and machine operators",
+  "Raw material daily": "FOR ACTION – RM store"
  },
  "colours": {
   "primary": "#1c3a6b",
@@ -825,9 +849,25 @@
  },
  "cardFormat": {
   "lowLoadDays": 3,
-  "actionByTime": "08:00",
+  "actionByTime": "11:00",
   "sectionOverviewMaxActions": 12,
   "watermark": "FOR REVIEW PURPOSE ONLY",
-  "inspectionReviewTime": "10:00"
+  "inspectionReviewTime": "10:00",
+  "stockCheckTime": "17:00",
+  "drumReadyRule": "ready by = outer sheath date − 4 days · ACSR: run date − 1 day",
+  "drumSizeSource": "RAW MATERIALS REQUIREMENT sheet (Samrat_VINAY-DHIRAJ) · RMJ_31",
+  "drumStockBasis": "Drum Stock sheet · Current stock · declared 10-Nov-26 (as on Card No. 2)",
+  "rmSteelLorry": "25 t",
+  "rmApproveTime": "17:00"
+ },
+ "partFor": {
+  "Summary": "Top management",
+  "All machines at a glance": "Top management · plant head",
+  "Raw material": "Sanjay Agarwal",
+  "Drawing & Conductor": "Mukesh Sharma",
+  "Insulation & Sheath": "Kamlesh Sharma",
+  "Sioplas": "Kamlesh Sharma",
+  "Laying": "Kamlesh Sharma",
+  "Armouring": "Kamlesh Sharma"
  }
 }

@@ -17,12 +17,12 @@ const data: Card5Data = {
   readAt: { sfg: null, club: null, men: null, bom: null },
 };
 
-describe("Card No. 2 layout (Parts 4–8)", () => {
+describe("Card No. 3 layout (Parts 4–8)", () => {
   const m = buildModel(data);
   it("gives a machine card only to machines with a job line, one page per card day", () => {
     expect(machineCards(m, 4).map((x) => x.name)).toEqual(["Skip 8"]);
     const html = renderMachineCard(m, 4, "Skip 8");
-    expect(html.match(/<section class="page">/g)).toHaveLength(3);
+    expect(html.match(/<section class="page port">/g)).toHaveLength(3);
     expect(html).toContain("29 Nov · No work");
     expect(html).toContain("FG drums 16");
     expect(no2File(m, 4, "machine", "Skip 8")).toBe("1_Machine_Card_Skip_8_Card_No2");
@@ -33,10 +33,12 @@ describe("Card No. 2 layout (Parts 4–8)", () => {
     expect(pages[0]).toMatchObject({ planLabel: "Feeds", planText: "Skip 8", reviewBy: "29 Nov · 10:00" });
     expect(renderInspection(m, 4)).toContain("Stage 12 – diameter (mm)");
   });
-  it("puts the section's head and supervisors from R2 on the section-head card", () => {
+  it("takes the responsible person (R2 for:<section>) and supervisors from R2 on the process-head card", () => {
     const html = renderSectionHead(m, 4);
-    expect(html).toContain("For: Conductor division head");
-    expect(html).toContain("Shift supervisors · Abhijit Mallick");
-    expect(html).toContain("Nucon 299 → Nucon 300");
+    expect(html).toContain("For: Responsible: Mukesh Sharma | Section In-charge: Debika Pan | Supervisor: Abhijit Mallick");
+    expect(html).toContain("FOR ACTION – Mukesh Sharma · shift supervisors");
+    expect(html).toContain("Date-wise planned qty");
+    expect(html).toContain("40.00");
+    expect(html).toContain('<section class="page land"');
   });
 });
