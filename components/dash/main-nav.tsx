@@ -23,6 +23,10 @@ export function MainNav({ plant, active, query = "" }: { plant: PlantId; active?
   return (
     <>
       <nav aria-label="Plant" className="flex shrink-0 gap-0.5 rounded-control bg-ground p-0.5 max-sm:mr-auto">
+        {/* Company level (baseline top bar: Business Flow | Kharagpur | Dhulagori). */}
+        <Link href="/flow" className="inline-flex h-7 items-center rounded-control px-2.5 text-label text-ink-2 hover:text-ink">
+          Business Flow
+        </Link>
         {Object.values(PLANTS).map((p) => (
           <Link
             key={p.id}

@@ -1540,3 +1540,307 @@ model ConductorRuleSet {
 
   @@map("conductor_rule_sets")
 }
+
+// ── Business Flow – Phase A (Stage 0 Tender → 1 Enquiry → 2 Quotation → 3 Sales Contract) ──────────────────────────
+// Company-level tables (default schema only). The office-LAN sync (scripts/flow-sync.ts, lib/flow/store.ts) upserts
+// them by key: a changed field is written to flow_change_log, a row the source no longer gives is kept with gone_at set
+// (baseline rule 6: old data is never overwritten silently). Field names follow lib/flow/types.ts; dates are the
+// sources' yyyy-mm-dd text.
+
+/// Stage 0: ERP TENDER DUMP, with the Tender Executive Dashboard's own fields (written by that source only).
+model FlowTender {
+  tenderVrno          String    @id @map("tender_vrno")
+  tenderRefNo         String?   @map("tender_ref_no")
+  vrDate              String?   @map("vr_date")
+  utility             String?
+  customer            String?
+  description         String?
+  tenderType          String?   @map("tender_type")
+  dueDate             String?   @map("due_date")
+  bidSubmitted        String?   @map("bid_submitted")
+  minQtnLakh          Float?    @map("min_qtn_lakh")
+  maxQtnLakh          Float?    @map("max_qtn_lakh")
+  aiRelevance         String?   @map("ai_relevance")
+  approvals           Json? // { app, aps, apm }
+  assignedTo          String?   @map("assigned_to")
+  participation       String? // Pre | Post | Not participated
+  participationReason String?   @map("participation_reason")
+  result              Json? // { ourRank, l1, l2, competitors }
+  emd                 Json? // { emd, bg, utr }
+  won                 Boolean?
+  docketNo            String?   @map("docket_no") // tender dashboard → Stage 1 (ENQ docket)
+  contractNo          String?   @map("contract_no") // tender dashboard → Stage 3
+  loiPoNo             String?   @map("loi_po_no") // tender dashboard → Stage 3
+  ourValue            Float?    @map("our_value")
+  diffPct             Float?    @map("diff_pct") // our value vs L1, %
+  location            String?
+  value               Float?
+  deadline            String?
+  nextAction          String?   @map("next_action")
+  extra               Json? // the other tender dashboard columns, as given
+  inErp               Boolean   @default(false) @map("in_erp") // row given by TENDER DUMP
+  inDashboard         Boolean   @default(false) @map("in_dashboard") // row given by the Tender Executive Dashboard
+  firstSeenAt         DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt            DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt           DateTime? @map("changed_at") @db.Timestamptz
+  goneAt              DateTime? @map("gone_at") @db.Timestamptz
+
+  @@index([tenderRefNo])
+  @@index([vrDate])
+  @@index([docketNo])
+  @@index([contractNo])
+  @@map("flow_tenders")
+}
+
+/// Stage 1: LASERPOWER ENQUIRY terminal (and enquiry mails), one row per docket.
+model FlowEnquiry {
+  docketNo       String    @id @map("docket_no")
+  enquiryDate    String?   @map("enquiry_date")
+  party          String?
+  utility        String?
+  quotationNo    String?   @map("quotation_no")
+  contractNo     String?   @map("contract_no")
+  lostOrScope    String?   @map("lost_or_scope")
+  quotationDate  String?   @map("quotation_date")
+  accountHolder  String?   @map("account_holder")
+  allocatedTo    String?   @map("allocated_to")
+  status         String?
+  emailId        String?   @map("email_id")
+  emailSubject   String?   @map("email_subject")
+  contactNo      String?   @map("contact_no")
+  reverseAuction Boolean?  @map("reverse_auction")
+  cvaValue       Float?    @map("cva_value")
+  type           String?
+  item           String?
+  tenderQty      Float?    @map("tender_qty")
+  priceBasis     String?   @map("price_basis")
+  alRate         Float?    @map("al_rate")
+  cuRate         Float?    @map("cu_rate")
+  tenderRefNo    String?   @map("tender_ref_no")
+  source         String // terminal | mail
+  needsHuman     Boolean   @default(false) @map("needs_human")
+  needsHumanWhy  String?   @map("needs_human_why")
+  firstSeenAt    DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt       DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt      DateTime? @map("changed_at") @db.Timestamptz
+  goneAt         DateTime? @map("gone_at") @db.Timestamptz
+
+  @@index([quotationNo])
+  @@index([contractNo])
+  @@index([tenderRefNo])
+  @@index([enquiryDate])
+  @@map("flow_enquiries")
+}
+
+/// Stage 2: ERP QTN DUMP lines.
+model FlowQuotationLine {
+  quotationNo   String    @map("quotation_no")
+  slno          Int
+  quotationDate String?   @map("quotation_date")
+  tenderVrno    String?   @map("tender_vrno")
+  enquiryNo     String?   @map("enquiry_no")
+  enquirySlno   Int?      @map("enquiry_slno")
+  accCode       String?   @map("acc_code")
+  client        String?
+  projectName   String?   @map("project_name")
+  itemCode      String?   @map("item_code")
+  itemName      String?   @map("item_name")
+  um            String?
+  qty           Float?
+  value         Float?
+  rate          Float?
+  staffCode     String?   @map("staff_code")
+  closed        String?
+  contractNo    String?   @map("contract_no")
+  contractQty   Float?    @map("contract_qty")
+  firstSeenAt   DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt      DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt     DateTime? @map("changed_at") @db.Timestamptz
+  goneAt        DateTime? @map("gone_at") @db.Timestamptz
+
+  @@id([quotationNo, slno])
+  @@index([tenderVrno])
+  @@index([contractNo])
+  @@index([quotationDate])
+  @@map("flow_quotation_lines")
+}
+
+/// Stage 3: ERP CONT DUMP lines (history and closed lines; open lines' live progress is in sales_contract_lines).
+model FlowContractLine {
+  contractNo      String    @map("contract_no")
+  slno            Int
+  contractDate    String?   @map("contract_date")
+  customerCode    String?   @map("customer_code")
+  itemCode        String?   @map("item_code")
+  itemName        String?   @map("item_name")
+  partyOrderNo    String?   @map("party_order_no")
+  partyOrderDate  String?   @map("party_order_date")
+  quotationNo     String?   @map("quotation_no")
+  quotationSlno   Int?      @map("quotation_slno")
+  tenderVrno      String?   @map("tender_vrno")
+  um              String?
+  rate            Float?
+  contractQty     Float?    @map("contract_qty")
+  cancelledQty    Float?    @map("cancelled_qty")
+  invoiceQty      Float?    @map("invoice_qty")
+  mfgClearanceQty Float?    @map("mfg_clearance_qty")
+  balance         Float?
+  value           Float?
+  firstSeenAt     DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt        DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt       DateTime? @map("changed_at") @db.Timestamptz
+  goneAt          DateTime? @map("gone_at") @db.Timestamptz
+
+  @@id([contractNo, slno])
+  @@index([quotationNo])
+  @@index([tenderVrno])
+  @@index([partyOrderNo])
+  @@index([contractDate])
+  @@map("flow_contract_lines")
+}
+
+/// Planned RM cost per contract item: Power BI Master Data "CONT EX 2" (HOME: TDR COST / WR COST / T VA % / W VA %;
+/// TVA: T VA % only). TDR COST = BOM qty × today's RM rate per unit; VA % = (sale rate incl. PV − cost) / cost, RM only.
+model FlowContractPlan {
+  contractNo      String    @map("contract_no")
+  slno            Int?
+  itemCode        String    @map("item_code")
+  todayRateCost   Float?    @map("today_rate_cost") // TDR COST, Rs per unit
+  workingRateCost Float?    @map("working_rate_cost") // WR COST, Rs per unit (null = not filled)
+  todayVaPct      Float?    @map("today_va_pct") // T VA %, in % (148 = 148 %)
+  workingVaPct    Float?    @map("working_va_pct") // W VA %, in %
+  saleRateIncPv   Float?    @map("sale_rate_inc_pv")
+  pvRate          Float?    @map("pv_rate")
+  source          String? // home | tva
+  firstSeenAt     DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt        DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt       DateTime? @map("changed_at") @db.Timestamptz
+  goneAt          DateTime? @map("gone_at") @db.Timestamptz
+
+  @@id([contractNo, itemCode])
+  @@map("flow_contract_plans")
+}
+
+/// RM rate in force per material and date range: SFG Data API date_wise_rm_rate (Rs per material unit).
+model FlowRmRate {
+  itemCode    String    @map("item_code")
+  fromDate    String    @map("from_date") // yyyy-mm-dd
+  toDate      String?   @map("to_date")
+  rate        Float?
+  itemName    String?   @map("item_name")
+  firstSeenAt DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt    DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt   DateTime? @map("changed_at") @db.Timestamptz
+  goneAt      DateTime? @map("gone_at") @db.Timestamptz
+
+  @@id([itemCode, fromDate])
+  @@map("flow_rm_rates")
+}
+
+/// Quotation-stage costing per enquiry item: CLAUDE COSTINGS "ITEM COSTING" (Claude's and Touhid's side; Touhid's approved).
+model FlowQuotedCost {
+  itemId      String    @id @map("item_id")
+  docket      String? // ENQ-21330 (no year suffix)
+  party       String?
+  quotationNo String?   @map("quotation_no")
+  itemCode    String?   @map("item_code")
+  itemName    String?   @map("item_name")
+  qtyKm       Float?    @map("qty_km")
+  category    String?
+  claude      Json? // { rmCostPerKm, exWorksPerKm, profitPct, freightPerKm, … }
+  touhid      Json?
+  firstSeenAt DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt    DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt   DateTime? @map("changed_at") @db.Timestamptz
+  goneAt      DateTime? @map("gone_at") @db.Timestamptz
+
+  @@index([quotationNo])
+  @@index([docket])
+  @@map("flow_quoted_costs")
+}
+
+/// ERP staff master (EMP_MASTER, oracle_f0e2d745): quotation OUR_STAFF_MASTER_CODE → name.
+model FlowStaff {
+  staffCode   String    @id @map("staff_code")
+  name        String?
+  department  String?
+  designation String?
+  firstSeenAt DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt    DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt   DateTime? @map("changed_at") @db.Timestamptz
+  goneAt      DateTime? @map("gone_at") @db.Timestamptz
+
+  @@map("flow_staff")
+}
+
+/// Mails per order document (Mail Documents – Mapping Guideline). Sender kept only for @laserpowerinfra.com, else "external".
+model FlowMailTrail {
+  mailKey     String    @id @map("mail_key") // key_type|order_key|link (or date|subject without a link)
+  orderKey    String    @map("order_key") // document no., upper-case, no spaces
+  keyType     String    @map("key_type") // CHECK: contract | mc | prod_order | quotation | docket | tender | offer | di | party_order | party
+  mailDate    String?   @map("mail_date")
+  subject     String?
+  sender      String?
+  docType     String?   @map("doc_type")
+  fileName    String?   @map("file_name")
+  status      String? // Original / Revised / Approved / Unapproved / Draft
+  link        String?
+  driveLink   String?   @map("drive_link")
+  source      String?
+  pulledAt    DateTime  @default(now()) @map("pulled_at") @db.Timestamptz
+  firstSeenAt DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz
+  syncedAt    DateTime  @default(now()) @map("synced_at") @db.Timestamptz
+  changedAt   DateTime? @map("changed_at") @db.Timestamptz
+  goneAt      DateTime? @map("gone_at") @db.Timestamptz
+
+  @@index([orderKey])
+  @@map("flow_mail_trail")
+}
+
+/// One read of one source by the LAN sync. `problem` set = the read failed and the last good rows were kept.
+model FlowSyncRun {
+  id         Int       @id @default(autoincrement())
+  source     String
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz
+  rows       Int?
+  added      Int?
+  changed    Int?
+  gone       Int?
+  problem    String?
+
+  @@index([source, id])
+  @@map("flow_sync_runs")
+}
+
+/// Every change to a flow table: who, when, which row and field, old and new value, why (baseline rule 6).
+model FlowChangeLog {
+  id        Int      @id @default(autoincrement())
+  who       String
+  at        DateTime @default(now()) @map("changed_at") @db.Timestamptz
+  tableName String   @map("table_name")
+  rowKey    String   @map("row_key")
+  field     String
+  oldValue  String?  @map("old_value")
+  newValue  String?  @map("new_value")
+  why       String?
+
+  @@index([tableName, rowKey])
+  @@index([at])
+  @@map("flow_change_log")
+}
+
+/// Standard time, owner and escalation per stage (0 Tender + the 16 baseline stages). NULL = "MD to give".
+model FlowStageLimit {
+  stageNo      Int       @id @map("stage_no")
+  stageName    String    @map("stage_name")
+  standardDays Float?    @map("standard_days")
+  owner        String?
+  backupOwner  String?   @map("backup_owner")
+  hod          String?
+  escalateTo   String?   @map("escalate_to")
+  setBy        String?   @map("set_by")
+  setOn        DateTime? @map("set_on") @db.Timestamptz
+
+  @@map("flow_stage_limits")
+}
