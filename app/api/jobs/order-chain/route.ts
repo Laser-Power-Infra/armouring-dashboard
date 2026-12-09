@@ -7,7 +7,6 @@ import { syncBobbinStatus } from "@/lib/factory/bobbin-status";
 import { relinkBobbins } from "@/lib/factory/entry";
 import { syncItems } from "@/lib/factory/items";
 import { PLANTS, type PlantId } from "@/lib/plants";
-import { recordNewProdOrders } from "@/lib/sales/delivery-data";
 import { relinkAll } from "@/lib/mail/sync";
 import { syncRmLedger, syncStageCosts } from "@/lib/factory/cost-sync";
 import { syncMcBoms } from "@/lib/factory/mc-bom-sync";
@@ -39,8 +38,6 @@ export async function POST(req: Request) {
   try {
     const r = await syncSales(db);
     const relinked = r.ok ? await relinkAll(db) : null;
-    // MD R5: production orders seen for the first time get today as their issue date (delivery location due in 3 days).
-    const newProdOrders = r.ok ? await recordNewProdOrders(db).catch(() => null) : null;
     // Phase 2: the ERP item master, for matching receipt lines, copied into every plant.
     const items = await Promise.all(
       (Object.keys(PLANTS) as PlantId[]).map((p) => syncItems(dbFor(p)).then((n) => ({ plant: p, ok: true, rows: n }), (e: Error) => ({ plant: p, ok: false, error: e.message }))),
@@ -79,7 +76,7 @@ export async function POST(req: Request) {
       (e: Error) => ({ ok: false, error: e.message }),
     );
     changedOutside();
-    return Response.json({ ...r, mailLinks: relinked, newProdOrders, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills, mcBoms, costs, pv }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok && mcBoms.ok && costs.ok && pv.ok ? 200 : 502 });
+    return Response.json({ ...r, mailLinks: relinked, items, spoolLots, bobbinStatus, bobbinLog: bobbins, saleBills, mcBoms, costs, pv }, { status: r.ok && items.every((i) => i.ok) && spoolLots.ok && bobbinStatus.ok && bobbins.ok && saleBills.ok && mcBoms.ok && costs.ok && pv.ok ? 200 : 502 });
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }

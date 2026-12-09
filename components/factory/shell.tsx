@@ -8,7 +8,6 @@ export const FACTORY_PAGES = [
   { path: "", label: "Home" },
   { path: "/items", label: "Ordered items" },
   { path: "/mc", label: "MC to production order" },
-  { path: "/delivery", label: "Delivery location" },
   { path: "/bom", label: "BOM checks" },
   { path: "/cost", label: "Stage cost" },
   { path: "/offers", label: "Offers to raise" },

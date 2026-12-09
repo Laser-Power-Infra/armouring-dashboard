@@ -69,7 +69,7 @@ describe("mcp server", () => {
   });
   it("tools/list gives each tool a JSON schema", async () => {
     const res = (await handleRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, fakeDb(1))) as { result: { tools: { name: string; inputSchema: { type: string } }[] } };
-    expect(res.result.tools.map((t) => t.name)).toEqual(["list_rules", "create_rule", "update_rule", "delete_rule", "save_summary", "update_club_lot", "approve_lot", "unapprove_lot", "update_club_order", "list_card_rules", "change_card_rule", "set_machine_run_order", "set_order_decision", "set_machine_orders", "list_data", "read_data", "pending_delivery_locations", "club_overview", "club_lot", "club_orders", "club_delivery_plan", "club_timeline", "club_new_orders", "list_card_versions", "production_card", "labour_card", "drum_requirement_card", "drum_assembly_card", "generate_cards"]);
+    expect(res.result.tools.map((t) => t.name)).toEqual(["list_rules", "create_rule", "update_rule", "delete_rule", "save_summary", "update_club_lot", "approve_lot", "unapprove_lot", "update_club_order", "list_card_rules", "change_card_rule", "set_machine_run_order", "set_order_decision", "set_machine_orders", "list_data", "read_data", "club_overview", "club_lot", "club_orders", "club_delivery_plan", "club_timeline", "club_new_orders", "list_card_versions", "production_card", "labour_card", "drum_requirement_card", "drum_assembly_card", "generate_cards"]);
     expect(res.result.tools.every((t) => t.inputSchema.type === "object")).toBe(true);
   });
   it("list_rules hides replaced rules unless asked", async () => {

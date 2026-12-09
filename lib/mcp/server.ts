@@ -4,7 +4,6 @@ import { buildCards } from "../cards/load.ts";
 import { changeValue, editRules, latestRules, RulesError, setMachineOrders, setOrderDecision, setRunOrder } from "../cards/rules.ts";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.ts";
 import { SECTION_TOOLS } from "./sections.ts";
-import { loadDelivery } from "../sales/delivery-data.ts";
 
 // The MCP server: MD sir's rules (read and write) and the synced data (read only). JSON-RPC over one POST, no session, no streaming.
 // shortcut: hand-written tools; move to @modelcontextprotocol/sdk when resources, prompts or streaming are needed.
@@ -32,7 +31,7 @@ const DATA = {
 } as const;
 type DataName = keyof typeof DATA;
 
-type Db = Pick<PrismaClient, "mdRules" | "setting" | "$transaction" | "card1Rules" | "kgpOrder" | "kgpOrderLine" | "salesProdOrder" | "salesContractLine" | "prodOrderDelivery" | (typeof DATA)[DataName]["model"]>;
+type Db = Pick<PrismaClient, "mdRules" | "setting" | "$transaction" | "card1Rules" | "kgpOrder" | "kgpOrderLine" | (typeof DATA)[DataName]["model"]>;
 type Reader = { findMany: (a: object) => Promise<unknown[]>; count: (a: object) => Promise<number> };
 
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -42,7 +41,6 @@ const INSTRUCTIONS =
   "Decide from `rule`, which is the MD's own wording, and from `details`, which holds its exact condition and what to do when it fails. " +
   "list_rules also returns `rulesets`, whose `how_to_read` explains how to read `details`. `summary` is only a short note for finding a rule. " +
   "A rule is never edited in place: update_rule stores the new wording and keeps the old one as replaced; delete_rule only marks a rule deleted. " +
-  "pending_delivery_locations (MD rule R15) returns the production orders whose delivery location is still pending: remind the MD of the count in his first chat each day. " +
   "Each screen has its own read tool that returns what that screen shows: club_overview, club_lot, club_orders, club_delivery_plan, club_timeline, club_new_orders, " +
   "list_card_versions, production_card, labour_card, drum_requirement_card, drum_assembly_card. Prefer them; list_data and read_data read the raw synced tables. " +
   "Only Club & Run planning fields can be changed (update_club_lot, update_club_order); every change is logged. " +
@@ -285,18 +283,6 @@ export const TOOLS = {
         t.count({ where }),
       ]);
       return { table: a.table, total, offset: a.offset, rows };
-    },
-  ),
-  pending_delivery_locations: tool(
-    "MD rules R5, R6 and R15: open production orders (both plants) whose delivery location is still not recorded, with the owner, the days allowed after issue, and each order's party, issue date and days pending. Read only. Use it to remind the MD of the pending count in his first chat each day.",
-    z.object({ limit: z.int().min(1).max(500).default(50) }),
-    async (a, db) => {
-      const { rows, rules, today, pending, overdue } = await loadDelivery(db);
-      const list = rows.filter((r) => r.state === "Pending" || r.state === "Overdue").sort((x, y) => (x.issuedOn ?? "").localeCompare(y.issuedOn ?? ""));
-      return {
-        as_of: today, owner: rules.owner, days_allowed: rules.days, pending, overdue,
-        orders: list.slice(0, a.limit).map((r) => ({ prod_order: r.prodOrder, party: r.party, contracts: r.contracts, issued_on: r.issuedOn ?? "open before tracking began (09-Dec-26)", days_pending: r.daysPending, state: r.state })),
-      };
     },
   ),
   // One read tool per screen (lib/mcp/sections.ts).
