@@ -59,3 +59,6 @@ tools/server-map/**/__pycache__/
 tools/server-map/out/
 tools/server-map/service_data/
 tools/server-map/refs/
+
+# Tech master (tools/techdocs): outputs and caches stay on the office side
+__pycache__/
