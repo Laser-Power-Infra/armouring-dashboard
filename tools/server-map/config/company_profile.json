@@ -1,0 +1,22 @@
+{
+  "_help": "Company facts used to fill tender formats. Company facts ONLY – no personal data (no personal IDs, no account numbers). Fill the empty values on 192.168.1.242 (Puja / IT); every field says which document it should be taken from. Empty fields stay visibly blank in filled formats and are listed 'to fill'.",
+  "legal_name": {"value": "Laser Power & Infra Limited", "source": "Standing rule (Puja, 16/23-Nov-26): every filled format, covering letter, title and signature block says 'Laser Power & Infra Limited', never 'Pvt. Ltd.'"},
+  "registered_address": {"value": "", "source": "GST registration certificate – principal place of business"},
+  "works_address": {"value": "", "source": "Factory licence / BIS licence (tender kit: factory_licence, bis_licence)"},
+  "gstin": {"value": "", "source": "GST registration certificate (one per state – list the one used for bids)"},
+  "pan": {"value": "", "source": "Company PAN (tender kit: pan)"},
+  "cin": {"value": "", "source": "Certificate of incorporation / MCA master data"},
+  "udyam_no": {"value": "", "source": "Udyam registration certificate (tender kit: msme_udyam)"},
+  "iso_certificates": {"value": "", "source": "ISO 9001 / 14001 / 45001 certificates – numbers and validity (tender kit: iso)"},
+  "bis_licences": {"value": "", "source": "BIS CM/L licence numbers per IS standard (tender kit: bis_licence)"},
+  "signatory_name": {"value": "", "source": "Board resolution / power of attorney for tenders – to be filled by Puja / IT"},
+  "signatory_designation": {"value": "", "source": "Board resolution / power of attorney for tenders – to be filled by Puja / IT"},
+  "email": {"value": "", "source": "Official tender mailbox"},
+  "phone": {"value": "", "source": "Office landline used in bids"},
+  "place": {"value": "", "source": "City used under signatures"},
+  "bank_name": {"value": "", "source": "Bank details / cancelled cheque (tender kit: bank_details) – bank name only"},
+  "bank_branch": {"value": "", "source": "Bank details / cancelled cheque – branch"},
+  "bank_ifsc": {"value": "", "source": "Bank details / cancelled cheque – IFSC (no account number here)"},
+  "turnover": {"value": {}, "source": "CA turnover certificate / audited P&L per FY, e.g. {\"2025-26\": \"\"} – to fill (the scan keeps no figures)"},
+  "net_worth": {"value": {}, "source": "CA net worth certificate per FY – to fill"}
+}

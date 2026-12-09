@@ -1,0 +1,15 @@
+{
+  "_help": "LAN service settings. host 0.0.0.0 = all interfaces of 192.168.1.242 (the allow-list below still limits who can connect). Paths may be relative to this file's folder.",
+  "host": "0.0.0.0",
+  "port": 8742,
+  "db": "../lpi_document_map.sqlite",
+  "data_dir": "../service_data",
+  "allow_networks": ["192.168.1.0/24", "127.0.0.1/32"],
+  "tech_master_dir": "../../LPI_Tech_Master",
+  "costing_dir": "",
+  "ai_enabled": false,
+  "ai_provider": "",
+  "pack_max_files_per_category": 5,
+  "pack_max_total_mb": 400,
+  "page_size": 200
+}

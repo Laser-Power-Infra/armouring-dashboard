@@ -1,0 +1,53 @@
+{
+  "_help": "Tender FORMAT files (forms the bidder fills). A file is a format when its extension is listed, it sits in one of 'shares' in a folder that looks like a tender folder ('tenderPath') and its NAME matches one of the types below (first match wins). 'fields' lists which company / tender fields an answer sheet for that type asks for. fieldMap: how blanks are found in .docx / .xlsx text – 'labels' (a label followed by a blank such as ____ or ……) and 'placeholders' (text such as <Name of bidder> or [Tender No.]) – and where the value comes from (profile.<field> = company_profile.json, tender.<field> = the tender, today = today's date). Edit and run refresh.",
+  "extensions": [".docx", ".doc", ".xlsx", ".xls", ".pdf", ".rtf", ".odt"],
+  "tenderPath": "TENDER|(?<![A-Z])NIT(?![A-Z])|(?<![A-Z])BID|(?<![A-Z])GEM(?![A-Z])|(?<![A-Z])RFX|E-?PROC",
+  "shares": ["tender laser", "tender database", "markating", "railways", "e"],
+  "types": [
+    {"id": "price_bid", "label": "Price schedule / BOQ / financial bid", "commercial": true, "name": "PRICE\\s*(BID|SCHEDULE)|FINANCIAL\\s*BID|(?<![A-Z])BOQ(?![A-Z])|SCHEDULE\\s*OF\\s*(PRICES|RATES)|PRICE\\s*FORMAT|COMMERCIAL\\s*BID"},
+    {"id": "bid_form", "label": "Bid form / letter of bid", "name": "BID\\s*FORM|LETTER\\s*OF\\s*BID|TENDER\\s*FORM|BID\\s*SUBMISSION\\s*(FORM|LETTER)|COVERING\\s*LETTER|FORM\\s*OF\\s*TENDER"},
+    {"id": "integrity_pact", "label": "Integrity pact", "name": "INTEGRITY\\s*PACT"},
+    {"id": "power_of_attorney", "label": "Power of attorney", "name": "POWER\\s*OF\\s*ATTORNEY|(?<![A-Z])POA(?![A-Z])"},
+    {"id": "deviation", "label": "Deviation schedule", "name": "DEVIATION"},
+    {"id": "compliance", "label": "Compliance statement", "name": "COMPLIANCE|CHECK\\s*LIST|CHECKLIST"},
+    {"id": "gtp_format", "label": "GTP format", "name": "(?<![A-Z])GTP(?![A-Z])|GUARANTEED\\s*TECH"},
+    {"id": "turnover_format", "label": "Turnover / financial capability format", "name": "TURNOVER|NET\\s*WORTH|FINANCIAL\\s*(CAPABILITY|CAPACITY|DATA)"},
+    {"id": "bg_format", "label": "Bank guarantee format (EMD / PBG)", "name": "(?<![A-Z])BG(?![A-Z]).*FORMAT|BANK\\s*GUARANTEE|(?<![A-Z])EMD(?![A-Z]).*FORM|(?<![A-Z])PBG(?![A-Z])|BID\\s*SECURITY"},
+    {"id": "experience_format", "label": "Experience / supply record format", "name": "EXPERIENCE|SUPPLY\\s*RECORD|PAST\\s*SUPPL|CREDENTIAL"},
+    {"id": "local_content", "label": "Local content / Make in India certificate", "name": "LOCAL\\s*CONTENT|MAKE\\s*IN\\s*INDIA|(?<![A-Z])MII(?![A-Z])|CLASS[ _-]?I\\s*LOCAL"},
+    {"id": "non_blacklisting", "label": "Non-blacklisting declaration", "name": "BLACK\\s*LIST|DEBAR"},
+    {"id": "declaration", "label": "Declaration / undertaking / affidavit", "name": "DECLARATION|UNDERTAKING|AFFIDAVIT|SELF\\s*CERTIF"},
+    {"id": "manufacturer_auth", "label": "Manufacturer authorisation", "name": "AUTHORI[SZ]ATION|(?<![A-Z])MAF(?![A-Z])"},
+    {"id": "annexure", "label": "Annexure / form (general)", "name": "ANNEX|(?<![A-Z])FORM(?![A-Z])|FORMAT|PROFORMA|APPENDIX|SCHEDULE[ _-]*[A-Z0-9]"}
+  ],
+  "fields": {
+    "bidder_name": {"label": "Name of bidder", "source": "profile.legal_name", "labels": ["NAME\\s*OF\\s*(THE\\s*)?(BIDDER|TENDERER|FIRM|COMPANY|MANUFACTURER|APPLICANT)", "BIDDER'?S?\\s*NAME", "M/S\\.?"], "placeholders": ["<\\s*NAME\\s*OF\\s*(THE\\s*)?(BIDDER|TENDERER|FIRM|COMPANY)\\s*>", "\\[\\s*NAME\\s*OF\\s*(THE\\s*)?(BIDDER|TENDERER|FIRM|COMPANY)\\s*\\]"]},
+    "address": {"label": "Registered address", "source": "profile.registered_address", "labels": ["(REGISTERED\\s*)?ADDRESS(\\s*OF\\s*(THE\\s*)?(BIDDER|FIRM|COMPANY))?"], "placeholders": ["<\\s*ADDRESS\\s*>", "\\[\\s*ADDRESS\\s*\\]"]},
+    "works_address": {"label": "Works address", "source": "profile.works_address", "labels": ["(WORKS|FACTORY)\\s*ADDRESS"], "placeholders": []},
+    "gstin": {"label": "GSTIN", "source": "profile.gstin", "labels": ["GSTIN?(\\s*NO\\.?)?", "GST\\s*(REGISTRATION\\s*)?(NO|NUMBER)"], "placeholders": ["<\\s*GSTIN\\s*>"]},
+    "pan": {"label": "PAN", "source": "profile.pan", "labels": ["PAN(\\s*NO\\.?|\\s*NUMBER)?"], "placeholders": ["<\\s*PAN\\s*>"]},
+    "cin": {"label": "CIN", "source": "profile.cin", "labels": ["CIN(\\s*NO\\.?)?"], "placeholders": []},
+    "udyam": {"label": "MSME / Udyam no.", "source": "profile.udyam_no", "labels": ["UDYAM(\\s*REGISTRATION)?(\\s*NO\\.?)?", "MSME(\\s*REG(ISTRATION)?)?(\\s*NO\\.?)?"], "placeholders": []},
+    "signatory_name": {"label": "Authorised signatory", "source": "profile.signatory_name", "labels": ["NAME\\s*OF\\s*(THE\\s*)?(AUTHORI[SZ]ED\\s*)?SIGNATORY", "AUTHORI[SZ]ED\\s*SIGNATORY"], "placeholders": ["<\\s*NAME\\s*OF\\s*(AUTHORI[SZ]ED\\s*)?SIGNATORY\\s*>"]},
+    "signatory_designation": {"label": "Designation", "source": "profile.signatory_designation", "labels": ["DESIGNATION"], "placeholders": ["<\\s*DESIGNATION\\s*>"]},
+    "email": {"label": "E-mail", "source": "profile.email", "labels": ["E-?MAIL(\\s*ID)?"], "placeholders": []},
+    "phone": {"label": "Phone", "source": "profile.phone", "labels": ["(PHONE|TELEPHONE|MOBILE|CONTACT)\\s*(NO\\.?|NUMBER)?"], "placeholders": []},
+    "bank": {"label": "Bank name / branch / IFSC", "source": "profile.bank_line", "labels": ["BANK(\\s*NAME)?(\\s*(&|AND)\\s*BRANCH)?", "IFSC(\\s*CODE)?"], "placeholders": []},
+    "tender_no": {"label": "Tender no.", "source": "tender.refNo", "labels": ["TENDER\\s*(NO|NUMBER|REF(ERENCE)?)\\.?", "NIT\\s*(NO|NUMBER)\\.?", "BID\\s*(NO|NUMBER)\\.?", "ENQUIRY\\s*NO\\.?", "IFB\\s*NO\\.?"], "placeholders": ["<\\s*TENDER\\s*NO\\.?\\s*>", "\\[\\s*TENDER\\s*NO\\.?\\s*\\]"]},
+    "tender_org": {"label": "Organisation", "source": "tender.org", "labels": ["NAME\\s*OF\\s*(THE\\s*)?(PURCHASER|EMPLOYER|OWNER|ORGANI[SZ]ATION)"], "placeholders": ["<\\s*NAME\\s*OF\\s*(THE\\s*)?(PURCHASER|EMPLOYER|OWNER)\\s*>"]},
+    "tender_title": {"label": "Tender title / work", "source": "tender.desc", "labels": ["NAME\\s*OF\\s*(THE\\s*)?WORK", "(TENDER\\s*)?TITLE", "SUBJECT"], "placeholders": []},
+    "due_date": {"label": "Due date", "source": "tender.dueDate", "labels": ["DUE\\s*DATE", "LAST\\s*DATE(\\s*OF\\s*SUBMISSION)?"], "placeholders": []},
+    "emd": {"label": "EMD amount", "source": "tender.emd", "labels": ["EMD(\\s*AMOUNT)?", "BID\\s*SECURITY(\\s*AMOUNT)?"], "placeholders": []},
+    "item": {"label": "Item", "source": "tender.items", "labels": ["(NAME\\s*OF\\s*)?ITEM", "DESCRIPTION\\s*OF\\s*(GOODS|MATERIAL)"], "placeholders": []},
+    "date": {"label": "Date", "source": "today", "labels": ["DATE(D)?"], "placeholders": ["<\\s*DATE\\s*>", "\\[\\s*DATE\\s*\\]"]},
+    "place": {"label": "Place", "source": "profile.place", "labels": ["PLACE"], "placeholders": ["<\\s*PLACE\\s*>"]}
+  },
+  "typeFields": {
+    "_default": ["bidder_name", "address", "tender_no", "tender_org", "date", "place", "signatory_name", "signatory_designation"],
+    "bid_form": ["bidder_name", "address", "gstin", "pan", "tender_no", "tender_org", "tender_title", "due_date", "emd", "date", "place", "signatory_name", "signatory_designation", "email", "phone"],
+    "turnover_format": ["bidder_name", "pan", "cin", "tender_no", "date", "place"],
+    "bg_format": ["bidder_name", "address", "tender_no", "tender_org", "emd", "bank", "date"],
+    "price_bid": ["bidder_name", "tender_no", "tender_org", "item", "date"],
+    "experience_format": ["bidder_name", "tender_no", "item", "date"]
+  }
+}

@@ -50,3 +50,12 @@ next-env.d.ts
 /.claude/skills/
 /.impeccable/review/
 /certificates
+
+# LPI document map (tools/server-map): index and scan data stay on the office network, never in git
+*.sqlite
+*.sqlite-journal
+*.sqlite.building
+tools/server-map/**/__pycache__/
+tools/server-map/out/
+tools/server-map/service_data/
+tools/server-map/refs/
