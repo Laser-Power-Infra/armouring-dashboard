@@ -11,8 +11,8 @@ describe("rightsOf", () => {
 
   it("follows the role's defaults when there is no own list", () => {
     expect(rightsOf({ role: "plant" })).toEqual(ROLE_RIGHTS.plant);
-    expect(rightsOf({ role: "planner", factoryRights: null })).toEqual(["drawings", "mails", "offers", "inspdocs"]);
-    expect(rightsOf({ role: "inspection" })).toEqual(["samples", "inspdocs"]);
+    expect(rightsOf({ role: "planner", factoryRights: null })).toEqual(["drawings", "mails", "offers"]);
+    expect(rightsOf({ role: "inspection" })).toEqual(["samples"]);
   });
 
   it("uses the own list instead of the role's", () => {
