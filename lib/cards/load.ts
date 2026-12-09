@@ -7,6 +7,7 @@ import { planDrums, readDrumSources, type DrumGrids } from "./build-drums.ts";
 import { addDays, ddMonYy, dMon } from "./calendar.ts";
 import { ppcOrders } from "./plan.ts";
 import { planCard3 } from "./no3/adapter.ts";
+import { EMBOSS_SHEET, embossingFor, readEmbossing } from "./embossing.ts";
 import { parseSources, pullCheck, readSources, storeSources, type Grids } from "./sources.ts";
 import { readSfg, withClone } from "./clone.ts";
 import { latestRules, rulesToConfirm } from "./rules.ts";
@@ -214,7 +215,7 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOn
   const r2 = await loadR2(db);
   const notPlanned5 = notPlannedRows(plan.notPlanned5, r2);
   const toConfirm5 = toConfirmRows(plan, r2, rules.rules, tables.men);
-  const [men, drums] = await Promise.all([
+  const [men, drums, emboss] = await Promise.all([
     attempt(async () => {
       const g = await readLabour();
       // For the Connectors page. S5 is the roster: its tab here is the roster's title, which changes with every revision.
@@ -228,7 +229,10 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOn
       // Card No. 3 (drum_asm.py): drums for the whole card period, not 15 days.
       return planDrums(rows, g, d0, tables.drums, plan.periodEnd ? Math.round((Date.parse(plan.periodEnd) - Date.parse(d0)) / 86_400_000) + 1 : undefined);
     }),
+    // Embossing check (MD 09-Dec-26, E): the register's K / L / M of every order with an outer sheath job on the card.
+    attempt(async () => embossingFor(rows.filter((r) => /outer sheath/i.test(r.job ?? "")).map((r) => r.prodOrder), await readEmbossing())),
   ]);
+  const embossing = emboss.ok ?? { source: `${EMBOSS_SHEET.name} · ${EMBOSS_SHEET.tab}`, orders: {}, missing: [], problem: emboss.problem ?? undefined };
   // Stored with the issue: two versions with the same fingerprint planned the same cards (the SFG pull time is left out).
   // The 8 cards' extra fields are left out, so the first build after they came does not count as a change.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -245,7 +249,7 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOn
       const issue = await tx.cardIssue.create({
         data: {
           version, issueDate: date(d0), rev, d0: date(d0), s8PulledAt: pull.pulledAt, notPlanned, fingerprint, prevIssueId: prev?.id, issueNote: note.trim(), issuedBy: by ?? null, review: true, rosterName: men.ok?.rosterName, labourProblem: men.problem ?? men.ok?.warning, drumProblem: drums.problem,
-          cardNo, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts, snapshotId, checks: plan.checks,
+          cardNo, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts, snapshotId, checks: { ...plan.checks, embossing },
         },
       });
       const issueId = issue.id;

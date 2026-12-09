@@ -64,7 +64,7 @@ describe("Part 1 Summary – Card No. 3 cover checks", () => {
   it("lists the proposed rules and sends them and the card to the MD", () => {
     expect(html).toContain("Proposed rules – not MD rules · awaiting MD OK");
     expect(html.match(/<td><span class="w6">Proposed<\/span><\/td>/g)).toHaveLength(checks.proposed.length);
-    expect(html).toContain('<td><span class="w6">Proposed rules</span></td><td>OK / change · 10 rules</td><td><span class="w6 cr">MD</span></td>');
+    expect(html).toContain('<td><span class="w6">Proposed rules</span></td><td>OK / change · 12 rules</td><td><span class="w6 cr">MD</span></td>');
     expect(html).toContain('<td><span class="w6">Production Card No. 3</span></td><td>Review · approve for issue</td><td><span class="w6 cr">MD</span></td>');
   });
   it("shows none of it on an issue built before the checks", () => {

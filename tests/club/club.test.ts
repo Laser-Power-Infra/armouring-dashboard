@@ -9,6 +9,12 @@ describe("Club & Run refresh from SFG", () => {
     expect(b.get("A")).toMatchObject({ conductorBalCoreKm: 3.64, finishBalKm: 0.91, innerBalKm: 0 });
   });
 
+  it("per stage: the largest line of each size, summed across sizes (MD 08-Dec-26)", () => {
+    const at = (stage: string, balance: number, sfgItem: string) => ({ prodOrder: "B", stage, balance, sfgItem });
+    const b = sfgBalances([at("CONDUCTOR", 2.4, "95 SQ. MM. SHAPED CONDUCTOR"), at("CONDUCTOR", 1.8, "95 SQ. MM. SHAPED CONDUCTOR"), at("CONDUCTOR", 0.8, "50 SQ. MM. SHAPED CONDUCTOR")]);
+    expect(b.get("B")?.conductorBalCoreKm).toBe(3.2);
+  });
+
   it("HT orders count only Kharagpur's stages; ACSR's finish balance is its conductor", () => {
     const b = sfgBalances([
       { prodOrder: "H", stage: "INSULATION", balance: 4, fgType: "HT POWER CABLE - ARD" },

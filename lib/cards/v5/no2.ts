@@ -3,6 +3,7 @@
 // the stored issue (plan rows, men) and the R2 tables (sections, machines, rates, labels, owners).
 import type { PlanRow } from "../sheet.ts";
 import { CHECKS } from "./checks.ts";
+import { embossingText } from "../embossing.ts";
 import { addDays, esc, one, TO_CONFIRM, type Action } from "./html.ts";
 import type { MachineView, Model } from "./model.ts";
 import { actionPanel, actionRef, b, C3, dd, doc, h2, NO3_CSS, runheadRight, sub, table, td, tr, type Col } from "./no3.ts";
@@ -280,8 +281,22 @@ export function inspectionPages(m: Model, no: number) {
         ...(mv.isWd
           ? { planLabel: "Feeds", planText: (m.d.workDaysFrom[mv.name] ?? []).filter((x) => m.machines.find((y) => y.name === x)?.workDays.has(day)).join(" · ") }
           : { planLabel: "Planned today", planText: live(mv.rows.filter((j) => j.day === day)).map((j) => plannedToday(no, j)).join(" · ") }),
+        emboss: embossLines(m, mv.rows.filter((j) => j.day === day)),
       })),
   );
+}
+
+/**
+ * Embossing to check on every cable (MD 09-Dec-26, E): each order with an outer sheath job that day, with the GTP
+ * Embossing Register's required embossing, sequential length marking and other marking (status where not filled).
+ * null = not a card built with the register (issues before it) or no outer sheath that day.
+ */
+export function embossLines(m: Model, jobs: PlanRow[]): string[] | null {
+  const reg = m.issue.checks?.embossing;
+  const orders = [...new Set(live(jobs).filter((j) => /outer sheath/i.test(j.job ?? "")).map((j) => j.prodOrder))];
+  if (!reg || !orders.length) return null;
+  if (reg.problem) return orders.map((o) => `${o}: ${TO_CONFIRM} – ${reg.source} could not be read`);
+  return orders.map((o) => `${o}: ${embossingText(reg.orders[o])}`);
 }
 
 export function renderInspection(m: Model, no: number): string {
@@ -311,6 +326,7 @@ export function renderInspection(m: Model, no: number): string {
           { item: pg.machine, action: "Review · sign", who: "QC head", by: pg.reviewBy },
         ]),
         `<p class="sub" style="margin-top:5pt">${b(`${pg.planLabel}:`, "ct")}<span class="ct"> ${esc(pg.planText || "–")}</span></p>`,
+        ...(pg.emboss ? [`<p class="sub" style="margin-top:3pt">${b("Embossing – check on every cable (GTP) · preview, layout awaiting MD OK:", "ct")}</p>${pg.emboss.map((x) => `<p class="sub ct" style="margin-left:6pt">${esc(x)}</p>`).join("")}`] : []),
         table(cols, checks, vars),
         table(cols, [tr([key("Time (hh:mm)"), ...x4("")]), tr([key("Result"), ...x4(opts(["OK", "Not OK"]))]), tr([key("QC inspector name · sign"), ...x4("")])], `${vars};--pv:3pt`),
       ].join("\n"),

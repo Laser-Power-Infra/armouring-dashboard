@@ -37,7 +37,7 @@ const PENDING_NAME: Record<BalField, string> = {
 };
 export type Bal = Record<BalField, number>;
 
-type Line = { prodOrder: string; stage: string; balance: number; fgType?: string | null };
+type Line = { prodOrder: string; stage: string; balance: number; fgType?: string | null; sfgItem?: string | null };
 export type SfgOrder = { prodOrder: string; mcNo: string | null; party: string | null; fgItem: string | null; orderDate: Date | null; approved: string | null; fgNet?: number; fgDone?: number };
 type OrderRow = { prodOrder: string; toConfirm?: unknown; pendingFrom?: string | null } & Partial<Record<BalField, number | null>>;
 type LotRow = { lotNo: string; approvedByMd: boolean; sentToPlant: boolean | null; status: string | null; runOrder: number };
@@ -45,16 +45,27 @@ type LotRow = { lotNo: string; approvedByMd: boolean; sentToPlant: boolean | nul
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const zero = (): Bal => Object.fromEntries(BAL_FIELDS.map((f) => [f, 0])) as Bal;
 
-/** Open balance per order per stage, from SFG. Core km up to insulation, cable km after. An order SFG does not list has nothing left. */
+/** Size of an SFG line ("… 95 SQ. MM. …"), the key for "max per size"; a line without one counts on its own. */
+const sizeKey = (l: Line, i: number) => /(\d+(?:\.\d+)?)\s*SQ\.?\s*MM/i.exec(l.sfgItem ?? "")?.[1] ?? `#${i}`;
+
+/**
+ * Open balance per order per stage, from SFG (MD 08-Dec-26, A2): per stage, the largest line balance of each size, summed
+ * across sizes. Core km up to insulation, cable km after. An order SFG does not list has nothing left.
+ */
 export function sfgBalances(lines: Line[]): Map<string, Bal> {
-  const out = new Map<string, Bal>();
-  for (const l of lines) {
+  const most = new Map<string, { l: Line; f: BalField; bal: number }>();
+  lines.forEach((l, i) => {
     const f = STAGE_FIELD[l.stage as keyof typeof STAGE_FIELD];
-    if (!f || !(l.balance > 0)) continue;
+    if (!f || !(l.balance > 0)) return;
     // HT orders: only conductor and insulation are made at Kharagpur (CR-B-10); the rest is Poly Park's.
-    if (/^HT/i.test(l.fgType ?? "") && f !== "conductorBalCoreKm" && f !== "insulationBalCoreKm") continue;
+    if (/^HT/i.test(l.fgType ?? "") && f !== "conductorBalCoreKm" && f !== "insulationBalCoreKm") return;
+    const k = `${l.prodOrder}|${f}|${sizeKey(l, i)}`;
+    if (l.balance > (most.get(k)?.bal ?? 0)) most.set(k, { l, f, bal: l.balance });
+  });
+  const out = new Map<string, Bal>();
+  for (const { l, f, bal } of most.values()) {
     const b = out.get(l.prodOrder) ?? zero();
-    b[f] = r3(b[f] + l.balance);
+    b[f] = r3(b[f] + bal);
     // ACSR / AAAC: the stranded conductor is the finished product, so what is left to finish is the conductor.
     if (/STRAND/i.test(l.fgType ?? "") && f === "conductorBalCoreKm") b.finishBalKm = b[f];
     out.set(l.prodOrder, b);

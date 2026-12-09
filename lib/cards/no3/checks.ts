@@ -3,6 +3,8 @@ import type { No3Plan } from "./plan.ts";
 import { PROPOSED_LIMITS } from "./rows.ts";
 
 export type ExtruderDay = { machine: string; day: string; used: number; why: string[]; status: "full" | "limit" | "feed" | "ERROR" };
+import type { EmbossingCheck } from "../embossing.ts";
+
 export type No3Checks = {
   /** The two inputs of a card (MD 09-Dec-26, A1): day 0 and the time of the SFG data it was planned from; on every page. */
   d0: string;
@@ -18,6 +20,8 @@ export type No3Checks = {
   proposed: { value: string; where: string }[];
   /** Balance the 120-day plan could not finish. */
   left: Record<string, number>;
+  /** Required embossing of the card's orders (MD 09-Dec-26, E), from the GTP Embossing Register; set at card build. */
+  embossing?: EmbossingCheck;
 };
 
 export function no3Checks(plan: No3Plan, d0: string, sfgAsOf: string, dayOf: (d: number) => string): No3Checks {

@@ -51,7 +51,7 @@ export type ColumnDef = {
   /** One row can hold several values; the source also exposes them as the array "<key>Arr". SQL tables only. */
   array?: boolean;
   /** How a number is shown: km with two decimals, a whole number, bobbins still to wind, or as stored. */
-  format?: "km" | "int" | "toWind" | "plain";
+  format?: "km" | "bal" | "int" | "toWind" | "plain"; // bal: km, below 0.05 shown as "–" (Club & Run, MD 08-Dec-26)
   /** A yes/no column's words for yes and no, in cells and in its filter. Default "Yes" / "No". */
   words?: readonly [string, string];
   /** Editable by an admin through a dropdown of these values (a bool column: "true" / "false"). */
@@ -241,12 +241,12 @@ export const TABLES = {
       { key: "insulation", label: "Insulation", kind: "text" },
       { key: "orderDate", label: "Order date", kind: "day" },
       { key: "approved", label: "Approved", kind: "text" },
-      { key: "conductorBal", label: "Conductor bal core km", kind: "number", format: "km" },
-      { key: "insulationBal", label: "Insulation bal core km", kind: "number", format: "km" },
-      { key: "layingBal", label: "Laying bal km", kind: "number", format: "km" },
-      { key: "innerBal", label: "Inner bal km", kind: "number", format: "km" },
-      { key: "armouringBal", label: "Armouring bal km", kind: "number", format: "km" },
-      { key: "finishBal", label: "Finish bal km", kind: "number", format: "km" },
+      { key: "conductorBal", label: "Conductor bal core km", kind: "number", format: "bal" },
+      { key: "insulationBal", label: "Insulation bal core km", kind: "number", format: "bal" },
+      { key: "layingBal", label: "Laying bal km", kind: "number", format: "bal" },
+      { key: "innerBal", label: "Inner bal km", kind: "number", format: "bal" },
+      { key: "armouringBal", label: "Armouring bal km", kind: "number", format: "bal" },
+      { key: "finishBal", label: "Finish bal km", kind: "number", format: "bal" },
       { key: "pendingFrom", label: "Pending from", kind: "text" },
       { key: "lotNo", label: "Lot", kind: "text", search: true },
       { key: "runOrderInLot", label: "Run order", kind: "number", format: "int" },

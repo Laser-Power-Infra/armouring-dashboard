@@ -8,7 +8,13 @@ import type { DrumNeedRow, PlanRow } from "../sheet.ts";
 import type { Tables } from "../sources.ts";
 import { asOf, esc, kg, TO_CONFIRM, type Action } from "./html.ts";
 import type { Model } from "./model.ts";
+import { addDays } from "../calendar.ts";
 import { actionPanel, actionRef, b, C3, chunk, dd, doc, h2, periodText, sub, table, td, tr, type PageHead } from "./no3.ts";
+
+/** Raw material lead days (MD 08-Dec-26): steel arrives 7 days before use; Poly Park material and other short items 4. */
+export const LEAD_DAYS = { steel: 7, polyPark: 4, other: 4 } as const;
+const STEEL = /^STEEL\b|\bGI\b|GALVANI[SZ]ED/i;
+export const leadDays = (r: { material: string }) => (STEEL.test(r.material) ? LEAD_DAYS.steel : LEAD_DAYS.other);
 
 export type SupplyInput = {
   /** "snapshot" = the source snapshot the issue was planned from; "live" = today's rm_stock and bom_lines. */
@@ -160,9 +166,9 @@ export function renderSupplyPlan(m: Model, input: SupplyInput): string {
   const noStock = rows.filter((r) => r.stock == null);
 
   const actions: Action[] = [
-    { item: "Steel lorries", action: `Order · ${m.label("format:rmSteelLorry", TO_CONFIRM)} lorry · short items page ${shortPage}`, who: supply, by: "Short-from dates" },
+    { item: "Steel lorries", action: `Order · ${m.label("format:rmSteelLorry", TO_CONFIRM)} lorry · short items page ${shortPage}`, who: supply, by: "Arrive-by dates (7 days before use)" },
     { item: "Daily issue", action: "Issue to machine · Raw material card", who: m.owner("RM_ISSUE"), by: "Daily" },
-    { item: "Other short items · drums", action: "Arrange · last page", who: supply, by: "Short-from dates" },
+    { item: "Other short items · drums", action: "Arrange · last page", who: supply, by: "Arrive-by dates (4 days before use)" },
     ...(noStock.length ? [{ item: `Stock not in ERP RM stock · ${noStock.length} item(s)`, action: "Confirm stock · rows marked to confirm", who: m.owner("RM_SHORTAGE"), by: approveBy(m) }] : []),
     { item: "Plan", action: "Assess · approve", who: approve, by: approveBy(m) },
   ];
@@ -184,8 +190,8 @@ export function renderSupplyPlan(m: Model, input: SupplyInput): string {
     );
   const shortTable = (list: typeof shortDays) =>
     table(
-      [{ head: "Used on", w: 14 }, { head: "Item", w: 50 }, { head: "Short that day kg", w: 18, cls: "r" }, { head: "Short so far kg", w: 18, cls: "r" }],
-      list.length ? list.map((x) => tr([td(b(dd(x.day))), td(`${esc(x.r.material)} / ${esc(x.r.codes.join(" · "))}`), td(kg(x.kg), "r"), td(kg(x.cum), "r")])) : [tr([`<td colspan="4">Nil</td>`])],
+      [{ head: "Used on", w: 12 }, { head: "Arrive by", w: 14 }, { head: "Item", w: 44 }, { head: "Short that day kg", w: 15, cls: "r" }, { head: "Short so far kg", w: 15, cls: "r" }],
+      list.length ? list.map((x) => tr([td(b(dd(x.day))), td(`${b(dd(addDays(x.day, -leadDays(x.r))))} · ${leadDays(x.r)} d`), td(`${esc(x.r.material)} / ${esc(x.r.codes.join(" · "))}`), td(kg(x.kg), "r"), td(kg(x.cum), "r")])) : [tr([`<td colspan="5">Nil</td>`])],
       DENSE,
     );
   const groups = drumGroups(input);
@@ -195,7 +201,7 @@ export function renderSupplyPlan(m: Model, input: SupplyInput): string {
     DENSE,
   )}`;
   const notConnected = `${h2("Not printed – source not connected")}${[
-    "Steel lorry plan (arrive-by dates, lorry loads): the supplier of each material, the lorry size and the lead days are not in the dashboard.",
+    "Steel lorry plan (lorry loads): the supplier of each material and the lorry size are not in the dashboard.",
     "May be in transit: purchase orders, dispatches and GRN are not in the dashboard.",
     "Stock basis (physical count + GRN − consumption ± transfer): only the ERP balance is read.",
   ].map(sub).join("")}`;
@@ -208,7 +214,7 @@ export function renderSupplyPlan(m: Model, input: SupplyInput): string {
     sub: `${periodText(m)} · stock = ERP balance ${stockOn(input)} · need = Production Card No. ${card} × ERP BOM`,
     label: `FOR ACTION – ${supply} · RM store`,
   };
-  const other: Partial<PageHead> = { left: "Raw Material Supply Plan – short items", forWho: `Responsible: ${m.owner("RM_RESPONSIBLE")} | RM store`, title: "Short items · FG drums", sub: "Short = need so far − ERP stock, on the day of use · arrive-by dates: lead days to confirm", label: `FOR ACTION – ${supply}` };
+  const other: Partial<PageHead> = { left: "Raw Material Supply Plan – short items", forWho: `Responsible: ${m.owner("RM_RESPONSIBLE")} | RM store`, title: "Short items · FG drums", sub: "Short = need so far − ERP stock, on the day of use · arrive by = used on − lead days: steel 7, Poly Park material 4, other short items 4 (MD 08-Dec-26)", label: `FOR ACTION – ${supply}` };
   return doc(m, `Raw Material Supply Plan · Production Card No. ${card}`, head, [
     ...sumPages.map((list, i) => `${i ? actionRef(1) : actionPanel(actions)}${summary(list)}`),
     ...shortPages.map((list, i) => ({ head: other, body: `${actionRef(1)}${h2(`Short items – day by day${i ? " (continued)" : ""}`)}${shortTable(list)}${i === shortPages.length - 1 ? drums + notConnected : ""}` })),

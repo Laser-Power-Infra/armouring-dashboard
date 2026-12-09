@@ -72,6 +72,7 @@ function Cell({ column, value }: { column: ClientColumn; value: Row[string] | un
   }
   if (typeof value === "number") {
     if (column.format === "km") return km(value, 2);
+    if (column.format === "bal") return value < 0.05 ? <Dash /> : km(value, 2);
     if (column.format === "plain") return value.toLocaleString("en-IN", { maximumFractionDigits: 6 });
     // Bobbins still to wind: nothing left reads "Done", more wound than needed reads "3 extra".
     if (column.format === "toWind" && value <= 0) return <span className="text-ink-2">{value < 0 ? `${int(-value)} extra` : "Done"}</span>;

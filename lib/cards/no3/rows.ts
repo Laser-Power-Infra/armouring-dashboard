@@ -26,6 +26,8 @@ export const PROPOSED_LIMITS: { value: string; where: string }[] = [
   { value: "26 core km", where: "Extruder 22: insulated core waiting for Laying 5" },
   { value: "22 km", where: "Laying 5 / Laying 7: laid + inner-sheathed waiting" },
   { value: "9 km / 16 km", where: "Extruder 51 / 52 inner sheath: inner-sheathed waiting (first / second pass)" },
+  { value: "0.1 core km / 0.06 km", where: "Small balance = 0: below 0.1 core km (conductor, insulation), below 0.06 km (laying, inner, armouring, outer)" },
+  { value: "½ day", where: "Extruder 22 stays on one compound while it has at least half a day of work" },
 ];
 
 export type No3Labels = { labels: string[] };
