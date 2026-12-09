@@ -17,6 +17,9 @@ const [line] = parsePvLines([PROV_HEAD, ["RC25Y-00088", "FA0600019", "1st lot", 
 describe("PV sheet", () => {
   it("reads both date styles and the provisional month", () => {
     expect([sheetDay("1-Nov-2026"), sheetDay("12/1/2026"), sheetDay("01-Dec-24")]).toEqual(["2026-11-01", "2026-12-01", "2024-12-01"]);
+    // As batchGet returns them: serial days (1-Jul-2013 = 41456, 1-Dec-2026 = 46357).
+    expect([sheetDay(41456), sheetDay(46357), sheetDay(12)]).toEqual(["2013-07-01", "2026-12-01", null]);
+    expect(parseIndex([["DATE", "AL", "TYPE (CIRCULAR / PROVISIONAL)"], [41456, 126775, "CIRCULAR"]])).toEqual([{ month: "2013-07-01", provisional: false, values: { AL: 126775 } }]);
     expect(index.map((m) => [m.month, m.provisional])).toEqual([["2024-12-01", false], ["2025-10-01", false], ["2026-11-01", false], ["2026-12-01", true]]);
   });
   it("finds each factor's index column from its base-date price", () => {

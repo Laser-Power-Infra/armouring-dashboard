@@ -41,8 +41,13 @@ const num = (v: unknown) => {
   const s = text(v).replace(/,/g, "");
   return s === "" || !Number.isFinite(Number(s)) ? null : Number(s);
 };
-/** "1-Nov-2026", "01-Dec-24", "12/1/2026" (m/d/yyyy, as Sheets writes some rows) → yyyy-mm-dd. */
+/** A Sheets serial day (46357), "1-Nov-2026", "01-Dec-24" or "12/1/2026" (m/d/yyyy, as Sheets writes some rows) → yyyy-mm-dd. */
 export function sheetDay(v: unknown): string | null {
+  // batchGet reads dates as Sheets serial numbers (e.g. 46357), so a number is a serial day, not text.
+  if (typeof v === "number") {
+    const d = billDay(v);
+    return d ? d.toISOString().slice(0, 10) : null;
+  }
   const s = text(v);
   const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
   const d = us ? new Date(Date.UTC(+us[3], +us[1] - 1, +us[2])) : billDay(s);
