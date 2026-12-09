@@ -1524,3 +1524,19 @@ model OfferEntry {
   @@index([contractNo, slno])
   @@map("offer_entries")
 }
+
+// Poly Park (Dhulagarh) conductor machine rules (MD, 09-Dec-26): one row per version. A change is always a new
+// version with the MD's approval date; old versions are kept (lib/dhulagori/conductor-rules.ts).
+model ConductorRuleSet {
+  version    Int      @id
+  rules      Json // [{machine, priority, item_type[], strands_min, strands_max, sqmm_min, sqmm_max, condition}]
+  tieBreaks  Json     @default("[]") @map("tie_breaks") // [{sqmm, order[], text}]
+  openPoints Json     @default("[]") @map("open_points") // points the MD still has to answer
+  approvedOn DateTime @map("approved_on") @db.Date
+  approvedBy String   @map("approved_by") // always "MD"
+  note       String   @default("")
+  savedBy    String   @map("saved_by")
+  savedAt    DateTime @default(now()) @map("saved_at") @db.Timestamptz
+
+  @@map("conductor_rule_sets")
+}

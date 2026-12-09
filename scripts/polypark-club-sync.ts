@@ -3,6 +3,7 @@
 import { readSfg } from "../lib/cards/clone.ts";
 import { dbFor } from "../lib/db.ts";
 import { polyParkTables, syncPolyParkClub } from "../lib/dhulagori/club-sync.ts";
+import { latestConductorRules, polyParkConductorJobs, routeJobs, storeConductorJobs } from "../lib/dhulagori/conductor-rules.ts";
 
 for (const f of [".env.local", ".env"]) {
   try {
@@ -17,5 +18,10 @@ if (process.argv.includes("--dry")) {
 } else {
   const db = dbFor("dhulagori");
   console.log(await syncPolyParkClub(db, c));
+  // Open conductor jobs for the conductor machine rules (MD 09-Dec-26); machines are worked out when shown.
+  const jobs = polyParkConductorJobs(c);
+  await storeConductorJobs(db, jobs, c.pulledAt);
+  const routed = routeJobs(jobs, await latestConductorRules(db));
+  console.log({ conductorJobs: jobs.length, byCode: Object.fromEntries([...Map.groupBy(routed, (j) => j.machine ?? j.code ?? "?")].map(([k, v]) => [k, v.length])) });
   await db.$disconnect();
 }

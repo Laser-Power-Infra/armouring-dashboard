@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { syncNow } from "../_dhulagori-actions";
 import { Shell } from "@/components/dhulagori/shell";
 import { Panel, Badge, Src, Table } from "@/components/dhulagori/ui";
+import { ConductorRules } from "./_conductor";
 
 export const metadata = { title: "Series & machines" };
 export const instant = false;
@@ -112,6 +113,8 @@ export default async function MachinesPage({ params }: { params: Promise<{ plant
           ))}
         </Table>
       </Panel>
+
+      <ConductorRules />
 
       <Panel title={`Unclear (${d.unclear.length})`} subtitle="Left out of capacity and cards until the MD decides.">
         <Table head={["ERP godown", "Why unclear", "Days with production"]}>
