@@ -1,7 +1,8 @@
 // The LASERPOWER ENQUIRY terminal (office LAN, http://192.168.1.190:4173). Checked 09-Dec-26 with plain GETs:
 // its pages load their data through Next.js server actions (POST) behind a NextAuth session (/api/auth/session is
 // empty without a login), and it has no GET JSON API, so its 6,101 enquiry rows are NOT read here. Its own source is a
-// Smartsheet sheet ("Smartsheet live"); a read-only Smartsheet token or a GET export from the terminal is needed.
+// Smartsheet sheet ("Smartsheet live"), which is being replaced by the office app with its database on the office server (Puja,
+// 10-Dec-26): read-only access to that database (or a GET export from the terminal) is needed; no Smartsheet dependency.
 // This file holds what is known without reading it: docket numbers and the per-docket page links.
 import { LAN_LINKS } from "../types.ts";
 import { text } from "./util.ts";

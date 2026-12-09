@@ -65,6 +65,7 @@ export type FlowHomeData = {
   winLoss: WinLoss;
   emdLocked: { total: number; tenders: number; unreadable: number }; // EMD / BG amounts in tenders (Finance cost centre figure)
   response: ResponseStat[]; // Enquiry → Quotation response days per month (latest first)
+  quotationOpenDays: number | null; // settings flow_quotation_open_days; null = "Quotation validity not set – MD to give" (every quotation without a contract stays open)
   limits: StageLimit[];
   counts: StageCounts;
   today: string;
@@ -188,9 +189,15 @@ async function loadStaff(d: PrismaClient) {
 }
 
 type Loaded = Omit<ChainInput, "tenders" | "enquiries" | "quotations" | "contracts"> & { tenders: TenderKept[]; enquiries: Kept<EnquiryRow>[]; quotations: Kept<QuotationLine>[]; contracts: Kept<ContractLine>[] };
+export const QUOTATION_OPEN_DAYS_KEY = "flow_quotation_open_days";
+async function numberSetting(d: PrismaClient, key: string): Promise<number | null> {
+  const v = (await d.setting.findUnique({ where: { key } }))?.value as unknown;
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : null;
+  return n !== null && Number.isFinite(n) && n > 0 ? n : null;
+}
 async function loadInput(d: PrismaClient): Promise<Loaded> {
-  const [tenders, enquiries, quotations, contracts, live, mcs, prodOrders] = await Promise.all([loadTenders(d), loadEnquiries(d), loadQuotations(d), loadContracts(d), loadLive(d), loadMcs(d), loadProdOrders(d)]);
-  return { tenders, enquiries, quotations, contracts, live, mcs, prodOrders };
+  const [tenders, enquiries, quotations, contracts, live, mcs, prodOrders, quotationOpenDays] = await Promise.all([loadTenders(d), loadEnquiries(d), loadQuotations(d), loadContracts(d), loadLive(d), loadMcs(d), loadProdOrders(d), numberSetting(d, QUOTATION_OPEN_DAYS_KEY)]);
+  return { tenders, enquiries, quotations, contracts, live, mcs, prodOrders, quotationOpenDays, today: plantToday() };
 }
 
 function since<T>(rows: T[], date: (r: T) => string | null, o: ListOptions | undefined) {
@@ -242,7 +249,7 @@ const qtyKm = (qty: number | null | undefined, um: string | null | undefined) =>
 };
 function itemKm(i: ChainItem): number | null {
   const c = i.contractLines[0];
-  if (c) return qtyKm(i.live?.qtyOrdered ?? (c.contractQty !== null ? c.contractQty - (c.cancelledQty ?? 0) : null), c.um);
+  if (c) return qtyKm(i.live?.qtyOrdered ?? c.contractQty, c.um);
   const q = i.quotationLines[0];
   if (q) return qtyKm(q.qty, q.um);
   return null;
@@ -408,6 +415,7 @@ export async function flowHome(): Promise<FlowHomeData> {
     },
     emdLocked: { total: amounts.reduce<number>((s, a) => s + (a ?? 0), 0), tenders: emd.length, unreadable: amounts.filter((a) => a === null).length },
     response: responseSummary(buildClocks(input, limits, today), "enqToQuote", "month").slice(0, 12),
+    quotationOpenDays: input.quotationOpenDays ?? null,
     limits,
     counts,
     today,

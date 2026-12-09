@@ -47,7 +47,7 @@ const input: ChainInput = {
     qline({ quotationNo: "LQ26Y-00800", slno: 1, quotationDate: "2026-10-20", itemCode: "FG3", contractNo: "S426Y-00999" }), // no tender / enquiry; claims a contract CONT DUMP lacks
   ],
   contracts: [
-    cline({ contractNo: "S426Y-00136", slno: 1, contractDate: "2026-11-01", itemCode: "FG1", itemName: "3C x 95 sqmm", quotationNo: "LQ26Y-00749", quotationSlno: 1, tenderVrno: "TM26Y-00010", um: "KM", contractQty: 10, cancelledQty: 1, mfgClearanceQty: 6, balance: 3, value: 1_000_000, rate: 100_000, partyOrderNo: "PO-1" }),
+    cline({ contractNo: "S426Y-00136", slno: 1, contractDate: "2026-11-01", itemCode: "FG1", itemName: "3C x 95 sqmm", quotationNo: "LQ26Y-00749", quotationSlno: 1, tenderVrno: "TM26Y-00010", um: "KM", contractQty: 9, cancelledQty: 1, mfgClearanceQty: 6, balance: 3, value: 1_000_000, rate: 100_000, partyOrderNo: "PO-1" }),
     cline({ contractNo: "S426Y-00137", slno: 1, contractDate: "2026-11-05", itemCode: "FG9", quotationNo: null, contractQty: 10, mfgClearanceQty: 4, balance: 4 }), // leak: 4+4+0 ≠ 10
   ],
   live: [
@@ -119,8 +119,15 @@ describe("golden thread", () => {
 
   it("finds leaks: SC qty = MC made + MC balance + cancelled, and CONT DUMP vs live", () => {
     expect(leaks.find((l) => l.contractNo === "S426Y-00137" && l.kind === "scQty")?.diff).toBe(-2);
-    expect(leaks.some((l) => l.contractNo === "S426Y-00136")).toBe(false); // 6 + 3 + 1 = 10, net 9 = live 9
+    expect(leaks.some((l) => l.contractNo === "S426Y-00136")).toBe(false); // net 9 + cancelled 1 = 6 + 3 + 1; live 9
     expect(byKey.get("SC:S426Y-00137/1")?.red).toBe(true);
+  });
+
+  it("closes a quotation past the MD's validity (kept, lapsed), and keeps all open when it is not set", () => {
+    const lapsed = buildChain({ ...input, quotationOpenDays: 30, today: "2026-12-10" }).items.find((i) => i.key === "QT:LQ26Y-00749/2")!;
+    expect(lapsed).toMatchObject({ lost: true, stage: "quotation" });
+    expect(lapsed.lostWhy).toMatch(/lapsed/);
+    expect(byKey.get("QT:LQ26Y-00749/2")?.lost).toBe(false);
   });
 
   it("counts items per stage", () => {

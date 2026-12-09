@@ -65,6 +65,12 @@ export type ChainInput = {
   mcs?: McRef[];
   prodOrders?: ProdOrderRef[];
   live?: LiveLine[];
+  /**
+   * Quotation validity (settings flow_quotation_open_days, MD to give): a quotation older than this with no contract is
+   * kept but closed ("lapsed", like lost). Null = every quotation without a contract stays open at Stage 2.
+   */
+  quotationOpenDays?: number | null;
+  today?: string; // yyyy-mm-dd, with quotationOpenDays
 };
 
 export type LeakKind = "scQty" | "erpViews" | "mcOverSc" | "execution";
@@ -149,16 +155,21 @@ export function lostOf(tender: TenderRow | null, enquiry: EnquiryRow | null): st
 export function contractLeaks(c: ContractLine, open: LiveLine | undefined, owner: string | null): Leak[] {
   const out: Leak[] = [];
   const base = { contractNo: c.contractNo, slno: c.slno, itemCode: c.itemCode, itemName: c.itemName, owner };
+  // CONT DUMP's CONTRACT_QTY is already net of cancellation (checked 10-Dec-26: contract = MC made + balance on 7,250 of
+  // 7,281 lines), so the baseline's "SC qty = MC made + MC balance + cancelled" reads: ordered (net + cancelled) =
+  // MC made + MC balance + cancelled.
   if (c.contractQty !== null && c.mfgClearanceQty !== null && c.balance !== null) {
-    const found = c.mfgClearanceQty + c.balance + (c.cancelledQty ?? 0);
-    if (Math.abs(found - c.contractQty) > EPS)
+    const cancelled = c.cancelledQty ?? 0;
+    const ordered = c.contractQty + cancelled;
+    const found = c.mfgClearanceQty + c.balance + cancelled;
+    if (Math.abs(found - ordered) > EPS)
       out.push({
         ...base,
         kind: "scQty",
-        expected: c.contractQty,
+        expected: ordered,
         found,
-        diff: found - c.contractQty,
-        why: `SC qty ${fmt(c.contractQty)} ≠ MC made ${fmt(c.mfgClearanceQty)} + MC balance ${fmt(c.balance)} + cancelled ${fmt(c.cancelledQty ?? 0)}`,
+        diff: found - ordered,
+        why: `SC qty ${fmt(ordered)} (net ${fmt(c.contractQty)} + cancelled ${fmt(cancelled)}) ≠ MC made ${fmt(c.mfgClearanceQty)} + MC balance ${fmt(c.balance)} + cancelled ${fmt(cancelled)}`,
       });
   }
   if (open) {
@@ -169,7 +180,7 @@ export function contractLeaks(c: ContractLine, open: LiveLine | undefined, owner
         out.push({ ...base, kind: "execution", expected: steps[i - 1][1], found: steps[i][1], diff: steps[i][1] - steps[i - 1][1], why: `Live qty ${steps[i][0]} ${fmt(steps[i][1])} is more than ${steps[i - 1][0]} ${fmt(steps[i - 1][1])}` });
   }
   if (open && c.contractQty !== null) {
-    const net = c.contractQty - (c.cancelledQty ?? 0);
+    const net = c.contractQty;
     if (Math.abs(open.qtyOrdered - net) > EPS)
       out.push({
         ...base,
@@ -177,7 +188,7 @@ export function contractLeaks(c: ContractLine, open: LiveLine | undefined, owner
         expected: net,
         found: open.qtyOrdered,
         diff: open.qtyOrdered - net,
-        why: `CONT DUMP net qty ${fmt(net)} (contract − cancelled) ≠ open contract qty ${fmt(open.qtyOrdered)} (SFG Data API)`,
+        why: `CONT DUMP net qty ${fmt(net)} ≠ open contract qty ${fmt(open.qtyOrdered)} (SFG Data API)`,
       });
   }
   return out;
@@ -313,7 +324,7 @@ export function buildChain(input: ChainInput): { items: ChainItem[]; unlinked: U
     if (lineMcs.length && !mcChecked.has(mcKey)) {
       mcChecked.add(mcKey);
       const sameItem = cByNo.get(norm(c.contractNo)!)!.filter((l) => l.itemCode === c.itemCode);
-      const net = sameItem.reduce((s, l) => s + (l.contractQty ?? 0) - (l.cancelledQty ?? 0), 0);
+      const net = sameItem.reduce((s, l) => s + (l.contractQty ?? 0), 0);
       const mcQty = lineMcs.reduce((s, m) => s + m.qty, 0);
       if (sameItem.every((l) => l.contractQty !== null) && mcQty - net > EPS)
         lineLeaks.push({
@@ -378,7 +389,10 @@ export function buildChain(input: ChainInput): { items: ChainItem[]; unlinked: U
     if (claimed.length) why.push(`QTN DUMP says contract ${claimed.join(", ")}, which is not in CONT DUMP`);
     const enqClaim = enquiry ? refs(enquiry.contractNo).filter((r) => !cByNo.has(r)) : [];
     if (enqClaim.length) why.push(`Enquiry ${enquiry!.docketNo} says contract ${enqClaim.join(", ")}, which is not in CONT DUMP`);
-    const lostWhy = lostOf(tender, enquiry);
+    const age = input.quotationOpenDays != null && input.today && q.quotationDate ? (Date.parse(`${input.today}T00:00:00Z`) - Date.parse(`${q.quotationDate.slice(0, 10)}T00:00:00Z`)) / 86_400_000 : null;
+    const lapsed = age !== null && age > input.quotationOpenDays! ? `Quotation ${q.quotationNo} lapsed: ${Math.floor(age)} days without a contract (validity ${input.quotationOpenDays} days)` : null;
+    const closedErp = /CLOSED PERMANENTLY/i.test(q.closed ?? "") ? `Quotation ${q.quotationNo} closed permanently in ERP` : null;
+    const lostWhy = lostOf(tender, enquiry) ?? closedErp ?? lapsed;
     items.push(
       finish({
         key,
@@ -502,7 +516,7 @@ export function fromLive(o: LiveLine): ContractLine {
     tenderVrno: o.tenderNo,
     um: o.um,
     rate: o.rate,
-    contractQty: null,
+    contractQty: o.qtyOrdered, // net of cancellation, like CONT DUMP
     cancelledQty: null,
     invoiceQty: o.qtyBilled,
     mfgClearanceQty: null,
