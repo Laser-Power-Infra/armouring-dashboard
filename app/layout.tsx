@@ -8,8 +8,8 @@ import { ReadSelection } from "@/components/read-selection";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Armouring Dashboard",
-  description: "Kharagpur armouring morning-meeting dashboard",
+  title: { default: "Businessflow Dashboard", template: "%s · Businessflow Dashboard" },
+  description: "Businessflow Dashboard – Laser Power & Infra: enquiry to payment, Kharagpur and Dhulagori",
 };
 
 export const viewport: Viewport = {

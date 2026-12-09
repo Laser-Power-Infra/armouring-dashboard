@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const redirectTo = safeReturnPath(callbackUrl);
 
   return (
-    <AuthShell title="Sign in" subtitle="Kharagpur armouring dashboard">
+    <AuthShell title="Sign in" subtitle="Businessflow Dashboard">
       <div className="flex flex-col gap-4">
         {error && <FormError>{error === "CredentialsSignin" ? "Wrong email or password." : "Sign-in failed. Try again."}</FormError>}
         <form

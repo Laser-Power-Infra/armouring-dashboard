@@ -49,7 +49,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const { error } = await searchParams;
 
   return (
-    <AuthShell title="Create an account" subtitle="Kharagpur armouring dashboard">
+    <AuthShell title="Create an account" subtitle="Businessflow Dashboard">
       <form action={signUp} className="flex flex-col gap-4">
         {error && <FormError>{errors[error] ?? "Sign-up failed. Try again."}</FormError>}
         <Field label="Name">
