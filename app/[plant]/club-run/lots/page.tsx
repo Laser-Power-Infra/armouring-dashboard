@@ -7,7 +7,7 @@ import { CLUB_COMPARE, CLUB_MASTER } from "@/lib/club/club";
 import { ClubRunHeader } from "../_header";
 import { AcceptSfgButton } from "../_controls";
 import { editClubLot, editClubOrder } from "../actions";
-import { ServerTable } from "@/components/dash/server-table";
+import { ServerTable } from "@/components/table/server-table";
 import { Panel } from "@/components/ui/panel";
 import { plantOf } from "@/lib/plant-request";
 import type { PlantId } from "@/lib/plants";

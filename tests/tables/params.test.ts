@@ -7,7 +7,7 @@ const parse = (qs: string) => parseTableParams(def, new URLSearchParams(qs));
 
 describe("table request params", () => {
   it("defaults", () => {
-    expect(parse("machine=ARM5")).toEqual({ machine: "ARM5", page: 1, size: 10, sort: null, dir: "desc", q: "", filters: {} });
+    expect(parse("machine=ARM5")).toEqual({ machine: "ARM5", page: 1, size: 10, sort: null, dir: "desc", key: "", q: "", filters: {}, text: {}, range: {} });
   });
   it("upstream lists default to 5 rows", () => {
     expect(parseTableParams(TABLES["wait-inner"], new URLSearchParams("machine=ARM5")).size).toBe(5);
@@ -38,5 +38,25 @@ describe("table request params", () => {
   });
   it("accepts a valid sort and direction", () => {
     expect(parse("machine=ARM5&sort=customer&dir=asc&page=3&size=25")).toMatchObject({ sort: "customer", dir: "asc", page: 3, size: 25 });
+  });
+  it("t.<col> is a contains filter on text columns, trimmed; empty is dropped", () => {
+    expect(parse("machine=ARM5&t.customer=%20ac%20&t.cable=").text).toEqual({ customer: "ac" });
+  });
+  it("ge./le. ranges on number and day columns", () => {
+    expect(parse("machine=ARM5&ge.km=1.5&le.km=10").range).toEqual({ km: { ge: "1.5", le: "10" } });
+    const e = TABLES.entries;
+    expect(parseTableParams(e, new URLSearchParams("machine=ARM5&ge.shiftDay=2026-12-01")).range).toEqual({ shiftDay: { ge: "2026-12-01" } });
+  });
+  it.each(["t.km=1", "t.approved=x", "t.nope=x", "ge.customer=a", "ge.km=abc", "le.km=1e9", "ge.nope=1", "t.customer=a%00"])("rejects %s", (bad) => {
+    expect(() => parse("machine=ARM5&" + bad)).toThrow();
+  });
+  it("a bad day bound is refused", () => {
+    expect(() => parseTableParams(TABLES.entries, new URLSearchParams("machine=ARM5&le.shiftDay=1%27%20OR%201=1"))).toThrow();
+  });
+  it("key is the scope key: kept as typed, capped and NUL-free", () => {
+    expect(parse("machine=ARM5&key=P726Y-00287").key).toBe("P726Y-00287");
+    expect(parse("machine=ARM5&key=a%27%3B%20DROP").key).toBe("a'; DROP");
+    expect(() => parse("machine=ARM5&key=" + "x".repeat(201))).toThrow();
+    expect(() => parse("machine=ARM5&key=a%00")).toThrow();
   });
 });

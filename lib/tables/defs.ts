@@ -1,15 +1,45 @@
 import { Prisma } from "../generated/prisma/client.ts";
 import { SUPPLY_FROM } from "../club/club.ts";
+import type { PageSize, Row, Tone } from "./shared.ts";
 
 // The whitelist. Table names, column names and SQL sources reach the database only from this file;
 // request input is only ever matched against it and bound as values.
+//
+// HOW TO ADD A TABLE (one definition + one line in TABLES below):
+//   1. Write the definition. Two kinds, same API (/api/tables/<name>, /facets) and same UI:
+//      - SQL:      { name, title, columns, source: (scope) => Prisma.sql`(SELECT ... AS "colKey" ...) t`,
+//                    defaultOrder: Prisma.sql`"km" DESC`, tiebreak: Prisma.sql`"prodOrder" ASC`, defaultSort, defaultSize }
+//                  Paged, sorted, searched and faceted in Postgres. Every column key must be an alias of the source.
+//      - Computed: { name, title, columns, rows: async (scope) => Row[], defaultSort, defaultSize }
+//                  For rows built in TypeScript (planner, Club & Run insight, joins). The function returns every row
+//                  of the scope; lib/tables/memory.ts pages, sorts, searches and facets them on the server, so the
+//                  browser still gets one page. Read through the cached loaders (lib/cached.ts, e.g. clubData) so a
+//                  page turn does not rebuild everything; values must be string | number | boolean | null.
+//      `scope.machine` is the `machine` param (a machine code, or the plant upper-cased for plant-wide tables).
+//   2. Add `"<name>": def,` to TABLES. A def kept in another file is imported here (type-only imports back from
+//      this file are fine). Then render it: <ServerTable name="<name>" machineCode=... /> (components/table/server-table).
+// Column kinds decide the controls: text = value list with counts + "contains" box; bool = Any/Yes/No;
+// day ("YYYY-MM-DD" text) = date range; number = min/max range; time = sort only. `search: true` = covered by
+// the search box. Formatting is `format`; nothing page-specific goes into the table component.
+//
+// MORE (column fields, ServerTable props):
+//   - Link:   { key: "prodOrder", ..., href: "/factory/orders" }  -> /<plant>/factory/orders/<value>. `hrefKey: "id"` links
+//             by another column's value; give that column `hidden: true` if it is not to be shown (it is still fetched).
+//   - Tones:  { key: "status", ..., tones: { Late: "critical", "Due soon": "warning", Done: "good" } } -> badge per value.
+//   - Scope:  <ServerTable name="order-drums" machineCode="KGP" scopeKey={prodOrder} /> -> `scope.key` in source/rows,
+//             always bound: source: ({ key }) => Prisma.sql`(... WHERE prod_order = ${key}) t`. `machine` stays the plant.
+//   - Start:  <ServerTable ... initialFilters={{ status: ["Open"] }} initialSearch={q} initialSort={{ key: "km", dir: "desc" }} />
+//             e.g. from ?status=; checked against the whitelist like a request (an invalid start is dropped).
+//   - Custom cells / row actions: write a small "use client" wrapper and render
+//             <ServerDataTable {...props} cells={{ status: (row) => <MyBadge .../> }} rowActions={{ header: "", cell: (row) => <form action={act}>...</form> }} />
+//             with props = await tableProps({ name, machineCode, ... }) from components/table/server-table (server side).
 
-export const TABLE_NAMES = ["cable-ready", "wait-inner", "wait-laying", "wait-insulation", "wait-outer", "work-left", "lots", "entries", "club-lots", "club-orders"] as const;
-export type TableName = (typeof TABLE_NAMES)[number];
-
-/** text, bool, day: filter dropdown. number, time: sort only (a list of every distinct km filters nothing). */
+/** text, bool, day: filter values with counts. number, day: range. time: sort only. */
 export type ColumnKind = "text" | "bool" | "day" | "number" | "time";
 export const FILTER_KINDS: readonly ColumnKind[] = ["text", "bool", "day"];
+/** Kinds with a typed "contains" filter, and kinds with a from/to range. */
+export const TEXT_KINDS: readonly ColumnKind[] = ["text"];
+export const RANGE_KINDS: readonly ColumnKind[] = ["number", "day"];
 
 export type ColumnDef = {
   /** Also the column's alias in the table's source query. */
@@ -18,33 +48,60 @@ export type ColumnDef = {
   kind: ColumnKind;
   /** Covered by the table's search box. */
   search?: boolean;
-  /** One row can hold several values; the source also exposes them as the array "<key>Arr". */
+  /** One row can hold several values; the source also exposes them as the array "<key>Arr". SQL tables only. */
   array?: boolean;
-  /** How a number is shown: km with two decimals, a whole number, or bobbins still to wind. */
-  format?: "km" | "int" | "toWind";
+  /** How a number is shown: km with two decimals, a whole number, bobbins still to wind, or as stored. */
+  format?: "km" | "int" | "toWind" | "plain";
+  /** A yes/no column's words for yes and no, in cells and in its filter. Default "Yes" / "No". */
+  words?: readonly [string, string];
   /** Editable by an admin through a dropdown of these values (a bool column: "true" / "false"). */
   edit?: readonly string[];
+  /** The cell links to `/<plant>${href}/<value>` (href without the plant, e.g. "/factory/orders"). */
+  href?: string;
+  /** With `href`: link by this column's value instead of the cell's own (e.g. an id behind a readable label). */
+  hrefKey?: string;
+  /** The cell is a status word: its badge tone by value. Status is always a word, never colour alone. */
+  tones?: Readonly<Record<string, Tone>>;
+  /** Fetched and usable by `hrefKey` or a custom cell, but not shown and not in the column picker. */
+  hidden?: boolean;
 };
 
 const YES_NO_EDIT = ["true", "false"] as const;
 
-export type TableScope = { machine: string; /** first shift day of the latest-entries window */ since: Date };
+export type TableScope = {
+  machine: string;
+  /** first shift day of the latest-entries window */
+  since: Date;
+  /** The `key` param ("" when none): the one order / item / lot a detail page's list belongs to. Bind it; never an identifier. Always set by the server; optional only so older test scopes still type-check. */
+  key?: string;
+};
 
-export type TableDef = {
-  name: TableName;
+type BaseDef = {
+  name: string;
   title: string;
   unit?: string;
+  columns: ColumnDef[];
+  /** The default order as the table header shows it; null when it is not a single visible column. */
+  defaultSort: { key: string; dir: "asc" | "desc" } | null;
+  defaultSize: PageSize;
+};
+
+export type SqlTableDef = BaseDef & {
   /** A relation aliased `t` whose columns are the column keys, already limited to this table's fixed scope. */
   source: (scope: TableScope) => Prisma.Sql;
-  columns: ColumnDef[];
   /** Order when the reader has not chosen one. Constant SQL. */
   defaultOrder: Prisma.Sql;
-  /** The same default as the table header shows it; null when it is not a single visible column. */
-  defaultSort: { key: string; dir: "asc" | "desc" } | null;
   /** Appended to every ORDER BY so paging is stable. Constant SQL. */
   tiebreak: Prisma.Sql;
-  defaultSize: 5 | 10;
 };
+
+export type RowsTableDef = BaseDef & {
+  /** Every row of the scope, in the order shown when neither the reader nor `defaultSort` picks one. */
+  rows: (scope: TableScope) => Promise<Row[]>;
+};
+
+export type TableDef = SqlTableDef | RowsTableDef;
+export const isRowsDef = (def: TableDef): def is RowsTableDef => "rows" in def;
 
 const orderColumns: ColumnDef[] = [
   { key: "prodOrder", label: "Order", kind: "text", search: true },
@@ -56,7 +113,7 @@ const orderColumns: ColumnDef[] = [
 /** Biggest first in every table (md §7.4). */
 const biggestFirst = { defaultOrder: Prisma.sql`"km" DESC`, defaultSort: { key: "km", dir: "desc" }, tiebreak: Prisma.sql`"prodOrder" ASC` } as const;
 
-const waiting = (name: TableName, step: string, title: string, defaultSize: 5 | 10, unit?: string): TableDef => ({
+const waiting = (name: string, step: string, title: string, defaultSize: PageSize, unit?: string): SqlTableDef => ({
   name,
   title,
   unit,
@@ -66,7 +123,7 @@ const waiting = (name: TableName, step: string, title: string, defaultSize: 5 | 
   defaultSize,
 });
 
-export const TABLES: Record<TableName, TableDef> = {
+export const TABLES = {
   "cable-ready": waiting("cable-ready", "armouring", "Cable ready for armouring", 10),
   "wait-inner": waiting("wait-inner", "inner", "Waiting for inner sheath", 5),
   "wait-laying": waiting("wait-laying", "laying", "Cores waiting for laying", 5),
@@ -78,8 +135,8 @@ export const TABLES: Record<TableName, TableDef> = {
     source: () => Prisma.sql`(SELECT prod_order AS "prodOrder", customer, cable, km, approved, in_plan AS "inPlan" FROM armouring_pending) t`,
     columns: [
       ...orderColumns,
-      { key: "approved", label: "Approved", kind: "bool" },
-      { key: "inPlan", label: "In plan", kind: "bool" },
+      { key: "approved", label: "Approved", kind: "bool", words: ["Approved", "Not approved"] },
+      { key: "inPlan", label: "In plan", kind: "bool", words: ["In plan", "Not planned"] },
     ],
     ...biggestFirst,
     defaultSize: 10,
@@ -100,7 +157,7 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "bobbinsNeeded", label: "Needed", kind: "number", format: "int" },
       { key: "bobbinsWound", label: "Wound", kind: "number", format: "int" },
       { key: "balance", label: "To wind", kind: "number", format: "toWind" },
-      { key: "approved", label: "Approved", kind: "bool" },
+      { key: "approved", label: "Approved", kind: "bool", words: ["Approved", "Not approved"] },
     ],
     // Job order: the running job first, then the next ones.
     defaultOrder: Prisma.sql`"priority" ASC NULLS LAST`,
@@ -126,7 +183,7 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "drumNo", label: "Drum", kind: "text", search: true },
       { key: "qtyM", label: "Metres", kind: "number", format: "int" },
       { key: "enteredBy", label: "Entered by", kind: "text", search: true },
-      { key: "isDuplicate", label: "Duplicate", kind: "bool" },
+      { key: "isDuplicate", label: "Duplicate", kind: "bool", words: ["Entered twice", "Entered once"] },
     ],
     defaultOrder: Prisma.sql`"enteredAt" DESC`,
     defaultSort: { key: "enteredAt", dir: "desc" },
@@ -207,10 +264,12 @@ export const TABLES: Record<TableName, TableDef> = {
     tiebreak: Prisma.sql`"prodOrder" ASC`,
     defaultSize: 10,
   },
-};
+} satisfies Record<string, TableDef>;
 
-export const isTableName = (s: string): s is TableName => (TABLE_NAMES as readonly string[]).includes(s);
+export type TableName = keyof typeof TABLES;
+export const isTableName = (s: string): s is TableName => Object.hasOwn(TABLES, s);
 
 /** What the browser needs to draw the table. No SQL crosses to the client. */
-export type ClientColumn = Pick<ColumnDef, "key" | "label" | "kind" | "format" | "edit">;
-export const clientColumns = (def: TableDef): ClientColumn[] => def.columns.map(({ key, label, kind, format, edit }) => ({ key, label, kind, format, edit }));
+export type ClientColumn = Pick<ColumnDef, "key" | "label" | "kind" | "format" | "words" | "edit" | "search" | "href" | "hrefKey" | "tones" | "hidden">;
+export const clientColumns = (def: TableDef): ClientColumn[] =>
+  def.columns.map(({ key, label, kind, format, words, edit, search, href, hrefKey, tones, hidden }) => ({ key, label, kind, format, words, edit, search, href, hrefKey, tones, hidden }));

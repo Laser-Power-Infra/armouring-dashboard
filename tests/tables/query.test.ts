@@ -47,6 +47,29 @@ describe("where", () => {
   });
 });
 
+describe("where: contains and ranges", () => {
+  it("contains is bound with wildcards escaped", () => {
+    const w = buildWhere(def, p({ text: { customer: "a%b" } }));
+    expect(w.sql).toMatch(/\("customer"\)::text ILIKE \? ESCAPE/);
+    expect(w.values).toEqual(["%a\\%b%"]);
+  });
+  it("a number range is bound as numbers", () => {
+    const w = buildWhere(def, p({ range: { km: { ge: "1.5", le: "10" } } }));
+    expect(w.sql).toContain('"km" >= ? AND "km" <= ?');
+    expect(w.values).toEqual([1.5, 10]);
+  });
+  it("a day range compares the day text", () => {
+    const e = TABLES.entries;
+    const w = buildWhere(e, { ...defaultParams(e, "ARM5"), range: { shiftDay: { le: "2026-12-09" } } });
+    expect(w.sql).toContain('("shiftDay")::text <= ?');
+    expect(w.values).toEqual(["2026-12-09"]);
+  });
+  it("unknown columns in either throw", () => {
+    expect(() => buildWhere(def, p({ text: { 'x"': "a" } }))).toThrow();
+    expect(() => buildWhere(def, p({ range: { nope: { ge: "1" } } }))).toThrow();
+  });
+});
+
 describe("order by", () => {
   it("default is biggest first, then the tiebreak", () => {
     expect(buildOrderBy(def, p({})).sql).toBe('"km" DESC, "prodOrder" ASC');

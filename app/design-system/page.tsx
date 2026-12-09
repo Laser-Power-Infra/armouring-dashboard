@@ -9,7 +9,7 @@ import { Empty, ErrorNote, Skeleton } from "@/components/ui/feedback";
 import { Popover } from "@/components/ui/popover";
 import { Bars, SplitBar } from "@/components/dash/charts";
 import { Glyph } from "@/components/dash/glyph";
-import { DataTable } from "@/components/ui/data-table";
+import { ServerDataTable } from "@/components/table/server-data-table";
 import { getTableEnv } from "@/lib/dashboard/data";
 import { clientColumns, TABLES } from "@/lib/tables/defs";
 import { defaultParams } from "@/lib/tables/params";
@@ -202,7 +202,7 @@ export default async function DesignSystemPage() {
 
       <Group title="Data table">
         {initial ? (
-          <DataTable table={def.name} machine={machine} title={def.title} columns={clientColumns(def)} initial={initial} defaultSort={def.defaultSort} defaultSize={def.defaultSize} version="design-system" />
+          <ServerDataTable table={def.name} machine={machine} title={def.title} columns={clientColumns(def)} initial={initial} defaultSort={def.defaultSort} defaultSize={def.defaultSize} version="design-system" />
         ) : (
           <ErrorNote message="No database: the live table is not shown." />
         )}

@@ -94,12 +94,13 @@ describe("createSync", () => {
 });
 
 describe("tableUrl", () => {
-  const p = { machine: "ARM5", page: 2, size: 10, sort: "km", dir: "asc" as const, q: "a b", filters: { cable: ["3C, AL", ""], customer: [] } };
+  const p = { machine: "ARM5", key: "", page: 2, size: 10, sort: "km", dir: "asc" as const, q: "a b", filters: { cable: ["3C, AL", ""], customer: [] }, text: {}, range: {} };
   it("repeats f.<col> for each value, keeps a blank value, skips empty lists", () => {
     expect(tableUrl("work-left", p)).toBe("/api/tables/work-left?machine=ARM5&page=2&size=10&dir=asc&sort=km&q=a+b&f.cable=3C%2C+AL&f.cable=");
   });
   it("omits sort and q when unset", () => {
     expect(tableUrl("lots", { ...p, sort: null, q: "", filters: {} })).toBe("/api/tables/lots?machine=ARM5&page=2&size=10&dir=asc");
+    expect(tableUrl("lots", { ...p, key: "P7 1", sort: null, q: "", filters: {} })).toBe("/api/tables/lots?machine=ARM5&page=2&size=10&dir=asc&key=P7+1");
   });
   it("facet url adds column, option search and offset", () => {
     expect(tableUrl("work-left", { ...p, filters: {} }, { column: "customer", oq: "ta", offset: 50 })).toBe(

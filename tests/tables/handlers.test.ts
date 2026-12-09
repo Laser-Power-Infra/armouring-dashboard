@@ -68,3 +68,13 @@ describe("GET /api/tables/:table/facets", () => {
     expect((await handleFacets("nope", sp("machine=ARM5&column=customer"), deps())).status).toBe(404);
   });
 });
+
+describe("tables outside TABLES (extra)", () => {
+  it("a table the extra resolver refuses is 404; one it gives is served", async () => {
+    const d = deps();
+    const extra = vi.fn(async (t: string) => (t === "sfg.ok" ? { ...(await import("../../lib/tables/defs")).TABLES["work-left"], name: "sfg.ok" } : null));
+    expect((await handleRows("sfg.nope", sp("machine=KGP"), { ...d, extra })).status).toBe(404);
+    expect((await handleRows("sfg.ok", sp("machine=KGP"), { ...d, extra })).status).toBe(200);
+    expect(d.fetchRows).toHaveBeenCalledTimes(1);
+  });
+});
