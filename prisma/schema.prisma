@@ -279,6 +279,7 @@ model CardIssue {
   issueNote     String  @default("") @map("issue_note") // the text the issuer writes for this version
   issuedBy      String? @map("issued_by") // who asked for this version: user email, or "MCP <email>" (versions are made only on request)
   review        Boolean @default(false) // true until the issue is confirmed: prints the review mark
+  checks        Json?   // Card No. 3 cover: lot run order check, extruder capacity check, proposed stock limits, SFG data as of
   rosterName    String? @map("roster_name") // title of the roster sheet Card 2 was built from
   labourProblem String? @map("labour_problem") // why Card 2 could not be built, if so
   drumProblem   String? @map("drum_problem") // why Cards 3 and 4 could not be built, if so
@@ -336,6 +337,7 @@ model CardPlan {
   jobSpec    String?   @map("job_spec") // job without the change suffix
   change     Boolean   @default(false) // armour differs from the previous armouring job
   feeds      Json      @default("[]") // [{item, source, fromMachine, firstDay, lastDay, stockQty, unit, drumCode, drumName, drumMetres}]
+  labels     Json      @default("[]") // Card No. 3 row labels: Compound change, Strip change, Day shift only, n shifts, FG drums…, Priority · MD …
 
   @@index([issueId, rowNo])
   @@map("card_plan")
@@ -631,7 +633,7 @@ model SyncRun {
 
 model KgpLot {
   lotNo        String  @id @map("lot_no")
-  runOrder     Int     @map("run_order")
+  runOrder     Float   @map("run_order") // decimal: MD lots 25.1–25.4 run between 25 and 26 (MD 08-Dec-26)
   approvedByMd Boolean @map("approved_by_md")
   // The rest of the Club & Run Lots tab, stored as is for display.
   whatClubbed              String?   @map("what_clubbed")
@@ -656,7 +658,7 @@ model KgpOrder {
   cores         Float?
   insulation    String?
   lotNo         String? @map("lot_no")
-  runOrderInLot Int?    @map("run_order_in_lot")
+  runOrderInLot Float?  @map("run_order_in_lot")
   supplyFrom    String? @map("supply_from")
   // The rest of the Club & Run Orders tab, stored as is for display. Never plan from these balances (rules).
   armour            String?

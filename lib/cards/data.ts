@@ -2,11 +2,13 @@
 import type { PrismaClient } from "../generated/prisma/client.ts";
 import { ddMonYy } from "./calendar.ts";
 import type { Halt } from "./plan.ts";
+import type { No3Checks } from "./no3/checks.ts";
 import { latestRules, RulesSchema } from "./rules.ts";
 import type { Day, DrumAssemblyRow, DrumNeedRow, DrumStockRow, Feed, LabourRow, PlanRow, SpareRow } from "./sheet.ts";
 
 export type Issue = { id: number; version: string; issueDate: Day; rev: number; d0: Day; loadedAt: Date; /** Set on issues built in the app. */ s8PulledAt: string | null; notPlanned: string[]; prevIssueId: number | null; issueNote: string; /** Not confirmed yet: every page prints the review mark. */ review: boolean; rosterName: string | null; labourProblem: string | null; drumProblem: string | null;
-  /** Card 1 guide v4; null on issues made before it. */ cardNo: number | null; periodEnd: Day | null; rulesVersion: number | null; bottleneck: string | null; /** Off days with a note (no job line). */ halts?: Halt[] };
+  /** Card 1 guide v4; null on issues made before it. */ cardNo: number | null; periodEnd: Day | null; rulesVersion: number | null; bottleneck: string | null; /** Off days with a note (no job line). */ halts?: Halt[];
+  /** Card No. 3 cover checks; null on issues built before them. */ checks?: No3Checks | null };
 
 type Db = Pick<PrismaClient, "cardIssue" | "cardPlan" | "cardLabour" | "cardSpareMen" | "cardDrumNeed" | "cardDrumAssembly" | "cardDrumStock">;
 const day = (d: Date): Day => d.toISOString().slice(0, 10);
@@ -20,12 +22,12 @@ export const versionLabel = (i: Pick<Issue, "issueDate" | "rev">) => `VERSION ${
 /** Every stored issue, newest first. */
 export async function getIssues(db: Db): Promise<Issue[]> {
   const rows = await db.cardIssue.findMany({ orderBy: [{ issueDate: "desc" }, { rev: "desc" }] });
-  return rows.map((r) => ({ id: r.id, version: r.version, issueDate: day(r.issueDate), rev: r.rev, d0: day(r.d0), loadedAt: r.loadedAt, s8PulledAt: r.s8PulledAt, notPlanned: r.notPlanned, prevIssueId: r.prevIssueId, issueNote: r.issueNote, review: r.review, rosterName: r.rosterName, labourProblem: r.labourProblem, drumProblem: r.drumProblem, cardNo: r.cardNo, periodEnd: r.periodEnd ? day(r.periodEnd) : null, rulesVersion: r.rulesVersion, bottleneck: r.bottleneck, halts: (r.halts as Halt[] | null) ?? [] }));
+  return rows.map((r) => ({ id: r.id, version: r.version, issueDate: day(r.issueDate), rev: r.rev, d0: day(r.d0), loadedAt: r.loadedAt, s8PulledAt: r.s8PulledAt, notPlanned: r.notPlanned, prevIssueId: r.prevIssueId, issueNote: r.issueNote, review: r.review, rosterName: r.rosterName, labourProblem: r.labourProblem, drumProblem: r.drumProblem, cardNo: r.cardNo, periodEnd: r.periodEnd ? day(r.periodEnd) : null, rulesVersion: r.rulesVersion, bottleneck: r.bottleneck, halts: (r.halts as Halt[] | null) ?? [], checks: (r.checks as No3Checks | null) ?? null }));
 }
 
 export async function getCardPlan(db: Db, issueId: number): Promise<PlanRow[]> {
   const [issue, rows] = await Promise.all([db.cardIssue.findUniqueOrThrow({ where: { id: issueId } }), db.cardPlan.findMany({ where: { issueId }, ...order })]);
-  return rows.map((r) => ({ ...r, version: issue.version, day: day(r.day), feedStatus: r.feedStatus as PlanRow["feedStatus"], materials: r.materials as PlanRow["materials"], feeds: r.feeds as Feed[] }));
+  return rows.map((r) => ({ ...r, version: issue.version, day: day(r.day), feedStatus: r.feedStatus as PlanRow["feedStatus"], materials: r.materials as PlanRow["materials"], feeds: r.feeds as Feed[], labels: (r.labels as string[] | null) ?? [] }));
 }
 
 export async function getLabour(db: Db, issueId: number): Promise<{ labour: LabourRow[]; spare: SpareRow[] }> {

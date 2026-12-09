@@ -115,11 +115,18 @@ export type PageHead = {
 /** "08 Dec 2026 – 27 Jan 2027 · 51 days" */
 export const periodText = (m: Model) => `${dd(m.d0)} ${m.d0.slice(0, 4)} – ${dd(m.periodEnd)} ${m.periodEnd.slice(0, 4)} · ${m.nDays} days`;
 
+/** The two inputs of the card (MD 09-Dec-26, A1), on every page: "Day 0 09-Dec-26 · SFG data as of 08-Dec-26 19:50". */
+export const inputsText = (m: Model) => `Day 0 ${ddMonYy(m.d0)} · SFG data as of ${m.sfgAsOf ?? "to confirm"}`;
+/** Right of the running head: plant, issue date, Club & Run read time, then day 0 and the SFG data time. */
+export const runheadRight = (m: Model) => {
+  const club = m.d.readAt.club;
+  return `Kharagpur · issued ${ddMonYy(m.d.issue.issueDate)}${club ? ` · Club &amp; Run data ${esc(club)}` : ""} · ${esc(inputsText(m))}`;
+};
+
 /** One sheet. `no` of `total` are the card's own page numbers. */
 export function page(m: Model, h: PageHead, no: number, total: number, body: string) {
-  const club = m.d.readAt.club;
   return `<section class="page ${h.orient ?? "land"}">${m.issue.review ? `<div class="wm">${esc(m.watermark)}</div>` : ""}
-<header class="runhead"><span>${esc(h.left)} · Production Card No. ${m.issue.cardNo ?? "–"} · Page ${no} of ${total}</span><span>Kharagpur · issued ${ddMonYy(m.d.issue.issueDate)}${club ? ` · Club &amp; Run data ${esc(club)}` : ""}</span></header>
+<header class="runhead"><span>${esc(h.left)} · Production Card No. ${m.issue.cardNo ?? "–"} · Page ${no} of ${total}</span><span>${runheadRight(m)}</span></header>
 <div class="forbar">For: ${esc(h.forWho)}</div>
 <h1>${b(h.title)}</h1>
 ${sub(h.sub ?? periodText(m))}

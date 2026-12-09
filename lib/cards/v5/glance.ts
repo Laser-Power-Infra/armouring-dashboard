@@ -1,7 +1,7 @@
 // Card 2 of 8 – All machines at a glance, in the Card No. 3 layout (2_KGP_All_Machines_at_a_Glance_Card_No3, 08-Dec-26):
 // the actions and every machine, then the shifts each working machine runs per day, for labour planning.
 import { esc, TO_CONFIRM, type Action } from "./html.ts";
-import type { MachineView, Model } from "./model.ts";
+import type { MachineView, Model, Shift } from "./model.ts";
 import { actionPanel, actionRef, b, C3, chunk, dd, doc, h2, sub, table, td, tr, type PageHead } from "./no3.ts";
 import { responsible } from "./summary.ts";
 
@@ -9,10 +9,10 @@ const MACHINE_ROWS = 17;
 const GRID_FIRST = 21;
 const GRID_ROWS = 30;
 
-type Shift = "D+N" | "D" | "?" | "";
-/** The shifts `mv` runs on `day`: its R2 shift on a working day ("?" = an R2 shift the card does not know), "" = off.
- * shortcut: a plan row holds no shift, so every working day of a machine gets the same one; read it per day here when the plan stores it. */
-export const shiftOn = (mv: MachineView, day: string): Shift => (!mv.workDays.has(day) ? "" : mv.shift === "Day + Night" ? "D+N" : mv.shift === "Day" ? "D" : "?");
+/** The shifts `mv` runs on `day`, "" = off. A Card No. 3 issue reads it per day from the row labels (render.py
+ * shift_code); an older issue gives every working day the machine's R2 shift ("?" = an R2 shift the card does not know). */
+export const shiftOn = (mv: MachineView, day: string): Shift =>
+  !mv.workDays.has(day) ? "" : mv.shiftByDay ? (mv.shiftByDay.get(day) ?? "") : mv.shift === "Day + Night" ? "D+N" : mv.shift === "Day" ? "D" : "?";
 const SHIFTS = { "D+N": 2, D: 1, "?": 0, "": 0 } as const;
 
 export function renderGlance(m: Model): string {
@@ -51,7 +51,10 @@ export function renderGlance(m: Model): string {
   const cols = [{ head: "Date", w: 6 }, ...working.map((mv) => ({ head: mv.name, w: +((94 * (mv.name.length + 3)) / weight).toFixed(2) }))];
   const cell = (s: Shift) => (s ? td(b(s, s === "D+N" ? "cn" : "co"), "c", `background:${s === "D+N" ? C3.navyTint : C3.orangeTint}`) : td(""));
   const total = tr([td(b("Total shifts", "cn")), ...working.map((mv) => td(b(m.days.reduce((n, d) => n + SHIFTS[shiftOn(mv, d)], 0), "cn"), "c"))], `background:${C3.total}`);
-  const dayRows = m.days.map((d) => tr([td(b(dd(d))), ...working.map((mv) => cell(shiftOn(mv, d)))]));
+  // Card No. 3 (render.py shift_grid): from the first to the last day a working machine has a job.
+  const jobDays = m.days.filter((d) => working.some((mv) => mv.qtyByDay.get(d)));
+  const gridDays = m.no3 && jobDays.length ? m.days.filter((d) => d >= jobDays[0] && d <= jobDays.at(-1)!) : m.days;
+  const dayRows = gridDays.map((d) => tr([td(b(dd(d))), ...working.map((mv) => cell(shiftOn(mv, d)))]));
   const grids = [dayRows.slice(0, GRID_FIRST), ...(dayRows.length > GRID_FIRST ? chunk(dayRows.slice(GRID_FIRST), GRID_ROWS) : [])].map((rows, i) =>
     table(cols, i ? rows : [total, ...rows], "--ph:1pt;--lh:8.55pt;--fs:7.12pt;--hfs:6.75pt;--pv:.3pt"),
   );

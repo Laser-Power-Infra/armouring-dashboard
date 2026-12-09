@@ -152,7 +152,7 @@ export async function newLotFor(prodOrder: string): Promise<string | null> {
   const n = Math.max(0, ...lots.map((l) => Number(/(\d+)$/.exec(l.lotNo)?.[1] ?? 0))) + 1;
   // Poly Park lots are numbered PP-001, PP-002 …
   const lotNo = `${(await isPolyPark(db)) ? "PP" : "PL"}-${String(n).padStart(3, "0")}`;
-  await db.kgpLot.create({ data: { lotNo, runOrder: Math.max(0, ...lots.map((l) => l.runOrder)) + 1, approvedByMd: false, sentToPlant: false, status: "Draft", created: new Date(plantToday()), whatClubbed: r.o.cable } });
+  await db.kgpLot.create({ data: { lotNo, runOrder: Math.floor(Math.max(0, ...lots.map((l) => l.runOrder))) + 1, approvedByMd: false, sentToPlant: false, status: "Draft", created: new Date(plantToday()), whatClubbed: r.o.cable } });
   await db.clubChange.create({ data: { by, tbl: "lot", key: lotNo, field: "created", newValue: `for ${prodOrder}` } });
   await changeClub(db, by, "order", prodOrder, { lotNo, runOrderInLot: 1, onHold: false, suggestedLot: r.top, promisedOn: r.fg ? new Date(r.fg) : null });
   changed();

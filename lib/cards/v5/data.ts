@@ -6,7 +6,7 @@ import type { PlanRow } from "../sheet.ts";
 import { loadR2, r2FromJson, r2ToJson, type R2, type R2Json } from "./rules.ts";
 
 export type Card5Data = {
-  issue: Pick<Issue, "id" | "cardNo" | "issueDate" | "d0" | "periodEnd" | "s8PulledAt" | "bottleneck" | "review" | "loadedAt" | "halts">;
+  issue: Pick<Issue, "id" | "cardNo" | "issueDate" | "d0" | "periodEnd" | "s8PulledAt" | "bottleneck" | "review" | "loadedAt" | "halts" | "checks">;
   jobs: PlanRow[];
   notPlanned: { customer: string; orders: string; lot: string; reasonCode: string | null; crQty: number | null; sfgQty: number | null }[];
   toConfirm: { seq: number; machine: string; orderRef: string; field: string; valueUsed: string; who: string }[];

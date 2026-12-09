@@ -1,5 +1,5 @@
 {
- "version": "cards-v5.5",
+ "version": "cards-v5.6",
  "date": "2026-12-09",
  "note_for_devs": "Seed every array into its table. Values marked to confirm stay as they are. v5.1 (30-Nov-26, Card No. 2 templates): sections title/head/supervisors, machines inspection (checklist variant; null = no inspection card), actionBy, RUN_* / ERP_ENTRY labels, cardFormat.inspectionReviewTime. v5.2 (09-Dec-26, Raw material in the Card No. 2 layout): RM_ISSUE owner by name, RM_SHORTAGE owner, Raw material page label, cardFormat.stockCheckTime; RM_ISSUE_FIRST / RM_ISSUE_DAILY labels dropped. v5.3 (09-Dec-26, Card No. 3 layout): names, labels and times as on the issued Card No. 3; partFor = the 'For' of each part (label key for:<part>). v5.4 (09-Dec-26): RM supply plan and requirement-justification owners and times. v5.5 (09-Dec-26): SECTION_INCHARGE_<card no>, QC_DAY / QC_NIGHT owners; RUN_MACHINE_PAGES wording as on Card No. 3.",
  "sections": [
@@ -229,15 +229,6 @@
    "inspection": "Insulation"
   },
   {
-   "seq": 17,
-   "machine": "Extruder 35",
-   "group": "Extruder",
-   "section": "Insulation & Sheath",
-   "shift": "Day + Night",
-   "feedFromIfNoJobs": [],
-   "inspection": "Insulation"
-  },
-  {
    "seq": 18,
    "machine": "Extruder 51",
    "group": "Extruder",
@@ -285,6 +276,15 @@
     "Sioplas 4"
    ],
    "inspection": null
+  },
+  {
+   "seq": 23,
+   "machine": "Skip 1602",
+   "group": "Laying",
+   "section": "Laying",
+   "shift": "Day",
+   "feedFromIfNoJobs": [],
+   "inspection": "Laying"
   }
  ],
  "machineRates": [
@@ -457,27 +457,6 @@
    "unit": "t/day"
   },
   {
-   "machine": "Extruder 35",
-   "seq": 1,
-   "condition": "All",
-   "value": "30",
-   "unit": "core km/day"
-  },
-  {
-   "machine": "Extruder 35",
-   "seq": 2,
-   "condition": "XLPE max",
-   "value": "2.5",
-   "unit": "t/day"
-  },
-  {
-   "machine": "Extruder 35",
-   "seq": 3,
-   "condition": "PVC max",
-   "value": "3.5",
-   "unit": "t/day"
-  },
-  {
    "machine": "Extruder 51",
    "seq": 1,
    "condition": "Inner",
@@ -560,6 +539,13 @@
    "condition": "All",
    "value": "= Sioplas 4 qty",
    "unit": "D+1"
+  },
+  {
+   "machine": "Skip 1602",
+   "seq": 1,
+   "condition": "AB cable",
+   "value": "15",
+   "unit": "km/day"
   }
  ],
  "loadStatus": [

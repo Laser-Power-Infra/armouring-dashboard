@@ -169,7 +169,7 @@ export const TOOLS = {
       "Run order is the MD's decision (rules CR-C-12, CR-E-34): change it only on his word. To approve a lot use approve_lot.",
     z.strictObject({
       lot_no: z.string().trim().min(1).max(40).describe("The lot to change, e.g. PL-001"),
-      run_order: z.int().min(1).optional().describe("Run order, 1 = first"),
+      run_order: z.number().positive().optional().describe("Run order, 1 = first; a decimal runs between two lots, e.g. 25.1 after 25 (MD 08-Dec-26)"),
       sent_to_plant: z.boolean().optional(),
       status: z.string().trim().max(100).nullable().optional(),
       remarks: z.string().trim().max(2000).nullable().optional(),

@@ -80,14 +80,14 @@ export function parseSources(g: Grids): Tables {
     lots: g.lots.filter(has(1)).map((r) => {
       const n = num(r[4]);
       return {
-        lotNo: text(r[1]), runOrder: Math.round(num(r[0]) ?? 0), approvedByMd: yes(r[8]),
+        lotNo: text(r[1]), runOrder: num(r[0]) ?? 0 /* decimal: MD lots 25.1–25.4, MD 08-Dec-26 */, approvedByMd: yes(r[8]),
         whatClubbed: textOrNull(r[2]), created: day(r[3]), orders: n === null ? null : Math.round(n), balanceKm: num(r[5]), conductorPendingCoreKm: num(r[6]), insulationPendingCoreKm: num(r[7]), sentToPlant: yes(r[9]), status: textOrNull(r[10]), remarks: textOrNull(r[11]),
       };
     }),
     orders: g.orders.filter(has(0)).map((r) => {
       const run = num(r[18]);
       return {
-        prodOrder: text(r[0]), mcNo: textOrNull(r[1]), party: textOrNull(r[2]), cable: textOrNull(r[3]), sizeSqmm: num(r[4]), cores: num(r[5]), insulation: textOrNull(r[7]), lotNo: textOrNull(r[17]), runOrderInLot: run === null ? null : Math.round(run), supplyFrom: textOrNull(r[20]),
+        prodOrder: text(r[0]), mcNo: textOrNull(r[1]), party: textOrNull(r[2]), cable: textOrNull(r[3]), sizeSqmm: num(r[4]), cores: num(r[5]), insulation: textOrNull(r[7]), lotNo: textOrNull(r[17]), runOrderInLot: run, supplyFrom: textOrNull(r[20]),
         armour: textOrNull(r[6]), orderDate: day(r[8]), approved: textOrNull(r[9]), conductorBalCoreKm: num(r[10]), insulationBalCoreKm: num(r[11]), layingBalKm: num(r[12]), innerBalKm: num(r[13]), armouringBalKm: num(r[14]), finishBalKm: num(r[15]), pendingFrom: textOrNull(r[16]), remarks: textOrNull(r[19]), suggestedLot: textOrNull(r[21]),
       };
     }),

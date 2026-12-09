@@ -1,0 +1,10085 @@
+{
+"rows": [
+{
+"d": 0,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8836.685
+}
+},
+{
+"d": 0,
+"machine": "Buncher 4",
+"k": "316",
+"job": "Conductor · compact",
+"core": "16 sq mm – LIGHTING core",
+"qty": 30.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 1104.0
+}
+},
+{
+"d": 0,
+"machine": "Skip (12+7)-1",
+"k": "308",
+"job": "Conductor · 7-wire · alloy",
+"core": "95 sq mm – messenger core",
+"qty": 15.0,
+"unit": "core km",
+"feed": "Alloy wire · WD14",
+"extra": "",
+"mat": {
+"Alloy wire rod 6201": 3930.0
+}
+},
+{
+"d": 0,
+"machine": "Skip 11",
+"k": "313",
+"job": "Conductor · 7-wire",
+"core": "16 sq mm – FULL core",
+"qty": 4.7,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 172.96
+}
+},
+{
+"d": 0,
+"machine": "Skip 11",
+"k": "307",
+"job": "Conductor · 7-wire",
+"core": "16 sq mm – FULL core",
+"qty": 2.4,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 88.32
+}
+},
+{
+"d": 0,
+"machine": "Skip 11",
+"k": "316",
+"job": "Conductor · 7-wire · alloy",
+"core": "50 sq mm – messenger core",
+"qty": 39.8,
+"unit": "core km",
+"feed": "Alloy wire · WD14",
+"extra": "",
+"mat": {
+"Alloy wire rod 6201 (CG)": 4577.0
+}
+},
+{
+"d": 0,
+"machine": "MS-11",
+"k": "1173",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6430.669,
+"NC WS tape 15×0.30": 17.5,
+"NC WS tape 40×0.30": 42.0,
+"WS tape 50×0.30": 45.5,
+"NC WS tape 70×0.30": 52.5,
+"SC WS tape 50×0.30": 73.5
+}
+},
+{
+"d": 0,
+"machine": "Skip 8",
+"k": "300",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 24 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 0,
+"machine": "Skip 10",
+"k": "321",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 12.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 3 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 2592.0,
+"Steel wire 4.09 (IS)": 61.8,
+"Steel wire 4.09 (N)": 1174.2
+}
+},
+{
+"d": 0,
+"machine": "Skip 10",
+"k": "300",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 46.62,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 19 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 10069.92,
+"Steel wire 4.09 (IS)": 240.093,
+"Steel wire 4.09 (N)": 4561.767
+}
+},
+{
+"d": 0,
+"machine": "Skip 10",
+"k": "282",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 1.38,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 1 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 298.08,
+"Steel wire 4.09 (IS)": 7.107,
+"Steel wire 4.09 (N)": 135.033
+}
+},
+{
+"d": 0,
+"machine": "Extruder 35",
+"k": "295",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 2.34,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 55.575
+}
+},
+{
+"d": 0,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 41.6,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 988.0
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "311",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 2.9,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 350.175
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "311",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 0.5,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 34.5
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "320",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.056,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 135.96
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "323",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.056,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 135.96
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "324",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.056,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 135.96
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "325",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.056,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 135.96
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "314",
+"job": "Insulation · XLPE",
+"core": "50 sq mm – FULL core",
+"qty": 0.6,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 21.9
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "315",
+"job": "Insulation · XLPE",
+"core": "16 sq mm – FULL core",
+"qty": 11.9,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 238.0
+}
+},
+{
+"d": 0,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.056,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 137.28
+}
+},
+{
+"d": 0,
+"machine": "Extruder 51",
+"k": "308",
+"job": "Insulation · XLPE",
+"core": "120 sq mm – FULL core",
+"qty": 41.176471,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 3255.0,
+"LT catalyst SC-1": 245.0
+}
+},
+{
+"d": 0,
+"machine": "Sioplas 4",
+"k": "745",
+"job": "HT insulation 11 kV",
+"core": "300 sq mm – FULL core",
+"qty": 2.38,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 190.4,
+"HT XLPE Sioplas (SFG)": 626.7325
+}
+},
+{
+"d": 0,
+"machine": "Sioplas 4",
+"k": "948",
+"job": "HT insulation 11 kV",
+"core": "300 sq mm – FULL core",
+"qty": 7.62,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 762.0,
+"HT XLPE Sioplas (SFG)": 2209.8
+}
+},
+{
+"d": 0,
+"machine": "Laying 5",
+"k": "235",
+"job": "Laying",
+"core": "–",
+"qty": 0.9,
+"unit": "km",
+"feed": "Insulated core · In stock",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {}
+},
+{
+"d": 0,
+"machine": "Armouring 5",
+"k": "295",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 0.06,
+"unit": "km",
+"feed": "Inner-sheathed · In stock",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 21.0,
+"WS tape 50×0.30": 0.96
+}
+},
+{
+"d": 0,
+"machine": "Extruder 52",
+"k": "267",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.59,
+"unit": "km",
+"feed": "Armoured cable · In stock",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 389.4
+}
+},
+{
+"d": 0,
+"machine": "Extruder 52",
+"k": "268",
+"job": "Outer sheath",
+"core": "–",
+"qty": 4.53,
+"unit": "km",
+"feed": "Armoured cable · In stock",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2989.8
+}
+},
+{
+"d": 1,
+"machine": "MS-14",
+"k": "311",
+"job": "Conductor · 19-wire",
+"core": "150 sq mm – HALF core",
+"qty": 0.47,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 161.962
+}
+},
+{
+"d": 1,
+"machine": "MS-14",
+"k": "294",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 3.38,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 2737.8,
+"WS tape 50×0.30": 37.18
+}
+},
+{
+"d": 1,
+"machine": "MS-14",
+"k": "331",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 5,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 3442.5
+}
+},
+{
+"d": 1,
+"machine": "MS-14",
+"k": "326",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 2.4,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 1020.0
+}
+},
+{
+"d": 1,
+"machine": "MS-14",
+"k": "327",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 1.35,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 573.75
+}
+},
+{
+"d": 1,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1215.0,
+"WS tape 50×0.30": 45.0
+}
+},
+{
+"d": 1,
+"machine": "Buncher 4",
+"k": "316",
+"job": "Conductor · compact",
+"core": "16 sq mm – LIGHTING core",
+"qty": 30.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 1104.0
+}
+},
+{
+"d": 1,
+"machine": "MS-11",
+"k": "1173",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6430.669,
+"NC WS tape 15×0.30": 17.5,
+"NC WS tape 40×0.30": 42.0,
+"WS tape 50×0.30": 45.5,
+"NC WS tape 70×0.30": 52.5,
+"SC WS tape 50×0.30": 73.5
+}
+},
+{
+"d": 1,
+"machine": "Skip 8",
+"k": "282",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 24 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 1,
+"machine": "Skip 10",
+"k": "282",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 24 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 1,
+"machine": "Extruder 22",
+"k": "307",
+"job": "Insulation · PVC",
+"core": "16 sq mm – FULL core",
+"qty": 2.4,
+"unit": "core km",
+"feed": "Conductor · Skip 11 · 09 Dec",
+"extra": "Compound change",
+"mat": {
+"PVC compound 1.48": 72.0
+}
+},
+{
+"d": 1,
+"machine": "Extruder 51",
+"k": "308",
+"job": "Insulation · XLPE",
+"core": "120 sq mm – FULL core",
+"qty": 12.763529,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1008.957,
+"LT catalyst SC-1": 75.943
+}
+},
+{
+"d": 1,
+"machine": "Extruder 51",
+"k": "308",
+"job": "Insulation · XLPE",
+"core": "95 sq mm – MSGR core",
+"qty": 15.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-1 · 09 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1046.25,
+"LT catalyst SC-1": 78.75
+}
+},
+{
+"d": 1,
+"machine": "Sioplas 4",
+"k": "948",
+"job": "HT insulation 11 kV",
+"core": "300 sq mm – FULL core",
+"qty": 7.98,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 798.0,
+"HT XLPE Sioplas (SFG)": 2314.2
+}
+},
+{
+"d": 1,
+"machine": "Boiler 7",
+"k": "745",
+"job": "Curing",
+"core": "300 sq mm – FULL core",
+"qty": 2.38,
+"unit": "core km",
+"feed": "Sioplas 4 · 09 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 1,
+"machine": "Boiler 7",
+"k": "948",
+"job": "Curing",
+"core": "300 sq mm – FULL core",
+"qty": 7.62,
+"unit": "core km",
+"feed": "Sioplas 4 · 09 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 1,
+"machine": "Laying 5",
+"k": "311",
+"job": "Laying",
+"core": "–",
+"qty": 0.5,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 09 Dec",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {}
+},
+{
+"d": 1,
+"machine": "Extruder 51",
+"k": "295",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.87,
+"unit": "km",
+"feed": "Laid cable · In stock",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 149.24
+}
+},
+{
+"d": 1,
+"machine": "Extruder 51",
+"k": "234",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.07,
+"unit": "km",
+"feed": "Armoured cable · In stock",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {
+"PVC compound 1.60": 12.6
+}
+},
+{
+"d": 1,
+"machine": "Extruder 52",
+"k": "235",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.9,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 09 Dec",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {
+"RP PVC black 1.45": 216.0
+}
+},
+{
+"d": 1,
+"machine": "Extruder 52",
+"k": "265",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.27,
+"unit": "km",
+"feed": "Armoured cable · In stock",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 33.75
+}
+},
+{
+"d": 1,
+"machine": "Extruder 52",
+"k": "296",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.01,
+"unit": "km",
+"feed": "Armoured cable · In stock",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 161.6
+}
+},
+{
+"d": 2,
+"machine": "Buncher 4",
+"k": "316",
+"job": "Conductor · compact",
+"core": "16 sq mm – LIGHTING core",
+"qty": 15.86,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 583.648
+}
+},
+{
+"d": 2,
+"machine": "MS-11",
+"k": "1173",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6430.669,
+"NC WS tape 15×0.30": 17.5,
+"NC WS tape 40×0.30": 42.0,
+"WS tape 50×0.30": 45.5,
+"NC WS tape 70×0.30": 52.5,
+"SC WS tape 50×0.30": 73.5
+}
+},
+{
+"d": 2,
+"machine": "Skip 8",
+"k": "282",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 24 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 2,
+"machine": "Skip 10",
+"k": "282",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 18.62,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 7 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 4021.92,
+"Steel wire 4.09 (IS)": 95.893,
+"Steel wire 4.09 (N)": 1821.967
+}
+},
+{
+"d": 2,
+"machine": "Skip 10",
+"k": "283",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 41.38,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 17 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 8938.08,
+"Steel wire 4.09 (IS)": 213.107,
+"Steel wire 4.09 (N)": 4049.033
+}
+},
+{
+"d": 2,
+"machine": "Extruder 22",
+"k": "311",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 0.47,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 10 Dec",
+"extra": "Compound change",
+"mat": {
+"LT XLPE (SFG)": 32.43
+}
+},
+{
+"d": 2,
+"machine": "Extruder 22",
+"k": "294",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 3.36,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 10 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 436.8
+}
+},
+{
+"d": 2,
+"machine": "Extruder 22",
+"k": "313",
+"job": "Insulation · XLPE",
+"core": "16 sq mm – FULL core",
+"qty": 4.7,
+"unit": "core km",
+"feed": "Conductor · Skip 11 · 09 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 94.0
+}
+},
+{
+"d": 2,
+"machine": "Extruder 51",
+"k": "308",
+"job": "Insulation · PVC outer core",
+"core": "120 sq mm – FULL core",
+"qty": 29.113924,
+"unit": "core km",
+"feed": "XLPE core · Extruder 51 · 09 Dec",
+"extra": "Compound change",
+"mat": {
+"PVC compound 1.60": 2875.0
+}
+},
+{
+"d": 2,
+"machine": "Sioplas 4",
+"k": "halt",
+"job": "Halt",
+"core": "–",
+"qty": 0,
+"unit": "",
+"feed": "–",
+"extra": "Halt",
+"mat": {}
+},
+{
+"d": 2,
+"machine": "Boiler 7",
+"k": "948",
+"job": "Curing",
+"core": "300 sq mm – FULL core",
+"qty": 7.98,
+"unit": "core km",
+"feed": "Sioplas 4 · 10 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 2,
+"machine": "Armouring 5",
+"k": "295",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 2.87,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 10 Dec",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 1004.5,
+"WS tape 50×0.30": 45.92
+}
+},
+{
+"d": 2,
+"machine": "Extruder 52",
+"k": "311",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.5,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 10 Dec",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {
+"RP PVC black 1.45": 120.0
+}
+},
+{
+"d": 2,
+"machine": "Extruder 52",
+"k": "295",
+"job": "Outer sheath",
+"core": "–",
+"qty": 16.09,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 09 Dec",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 2011.25
+}
+},
+{
+"d": 3,
+"machine": "MS-11",
+"k": "334",
+"job": "Conductor · shaped",
+"core": "400 sq mm – FULL core",
+"qty": 1.08,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 1009.8
+}
+},
+{
+"d": 3,
+"machine": "MS-11",
+"k": "310",
+"job": "Conductor · shaped",
+"core": "400 sq mm – FULL core",
+"qty": 4.2,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 3859.8
+}
+},
+{
+"d": 3,
+"machine": "Skip 8",
+"k": "283",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 58.62,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 23 × 43×15×28×2.25 (2,500 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12661.92,
+"Steel wire 4.09 (IS)": 301.893,
+"Steel wire 4.09 (N)": 5735.967
+}
+},
+{
+"d": 3,
+"machine": "Skip 8",
+"k": "285",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 1.38,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 1 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 298.08,
+"Steel wire 4.09 (IS)": 7.107,
+"Steel wire 4.09 (N)": 135.033
+}
+},
+{
+"d": 3,
+"machine": "Skip 10",
+"k": "285",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 3,
+"machine": "Extruder 51",
+"k": "308",
+"job": "Insulation · PVC outer core",
+"core": "120 sq mm – FULL core",
+"qty": 30.886076,
+"unit": "core km",
+"feed": "XLPE core · Extruder 51 · 10 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 3050.0
+}
+},
+{
+"d": 3,
+"machine": "Extruder 51",
+"k": "308",
+"job": "Insulation · PVC outer core",
+"core": "95 sq mm – MSGR core",
+"qty": 15.0,
+"unit": "core km",
+"feed": "XLPE core · Extruder 51 · 10 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1425.0
+}
+},
+{
+"d": 3,
+"machine": "Sioplas 4",
+"k": "1173",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 09 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 1030.002,
+"HT XLPE Sioplas (SFG)": 5336.1
+}
+},
+{
+"d": 3,
+"machine": "Laying 5",
+"k": "311",
+"job": "Laying",
+"core": "–",
+"qty": 0.47,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 11 Dec",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {}
+},
+{
+"d": 3,
+"machine": "Armouring 5",
+"k": "260",
+"job": "Armouring · Wire 1.40",
+"core": "–",
+"qty": 9.95,
+"unit": "km",
+"feed": "Inner-sheathed · In stock",
+"extra": "Strip change",
+"mat": {
+"Steel wire 1.40 (IS)": 3552.15
+}
+},
+{
+"d": 3,
+"machine": "Armouring 5",
+"k": "298",
+"job": "Armouring · Wire 1.40",
+"core": "–",
+"qty": 0.05,
+"unit": "km",
+"feed": "Inner-sheathed · In stock",
+"extra": "",
+"mat": {
+"Steel wire 1.40 (N)": 17.25
+}
+},
+{
+"d": 3,
+"machine": "Extruder 52",
+"k": "295",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.87,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 11 Dec",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 358.75
+}
+},
+{
+"d": 4,
+"machine": "MS-11",
+"k": "1173",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6430.669,
+"NC WS tape 15×0.30": 17.5,
+"NC WS tape 40×0.30": 42.0,
+"WS tape 50×0.30": 45.5,
+"NC WS tape 70×0.30": 52.5,
+"SC WS tape 50×0.30": 73.5
+}
+},
+{
+"d": 4,
+"machine": "Skip 8",
+"k": "285",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 4,
+"machine": "Skip 10",
+"k": "285",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 4,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 35.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 09 Dec",
+"extra": "Compound change",
+"mat": {
+"LT XLPE (SFG)": 1627.5,
+"LT catalyst SC-1": 122.5
+}
+},
+{
+"d": 4,
+"machine": "Sioplas 4",
+"k": "1173",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 10 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 1030.002,
+"HT XLPE Sioplas (SFG)": 5336.1
+}
+},
+{
+"d": 4,
+"machine": "Boiler 7",
+"k": "1173",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 12 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 4,
+"machine": "Laying 5",
+"k": "294",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · In stock",
+"extra": "",
+"mat": {
+"PP filler": 60.0,
+"WS tape 60×0.30": 126.0
+}
+},
+{
+"d": 4,
+"machine": "Skip 1602",
+"k": "308",
+"job": "AB cable laying",
+"core": "–",
+"qty": 15.0,
+"unit": "km",
+"feed": "Outer core · Extruder 51 · 12 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 4,
+"machine": "Armouring 5",
+"k": "298",
+"job": "Armouring · Wire 1.40",
+"core": "–",
+"qty": 10.0,
+"unit": "km",
+"feed": "Inner-sheathed · In stock",
+"extra": "",
+"mat": {
+"Steel wire 1.40 (N)": 3450.0
+}
+},
+{
+"d": 4,
+"machine": "Extruder 52",
+"k": "311",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.47,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 12 Dec",
+"extra": "Priority · MD 03-Dec-26",
+"mat": {
+"RP PVC black 1.45": 112.8
+}
+},
+{
+"d": 4,
+"machine": "Extruder 52",
+"k": "294",
+"job": "Outer sheath",
+"core": "–",
+"qty": 8.51,
+"unit": "km",
+"feed": "Armoured cable · In stock",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 5616.6
+}
+},
+{
+"d": 4,
+"machine": "Extruder 52",
+"k": "294",
+"job": "Inner sheath",
+"core": "–",
+"qty": 6.440829,
+"unit": "km",
+"feed": "Laid cable · In stock",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 998.3286
+}
+},
+{
+"d": 5,
+"machine": "MS-11",
+"k": "1173",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 2.75,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 2526.3342,
+"NC WS tape 15×0.30": 6.875,
+"NC WS tape 40×0.30": 16.5,
+"WS tape 50×0.30": 17.875,
+"NC WS tape 70×0.30": 20.625,
+"SC WS tape 50×0.30": 28.875
+}
+},
+{
+"d": 5,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 4.25,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 3973.75
+}
+},
+{
+"d": 5,
+"machine": "Skip 8",
+"k": "285",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 18.62,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 4 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 4021.92,
+"Steel wire 4.09 (IS)": 95.893,
+"Steel wire 4.09 (N)": 1821.967
+}
+},
+{
+"d": 5,
+"machine": "Skip 8",
+"k": "286",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 41.38,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 11 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 8938.08,
+"Steel wire 4.09 (IS)": 213.107,
+"Steel wire 4.09 (N)": 4049.033
+}
+},
+{
+"d": 5,
+"machine": "Skip 10",
+"k": "286",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "320",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 4.144,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 533.54
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "323",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 3.894,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 501.3525
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "324",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 0.344,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 44.29
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "325",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.404,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 180.765
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "331",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 5,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 10 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 643.75
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "326",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 2.4,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 10 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 216.0
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "327",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 1.35,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 10 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 121.5
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "334",
+"job": "Insulation · XLPE",
+"core": "400 sq mm – FULL core",
+"qty": 1.08,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 12 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 171.72
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "310",
+"job": "Insulation · XLPE",
+"core": "400 sq mm – FULL core",
+"qty": 4.2,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 12 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 667.8
+}
+},
+{
+"d": 5,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.974,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 256.62
+}
+},
+{
+"d": 5,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "16 sq mm – LIGHTING core",
+"qty": 90.0,
+"unit": "core km",
+"feed": "Conductor · Buncher 4 · 11 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1841.4,
+"LT catalyst SC-1": 138.6
+}
+},
+{
+"d": 5,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "50 sq mm – messenger core",
+"qty": 36.190476,
+"unit": "core km",
+"feed": "Conductor · Skip 11 · 09 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1413.6,
+"LT catalyst SC-1": 106.4
+}
+},
+{
+"d": 5,
+"machine": "Sioplas 4",
+"k": "1173",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 11 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 1030.002,
+"HT XLPE Sioplas (SFG)": 5336.1
+}
+},
+{
+"d": 5,
+"machine": "Boiler 7",
+"k": "1173",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 13 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 5,
+"machine": "Laying 5",
+"k": "294",
+"job": "Laying",
+"core": "–",
+"qty": 1.91,
+"unit": "km",
+"feed": "Insulated core · In stock",
+"extra": "",
+"mat": {
+"PP filler": 38.2,
+"WS tape 60×0.30": 80.22
+}
+},
+{
+"d": 5,
+"machine": "Laying 7",
+"k": "313",
+"job": "Laying",
+"core": "–",
+"qty": 1.18,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 11 Dec",
+"extra": "",
+"mat": {
+"Polyester tape 35×0.036": 3.54
+}
+},
+{
+"d": 5,
+"machine": "Armouring 5",
+"k": "298",
+"job": "Armouring · Wire 1.40",
+"core": "–",
+"qty": 8.79,
+"unit": "km",
+"feed": "Inner-sheathed · In stock",
+"extra": "",
+"mat": {
+"Steel wire 1.40 (N)": 3032.55
+}
+},
+{
+"d": 5,
+"machine": "Extruder 52",
+"k": "294",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.549171,
+"unit": "km",
+"feed": "Laid cable · In stock",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 395.1214
+}
+},
+{
+"d": 5,
+"machine": "Extruder 52",
+"k": "294",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.1,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 13 Dec",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 480.5
+}
+},
+{
+"d": 6,
+"machine": "MS-14",
+"k": "327",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 0.13,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 55.25
+}
+},
+{
+"d": 6,
+"machine": "MS-14",
+"k": "328",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 2.16,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 918.0
+}
+},
+{
+"d": 6,
+"machine": "MS-14",
+"k": "329",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 10,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 4250
+}
+},
+{
+"d": 6,
+"machine": "MS-14",
+"k": "330",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 0.31,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 131.75
+}
+},
+{
+"d": 6,
+"machine": "Buncher 4",
+"k": "316",
+"job": "Conductor · compact",
+"core": "16 sq mm – LIGHTING core",
+"qty": 30.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 1104.0
+}
+},
+{
+"d": 6,
+"machine": "Skip 11",
+"k": "316",
+"job": "Conductor · 7-wire · alloy",
+"core": "50 sq mm – messenger core",
+"qty": 36.190476,
+"unit": "core km",
+"feed": "Alloy wire · WD14",
+"extra": "",
+"mat": {
+"Alloy wire rod 6201 (CG)": 4161.9048
+}
+},
+{
+"d": 6,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6545.0
+}
+},
+{
+"d": 6,
+"machine": "Skip 8",
+"k": "286",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 6,
+"machine": "Skip 10",
+"k": "286",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 38.62,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 9 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 8341.92,
+"Steel wire 4.09 (IS)": 198.893,
+"Steel wire 4.09 (N)": 3778.967
+}
+},
+{
+"d": 6,
+"machine": "Skip 10",
+"k": "287",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 21.38,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 6 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 4618.08,
+"Steel wire 4.09 (IS)": 110.107,
+"Steel wire 4.09 (N)": 2092.033
+}
+},
+{
+"d": 6,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 20.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 09 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 930.0,
+"LT catalyst SC-1": 70.0
+}
+},
+{
+"d": 6,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "50 sq mm – messenger core",
+"qty": 23.809524,
+"unit": "core km",
+"feed": "Conductor · Skip 11 · 09 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 930.0,
+"LT catalyst SC-1": 70.0
+}
+},
+{
+"d": 6,
+"machine": "Sioplas 4",
+"k": "1173",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 13 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 1030.002,
+"HT XLPE Sioplas (SFG)": 5336.1
+}
+},
+{
+"d": 6,
+"machine": "Boiler 7",
+"k": "1173",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 14 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 6,
+"machine": "Laying 5",
+"k": "320",
+"job": "Laying",
+"core": "–",
+"qty": 1.3,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 812.5
+}
+},
+{
+"d": 6,
+"machine": "Laying 5",
+"k": "323",
+"job": "Laying",
+"core": "–",
+"qty": 1.7,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 1062.5
+}
+},
+{
+"d": 6,
+"machine": "Laying 7",
+"k": "315",
+"job": "Laying",
+"core": "–",
+"qty": 5.97,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 09 Dec",
+"extra": "",
+"mat": {
+"PVC filler": 358.2
+}
+},
+{
+"d": 6,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 11.666667,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 14 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 6,
+"machine": "Extruder 51",
+"k": "298",
+"job": "Inner sheath",
+"core": "–",
+"qty": 9.0,
+"unit": "km",
+"feed": "Laid cable · In stock",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 405.0
+}
+},
+{
+"d": 6,
+"machine": "Extruder 51",
+"k": "260",
+"job": "Outer sheath",
+"core": "–",
+"qty": 9.95,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 12 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1326.8325
+}
+},
+{
+"d": 6,
+"machine": "Extruder 51",
+"k": "298",
+"job": "Outer sheath",
+"core": "–",
+"qty": 5.425579,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 13 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 732.4532
+}
+},
+{
+"d": 6,
+"machine": "Extruder 52",
+"k": "294",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.91,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 14 Dec",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 296.05
+}
+},
+{
+"d": 7,
+"machine": "MS-14",
+"k": "330",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 1.29,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 548.25
+}
+},
+{
+"d": 7,
+"machine": "MS-14",
+"k": "332",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 11.31,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 4806.75
+}
+},
+{
+"d": 7,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8836.685
+}
+},
+{
+"d": 7,
+"machine": "Buncher 4",
+"k": "316",
+"job": "Conductor · compact",
+"core": "16 sq mm – LIGHTING core",
+"qty": 30.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 1104.0
+}
+},
+{
+"d": 7,
+"machine": "Skip 11",
+"k": "316",
+"job": "Conductor · 7-wire · alloy",
+"core": "50 sq mm – messenger core",
+"qty": 23.809524,
+"unit": "core km",
+"feed": "Alloy wire · WD14",
+"extra": "",
+"mat": {
+"Alloy wire rod 6201 (CG)": 2738.0952
+}
+},
+{
+"d": 7,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6545.0
+}
+},
+{
+"d": 7,
+"machine": "Skip 8",
+"k": "287",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 7,
+"machine": "Skip 10",
+"k": "287",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 7,
+"machine": "Extruder 22",
+"k": "327",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 0.13,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 15 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 11.7
+}
+},
+{
+"d": 7,
+"machine": "Extruder 22",
+"k": "328",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 2.16,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 15 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 194.4
+}
+},
+{
+"d": 7,
+"machine": "Extruder 22",
+"k": "329",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 10,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 15 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 900
+}
+},
+{
+"d": 7,
+"machine": "Extruder 22",
+"k": "330",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 0.31,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 15 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 27.9
+}
+},
+{
+"d": 7,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "50 sq mm – messenger core",
+"qty": 36.190476,
+"unit": "core km",
+"feed": "Conductor · Skip 11 · 15 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1413.6,
+"LT catalyst SC-1": 106.4
+}
+},
+{
+"d": 7,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "16 sq mm – LIGHTING core",
+"qty": 30.0,
+"unit": "core km",
+"feed": "Conductor · Buncher 4 · 15 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 613.8,
+"LT catalyst SC-1": 46.2
+}
+},
+{
+"d": 7,
+"machine": "Sioplas 4",
+"k": "1173",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 14 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 1030.002,
+"HT XLPE Sioplas (SFG)": 5336.1
+}
+},
+{
+"d": 7,
+"machine": "Boiler 7",
+"k": "1173",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 15 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 7,
+"machine": "Laying 5",
+"k": "323",
+"job": "Laying",
+"core": "–",
+"qty": 0.8,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 500.0
+}
+},
+{
+"d": 7,
+"machine": "Laying 5",
+"k": "324",
+"job": "Laying",
+"core": "–",
+"qty": 0.35,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 218.75
+}
+},
+{
+"d": 7,
+"machine": "Laying 5",
+"k": "325",
+"job": "Laying",
+"core": "–",
+"qty": 0.616,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 385.0
+}
+},
+{
+"d": 7,
+"machine": "Laying 7",
+"k": "307",
+"job": "Laying",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 10 Dec",
+"extra": "",
+"mat": {
+"Polyester tape 35×0.036": 1.8
+}
+},
+{
+"d": 7,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 6.666667,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 14 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 7,
+"machine": "Armouring 5",
+"k": "298",
+"job": "Armouring · Wire 1.40",
+"core": "–",
+"qty": 9.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 15 Dec",
+"extra": "",
+"mat": {
+"Steel wire 1.40 (N)": 3105.0
+}
+},
+{
+"d": 7,
+"machine": "Extruder 51",
+"k": "298",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.16,
+"unit": "km",
+"feed": "Laid cable · In stock",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 97.2
+}
+},
+{
+"d": 7,
+"machine": "Extruder 51",
+"k": "298",
+"job": "Outer sheath",
+"core": "–",
+"qty": 13.414421,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 14 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1810.9468
+}
+},
+{
+"d": 7,
+"machine": "Extruder 52",
+"k": "320",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.3,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 15 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 351.0
+}
+},
+{
+"d": 7,
+"machine": "Extruder 52",
+"k": "323",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.69,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 15 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 186.3
+}
+},
+{
+"d": 8,
+"machine": "MS-14",
+"k": "332",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 6.63,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 2817.75
+}
+},
+{
+"d": 8,
+"machine": "MS-14",
+"k": "333",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – FULL core",
+"qty": 0.94,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Aluminium Wire Rod": 399.5
+}
+},
+{
+"d": 8,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 5.03,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 3463.155,
+"NC WS tape 40×0.30": 110.66
+}
+},
+{
+"d": 8,
+"machine": "Buncher 4",
+"k": "316",
+"job": "Conductor · compact",
+"core": "16 sq mm – LIGHTING core",
+"qty": 5.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 184.0
+}
+},
+{
+"d": 8,
+"machine": "Skip 11",
+"k": "316",
+"job": "Conductor · 7-wire · alloy",
+"core": "50 sq mm – messenger core",
+"qty": 35.0,
+"unit": "core km",
+"feed": "Alloy wire · WD14",
+"extra": "",
+"mat": {
+"Alloy wire rod 6201 (CG)": 4025.0
+}
+},
+{
+"d": 8,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6545.0
+}
+},
+{
+"d": 8,
+"machine": "Skip 8",
+"k": "287",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 8,
+"machine": "Skip 10",
+"k": "287",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 58.62,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 14 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12661.92,
+"Steel wire 4.09 (IS)": 301.893,
+"Steel wire 4.09 (N)": 5735.967
+}
+},
+{
+"d": 8,
+"machine": "Skip 10",
+"k": "288",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 1.38,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 1 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 298.08,
+"Steel wire 4.09 (IS)": 7.107,
+"Steel wire 4.09 (N)": 135.033
+}
+},
+{
+"d": 8,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 0.06,
+"unit": "core km",
+"feed": "Conductor · In stock",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1.425
+}
+},
+{
+"d": 8,
+"machine": "Extruder 22",
+"k": "330",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 1.29,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 116.1
+}
+},
+{
+"d": 8,
+"machine": "Extruder 22",
+"k": "332",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 4.65,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 418.5
+}
+},
+{
+"d": 8,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 16 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 2557.5,
+"LT catalyst SC-1": 192.5
+}
+},
+{
+"d": 8,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "50 sq mm – messenger core",
+"qty": 17.857143,
+"unit": "core km",
+"feed": "Conductor · Skip 11 · 16 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 697.5,
+"LT catalyst SC-1": 52.5
+}
+},
+{
+"d": 8,
+"machine": "Sioplas 4",
+"k": "1173",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 0.75,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 14 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 128.7502,
+"HT XLPE Sioplas (SFG)": 667.0125
+}
+},
+{
+"d": 8,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 5.25,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 15 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 665.0018,
+"HT XLPE Sioplas (SFG)": 4550.0175
+}
+},
+{
+"d": 8,
+"machine": "Boiler 7",
+"k": "1173",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 16 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 8,
+"machine": "Laying 5",
+"k": "331",
+"job": "Laying",
+"core": "–",
+"qty": 1.25,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 781.25
+}
+},
+{
+"d": 8,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 09 Dec",
+"extra": "",
+"mat": {
+"PP filler": 70.0,
+"WS tape 50×0.30": 98.0
+}
+},
+{
+"d": 8,
+"machine": "Armouring 5",
+"k": "298",
+"job": "Armouring · Wire 1.40",
+"core": "–",
+"qty": 2.16,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 16 Dec",
+"extra": "",
+"mat": {
+"Steel wire 1.40 (N)": 745.2
+}
+},
+{
+"d": 9,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8675.1,
+"NC WS tape 40×0.30": 277.2
+}
+},
+{
+"d": 9,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8836.685
+}
+},
+{
+"d": 9,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6545.0
+}
+},
+{
+"d": 9,
+"machine": "Skip 8",
+"k": "288",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 9,
+"machine": "Skip 10",
+"k": "288",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 9,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 19.77,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 10 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 469.5375
+}
+},
+{
+"d": 9,
+"machine": "Extruder 22",
+"k": "332",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 3.71,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 333.9
+}
+},
+{
+"d": 9,
+"machine": "Extruder 22",
+"k": "333",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 0.94,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 17 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 84.6
+}
+},
+{
+"d": 9,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 2.63,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 17 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 325.4625,
+"NC WS tape 40×0.30": 69.0375
+}
+},
+{
+"d": 9,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "50 sq mm – messenger core",
+"qty": 40.952381,
+"unit": "core km",
+"feed": "Conductor · Skip 11 · 17 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1599.6,
+"LT catalyst SC-1": 120.4
+}
+},
+{
+"d": 9,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "16 sq mm – LIGHTING core",
+"qty": 35.0,
+"unit": "core km",
+"feed": "Conductor · Buncher 4 · 17 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 716.1,
+"LT catalyst SC-1": 53.9
+}
+},
+{
+"d": 9,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 15 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 9,
+"machine": "Boiler 7",
+"k": "1173",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 0.75,
+"unit": "core km",
+"feed": "Sioplas 4 · 17 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 9,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 5.25,
+"unit": "core km",
+"feed": "Sioplas 4 · 17 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 9,
+"machine": "Laying 5",
+"k": "326",
+"job": "Laying",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 259.8
+}
+},
+{
+"d": 9,
+"machine": "Laying 5",
+"k": "327",
+"job": "Laying",
+"core": "–",
+"qty": 0.37,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 160.21
+}
+},
+{
+"d": 9,
+"machine": "Laying 5",
+"k": "328",
+"job": "Laying",
+"core": "–",
+"qty": 0.54,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 233.82
+}
+},
+{
+"d": 9,
+"machine": "Laying 5",
+"k": "329",
+"job": "Laying",
+"core": "–",
+"qty": 0.464,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 200.912
+}
+},
+{
+"d": 9,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 3.415,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 17 Dec",
+"extra": "",
+"mat": {
+"PP filler": 34.15,
+"WS tape 50×0.30": 47.81
+}
+},
+{
+"d": 9,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 15.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 14 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 9,
+"machine": "Armouring 5",
+"k": "294",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 14 Dec",
+"extra": "Strip change",
+"mat": {
+"Steel strip 4×0.80 (IS)": 6125.0,
+"WS tape 80×0.30": 525.0
+}
+},
+{
+"d": 9,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 17 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 364.0
+}
+},
+{
+"d": 9,
+"machine": "Extruder 51",
+"k": "298",
+"job": "Outer sheath",
+"core": "–",
+"qty": 9.594709,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 17 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1295.2857
+}
+},
+{
+"d": 9,
+"machine": "Extruder 52",
+"k": "323",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.81,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 488.7
+}
+},
+{
+"d": 9,
+"machine": "Extruder 52",
+"k": "324",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.35,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 94.5
+}
+},
+{
+"d": 9,
+"machine": "Extruder 52",
+"k": "325",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.616,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 166.32
+}
+},
+{
+"d": 10,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1215.0,
+"WS tape 50×0.30": 45.0
+}
+},
+{
+"d": 10,
+"machine": "Skip 8",
+"k": "288",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 10,
+"machine": "Skip 10",
+"k": "288",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 18.62,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 4 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 4021.92,
+"Steel wire 4.09 (IS)": 95.893,
+"Steel wire 4.09 (N)": 1821.967
+}
+},
+{
+"d": 10,
+"machine": "Skip 10",
+"k": "289",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 41.38,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 11 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 8938.08,
+"Steel wire 4.09 (IS)": 213.107,
+"Steel wire 4.09 (N)": 4049.033
+}
+},
+{
+"d": 10,
+"machine": "Extruder 22",
+"k": "332",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 6.956,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 17 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 626.04
+}
+},
+{
+"d": 10,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 3.246,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 18 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 401.6925,
+"NC WS tape 40×0.30": 85.2075
+}
+},
+{
+"d": 10,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 18 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 2557.5,
+"LT catalyst SC-1": 192.5
+}
+},
+{
+"d": 10,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 16 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 10,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 18 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 10,
+"machine": "Laying 5",
+"k": "329",
+"job": "Laying",
+"core": "–",
+"qty": 2.036,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 16 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 881.588
+}
+},
+{
+"d": 10,
+"machine": "Laying 5",
+"k": "330",
+"job": "Laying",
+"core": "–",
+"qty": 0.4,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 17 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 173.2
+}
+},
+{
+"d": 10,
+"machine": "Laying 5",
+"k": "332",
+"job": "Laying",
+"core": "–",
+"qty": 2.09,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 904.97
+}
+},
+{
+"d": 10,
+"machine": "Laying 5",
+"k": "333",
+"job": "Laying",
+"core": "–",
+"qty": 0.235,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 101.755
+}
+},
+{
+"d": 10,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 3.835,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 18 Dec",
+"extra": "",
+"mat": {
+"PP filler": 38.35,
+"WS tape 50×0.30": 53.69
+}
+},
+{
+"d": 10,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 3.333333,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 15 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 10,
+"machine": "Armouring 5",
+"k": "294",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 15 Dec",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 6125.0,
+"WS tape 80×0.30": 525.0
+}
+},
+{
+"d": 10,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.415,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 18 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 177.58
+}
+},
+{
+"d": 10,
+"machine": "Extruder 51",
+"k": "298",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.565291,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 17 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 211.3143
+}
+},
+{
+"d": 10,
+"machine": "Extruder 52",
+"k": "331",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.25,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 17 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 337.5
+}
+},
+{
+"d": 10,
+"machine": "Extruder 52",
+"k": "294",
+"job": "Outer sheath",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 18 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 4620.0
+}
+},
+{
+"d": 10,
+"machine": "Extruder 52",
+"k": "326",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 102.0
+}
+},
+{
+"d": 10,
+"machine": "Extruder 52",
+"k": "327",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.37,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 62.9
+}
+},
+{
+"d": 10,
+"machine": "Extruder 52",
+"k": "328",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.54,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 91.8
+}
+},
+{
+"d": 10,
+"machine": "Extruder 52",
+"k": "329",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.464,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 78.88
+}
+},
+{
+"d": 11,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 9.246,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 6365.871,
+"NC WS tape 40×0.30": 203.412
+}
+},
+{
+"d": 11,
+"machine": "MS-14",
+"k": "310",
+"job": "Conductor · 19-wire",
+"core": "185 sq mm – HALF core",
+"qty": 1.4,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 595.0
+}
+},
+{
+"d": 11,
+"machine": "MS-14",
+"k": "312",
+"job": "Conductor · 19-wire",
+"core": "240 sq mm – FULL core",
+"qty": 1.954,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1077.4356
+}
+},
+{
+"d": 11,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1215.0,
+"WS tape 50×0.30": 45.0
+}
+},
+{
+"d": 11,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6545.0
+}
+},
+{
+"d": 11,
+"machine": "Skip 8",
+"k": "289",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 11,
+"machine": "Skip 10",
+"k": "289",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 11,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 19 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 427.5
+}
+},
+{
+"d": 11,
+"machine": "Extruder 22",
+"k": "332",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – FULL core",
+"qty": 2.624,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 17 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"LT XLPE (SFG)": 236.16
+}
+},
+{
+"d": 11,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 11.754,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 18 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1454.5575,
+"NC WS tape 40×0.30": 308.5425
+}
+},
+{
+"d": 11,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 17 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 11,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 19 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 11,
+"machine": "Laying 5",
+"k": "332",
+"job": "Laying",
+"core": "–",
+"qty": 1.739,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 752.987
+}
+},
+{
+"d": 11,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 15.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 15 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 11,
+"machine": "Armouring 5",
+"k": "294",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 0.01,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 15 Dec",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 8.75,
+"WS tape 80×0.30": 0.75
+}
+},
+{
+"d": 11,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.835,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 19 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 199.42
+}
+},
+{
+"d": 11,
+"machine": "Extruder 52",
+"k": "329",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.036,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 346.12
+}
+},
+{
+"d": 11,
+"machine": "Extruder 52",
+"k": "294",
+"job": "Outer sheath",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 19 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 4620.0
+}
+},
+{
+"d": 11,
+"machine": "Extruder 52",
+"k": "330",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.4,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 68.0
+}
+},
+{
+"d": 11,
+"machine": "Extruder 52",
+"k": "332",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.09,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 355.3
+}
+},
+{
+"d": 11,
+"machine": "Extruder 52",
+"k": "333",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.235,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 39.95
+}
+},
+{
+"d": 12,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 11.754,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8092.629,
+"NC WS tape 40×0.30": 258.588
+}
+},
+{
+"d": 12,
+"machine": "MS-14",
+"k": "312",
+"job": "Conductor · 19-wire",
+"core": "240 sq mm – FULL core",
+"qty": 0.846,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 466.4844
+}
+},
+{
+"d": 12,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1215.0,
+"WS tape 50×0.30": 45.0
+}
+},
+{
+"d": 12,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6545.0
+}
+},
+{
+"d": 12,
+"machine": "Skip 8",
+"k": "289",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 12,
+"machine": "Skip 10",
+"k": "289",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 31.89,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 8 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 6888.24,
+"Steel wire 4.09 (IS)": 164.2335,
+"Steel wire 4.09 (N)": 3120.4365
+}
+},
+{
+"d": 12,
+"machine": "Skip 10",
+"k": "290",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 28.11,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 8 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 6071.76,
+"Steel wire 4.09 (IS)": 144.7665,
+"Steel wire 4.09 (N)": 2750.5635
+}
+},
+{
+"d": 12,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 20 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 427.5
+}
+},
+{
+"d": 12,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 4.666,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 20 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 577.4175,
+"NC WS tape 40×0.30": 122.4825
+}
+},
+{
+"d": 12,
+"machine": "Extruder 22",
+"k": "310",
+"job": "Insulation · XLPE",
+"core": "185 sq mm – HALF core",
+"qty": 1.4,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 20 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 123.2
+}
+},
+{
+"d": 12,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 18 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 12,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 20 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 12,
+"machine": "Laying 5",
+"k": "332",
+"job": "Laying",
+"core": "–",
+"qty": 0.656,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 20 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 284.048
+}
+},
+{
+"d": 12,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 3.333333,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 15 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 12,
+"machine": "Armouring 5",
+"k": "320",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 1.3,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 16 Dec",
+"extra": "Strip change",
+"mat": {
+"Steel strip 4×0.60 (N)": 1059.5
+}
+},
+{
+"d": 12,
+"machine": "Armouring 5",
+"k": "323",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 2.5,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 2037.5
+}
+},
+{
+"d": 12,
+"machine": "Armouring 5",
+"k": "324",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.35,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 285.25
+}
+},
+{
+"d": 12,
+"machine": "Armouring 5",
+"k": "325",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.616,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 18 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 502.04
+}
+},
+{
+"d": 12,
+"machine": "Extruder 52",
+"k": "332",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.739,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 20 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 295.63
+}
+},
+{
+"d": 12,
+"machine": "Extruder 52",
+"k": "294",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.01,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 20 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 6.6
+}
+},
+{
+"d": 13,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 4.666,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 3212.541,
+"NC WS tape 40×0.30": 102.652
+}
+},
+{
+"d": 13,
+"machine": "MS-14",
+"k": "312",
+"job": "Conductor · 19-wire",
+"core": "240 sq mm – FULL core",
+"qty": 6.5,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 3584.1
+}
+},
+{
+"d": 13,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "150 sq mm – HALF core",
+"qty": 1.434,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 580.77,
+"WS tape 50×0.30": 17.208
+}
+},
+{
+"d": 13,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1215.0,
+"WS tape 50×0.30": 45.0
+}
+},
+{
+"d": 13,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 7.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6545.0
+}
+},
+{
+"d": 13,
+"machine": "Skip 8",
+"k": "290",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 13,
+"machine": "Skip 10",
+"k": "290",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 60.0,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 15 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 12960.0,
+"Steel wire 4.09 (IS)": 309.0,
+"Steel wire 4.09 (N)": 5871.0
+}
+},
+{
+"d": 13,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 1.23,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 21 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 29.2125
+}
+},
+{
+"d": 13,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 2.624,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 20 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 324.72,
+"NC WS tape 40×0.30": 68.88
+}
+},
+{
+"d": 13,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 20 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 13,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 21 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 13,
+"machine": "Laying 5",
+"k": "334",
+"job": "Laying",
+"core": "–",
+"qty": 0.27,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC filler": 224.1
+}
+},
+{
+"d": 13,
+"machine": "Armouring 5",
+"k": "331",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 1.25,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 1018.75
+}
+},
+{
+"d": 13,
+"machine": "Extruder 52",
+"k": "332",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.656,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 21 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 111.52
+}
+},
+{
+"d": 13,
+"machine": "Extruder 52",
+"k": "297",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.0,
+"unit": "km",
+"feed": "Armoured cable · In stock",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 615.42
+}
+},
+{
+"d": 14,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8836.685
+}
+},
+{
+"d": 14,
+"machine": "MS-11",
+"k": "978",
+"job": "HT conductor",
+"core": "400 sq mm – FULL core",
+"qty": 6.75,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "Day shift only",
+"mat": {
+"Aluminium Wire Rod": 6311.25
+}
+},
+{
+"d": 14,
+"machine": "Skip 8",
+"k": "290",
+"job": "ACSR on FG drums",
+"core": "–",
+"qty": 51.89,
+"unit": "km",
+"feed": "Aluminium wire · WD17",
+"extra": "FG drums 12 × 48×20×32×2.25 (4,000 m) · assemble day before",
+"mat": {
+"Aluminium Wire Rod": 11208.24,
+"Steel wire 4.09 (IS)": 267.2335,
+"Steel wire 4.09 (N)": 5077.4365
+}
+},
+{
+"d": 14,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.08,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 20 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 133.65,
+"NC WS tape 40×0.30": 28.35
+}
+},
+{
+"d": 14,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 1.01,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 22 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 80.8
+}
+},
+{
+"d": 14,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 21 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 14,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 22 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 14,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 20 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 14,
+"machine": "Armouring 5",
+"k": "326",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 396.0
+}
+},
+{
+"d": 14,
+"machine": "Armouring 5",
+"k": "327",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.37,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 244.2
+}
+},
+{
+"d": 14,
+"machine": "Armouring 5",
+"k": "328",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.54,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 19 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 356.4
+}
+},
+{
+"d": 14,
+"machine": "Armouring 5",
+"k": "329",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 2.5,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 20 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 1650.0
+}
+},
+{
+"d": 14,
+"machine": "Armouring 5",
+"k": "330",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.4,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 20 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 264.0
+}
+},
+{
+"d": 14,
+"machine": "Armouring 5",
+"k": "332",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 2.59,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 21 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 1709.4
+}
+},
+{
+"d": 14,
+"machine": "Extruder 52",
+"k": "334",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.27,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 22 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"RP PVC black 1.45": 94.5
+}
+},
+{
+"d": 14,
+"machine": "Extruder 52",
+"k": "320",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.3,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 21 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 988.0
+}
+},
+{
+"d": 14,
+"machine": "Extruder 52",
+"k": "323",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.5,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 21 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 1900.0
+}
+},
+{
+"d": 14,
+"machine": "Extruder 52",
+"k": "324",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.35,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 21 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 266.0
+}
+},
+{
+"d": 14,
+"machine": "Extruder 52",
+"k": "325",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.616,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 21 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 468.16
+}
+},
+{
+"d": 15,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.0,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 21 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1485.0,
+"NC WS tape 40×0.30": 315.0
+}
+},
+{
+"d": 15,
+"machine": "Extruder 22",
+"k": "312",
+"job": "Insulation · XLPE",
+"core": "240 sq mm – FULL core",
+"qty": 5.8,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 22 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 597.4
+}
+},
+{
+"d": 15,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 0.424,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 22 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 33.92
+}
+},
+{
+"d": 15,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 23 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 2557.5,
+"LT catalyst SC-1": 192.5
+}
+},
+{
+"d": 15,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 22 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 15,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 23 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 15,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 22 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 15,
+"machine": "Armouring 5",
+"k": "332",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 1.895,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 22 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 1250.7
+}
+},
+{
+"d": 15,
+"machine": "Armouring 5",
+"k": "333",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.235,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 20 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 155.1
+}
+},
+{
+"d": 15,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 23 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 15,
+"machine": "Extruder 52",
+"k": "331",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.25,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 22 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 950.0
+}
+},
+{
+"d": 16,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8675.1,
+"NC WS tape 40×0.30": 277.2
+}
+},
+{
+"d": 16,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8836.685
+}
+},
+{
+"d": 16,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 5.296,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 22 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 655.38,
+"NC WS tape 40×0.30": 139.02
+}
+},
+{
+"d": 16,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 22 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 16,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 24 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 16,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 24 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 16,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 15.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 16 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 16,
+"machine": "Armouring 5",
+"k": "334",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.27,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 23 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"Steel strip 4×0.60 (N)": 260.82
+}
+},
+{
+"d": 16,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 24 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 16,
+"machine": "Extruder 52",
+"k": "326",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 23 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 339.0
+}
+},
+{
+"d": 16,
+"machine": "Extruder 52",
+"k": "327",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.37,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 23 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 209.05
+}
+},
+{
+"d": 16,
+"machine": "Extruder 52",
+"k": "328",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.54,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 23 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 305.1
+}
+},
+{
+"d": 16,
+"machine": "Extruder 52",
+"k": "329",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.5,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 23 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 1412.5
+}
+},
+{
+"d": 16,
+"machine": "Extruder 52",
+"k": "330",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.4,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 23 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 226.0
+}
+},
+{
+"d": 16,
+"machine": "Extruder 52",
+"k": "332",
+"job": "Outer sheath",
+"core": "–",
+"qty": 4.485,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 24 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 2534.025
+}
+},
+{
+"d": 16,
+"machine": "Extruder 52",
+"k": "333",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.235,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 24 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 132.775
+}
+},
+{
+"d": 17,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 8.4,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 5783.4,
+"NC WS tape 40×0.30": 184.8
+}
+},
+{
+"d": 17,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 4.2,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 3402.0,
+"WS tape 50×0.30": 46.2
+}
+},
+{
+"d": 17,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 25 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1559.25,
+"NC WS tape 40×0.30": 330.75
+}
+},
+{
+"d": 17,
+"machine": "Extruder 22",
+"k": "312",
+"job": "Insulation · XLPE",
+"core": "240 sq mm – FULL core",
+"qty": 3.5,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 22 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 360.5
+}
+},
+{
+"d": 17,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 25 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 2557.5,
+"LT catalyst SC-1": 192.5
+}
+},
+{
+"d": 17,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 23 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 760.002,
+"HT XLPE Sioplas (SFG)": 5200.02
+}
+},
+{
+"d": 17,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 25 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 17,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 1.824,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 25 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 17,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 3.333333,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 16 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 17,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 6.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 25 Dec",
+"extra": "Strip change",
+"mat": {
+"Steel wire 3.15": 18228.0,
+"Rubberized cotton tape 50×0.30": 240.0
+}
+},
+{
+"d": 17,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 25 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 17,
+"machine": "Extruder 52",
+"k": "334",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.27,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 25 Dec",
+"extra": "Priority · MD 08-Dec-26",
+"mat": {
+"PVC compound 1.60": 274.05
+}
+},
+{
+"d": 18,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8675.1,
+"NC WS tape 40×0.30": 277.2
+}
+},
+{
+"d": 18,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8836.685
+}
+},
+{
+"d": 18,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 8.4,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 26 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1039.5,
+"NC WS tape 40×0.30": 220.5
+}
+},
+{
+"d": 18,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.272,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 26 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 165.36
+}
+},
+{
+"d": 18,
+"machine": "Sioplas 4",
+"k": "978",
+"job": "HT insulation 33 kV",
+"core": "400 sq mm – FULL core",
+"qty": 0.75,
+"unit": "core km",
+"feed": "Conductor · MS-11 · 23 Dec",
+"extra": "",
+"mat": {
+"Semicon Sioplas (SFG)": 95.0002,
+"HT XLPE Sioplas (SFG)": 650.0025
+}
+},
+{
+"d": 18,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 6.0,
+"unit": "core km",
+"feed": "Sioplas 4 · 26 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 18,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 26 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 18,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 15.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 16 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 18,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 26 Dec",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 9114.0,
+"Rubberized cotton tape 50×0.30": 120.0
+}
+},
+{
+"d": 18,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.824,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 26 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 428.64
+}
+},
+{
+"d": 18,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 6.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 26 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 5250.0
+}
+},
+{
+"d": 19,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 8.4,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 5783.4,
+"NC WS tape 40×0.30": 184.8
+}
+},
+{
+"d": 19,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "150 sq mm – HALF core",
+"qty": 4.2,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1701.0,
+"WS tape 50×0.30": 50.4
+}
+},
+{
+"d": 19,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 27 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1559.25,
+"NC WS tape 40×0.30": 330.75
+}
+},
+{
+"d": 19,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 27 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 2557.5,
+"LT catalyst SC-1": 192.5
+}
+},
+{
+"d": 19,
+"machine": "Boiler 7",
+"k": "978",
+"job": "Curing",
+"core": "400 sq mm – FULL core",
+"qty": 0.75,
+"unit": "core km",
+"feed": "Sioplas 4 · 27 Dec",
+"extra": "then to Poly Park",
+"mat": {}
+},
+{
+"d": 19,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 27 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 19,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 3.333333,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 16 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 19,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 1.824,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 27 Dec",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 5541.312,
+"Rubberized cotton tape 50×0.30": 72.96
+}
+},
+{
+"d": 19,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 27 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 19,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 27 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2625.0
+}
+},
+{
+"d": 20,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8675.1,
+"NC WS tape 40×0.30": 277.2
+}
+},
+{
+"d": 20,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8836.685
+}
+},
+{
+"d": 20,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 8.4,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 28 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1039.5,
+"NC WS tape 40×0.30": 220.5
+}
+},
+{
+"d": 20,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 28 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 20,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 15.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 17 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 20,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 28 Dec",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 9114.0,
+"Rubberized cotton tape 50×0.30": 120.0
+}
+},
+{
+"d": 20,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 28 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 528.75
+}
+},
+{
+"d": 20,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.824,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 28 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1596.0
+}
+},
+{
+"d": 21,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 29 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1559.25,
+"NC WS tape 40×0.30": 330.75
+}
+},
+{
+"d": 21,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 29 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 2557.5,
+"LT catalyst SC-1": 192.5
+}
+},
+{
+"d": 21,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 29 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 21,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 3.333333,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 17 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 21,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 29 Dec",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 6835.5,
+"Rubberized cotton tape 50×0.30": 90.0
+}
+},
+{
+"d": 21,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 29 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 21,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 29 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2625.0
+}
+},
+{
+"d": 22,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8675.1,
+"NC WS tape 40×0.30": 277.2
+}
+},
+{
+"d": 22,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8836.685
+}
+},
+{
+"d": 22,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 30 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 22,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 15.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 18 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 22,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 30 Dec",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 9114.0,
+"Rubberized cotton tape 50×0.30": 120.0
+}
+},
+{
+"d": 22,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 30 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 528.75
+}
+},
+{
+"d": 22,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 30 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1968.75
+}
+},
+{
+"d": 23,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 31 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1559.25,
+"NC WS tape 40×0.30": 330.75
+}
+},
+{
+"d": 23,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 2.928,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 26 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 380.64
+}
+},
+{
+"d": 23,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 4.164,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 28 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 333.12
+}
+},
+{
+"d": 23,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 55.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 31 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 2557.5,
+"LT catalyst SC-1": 192.5
+}
+},
+{
+"d": 23,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 30 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 23,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 3.333333,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 18 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 23,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 31 Dec",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 6835.5,
+"Rubberized cotton tape 50×0.30": 90.0
+}
+},
+{
+"d": 23,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 31 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 23,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 31 Dec",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2625.0
+}
+},
+{
+"d": 24,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8675.1,
+"NC WS tape 40×0.30": 277.2
+}
+},
+{
+"d": 24,
+"machine": "Skip (12+7)-2",
+"k": "316",
+"job": "Conductor · compact",
+"core": "70 sq mm – FULL core",
+"qty": 25.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 4016.675
+}
+},
+{
+"d": 24,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 01 Jan",
+"extra": "",
+"mat": {}
+},
+{
+"d": 24,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 15.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 18 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 24,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 01 Jan",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 9114.0,
+"Rubberized cotton tape 50×0.30": 120.0
+}
+},
+{
+"d": 24,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 01 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 35.25
+}
+},
+{
+"d": 24,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 01 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1968.75
+}
+},
+{
+"d": 25,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 8.4,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 5783.4,
+"NC WS tape 40×0.30": 184.8
+}
+},
+{
+"d": 25,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 4.2,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 3402.0,
+"WS tape 50×0.30": 46.2
+}
+},
+{
+"d": 25,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 02 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1559.25,
+"NC WS tape 40×0.30": 330.75
+}
+},
+{
+"d": 25,
+"machine": "Extruder 51",
+"k": "316",
+"job": "Insulation · XLPE",
+"core": "70 sq mm – FULL core",
+"qty": 25.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 02 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1162.5,
+"LT catalyst SC-1": 87.5
+}
+},
+{
+"d": 25,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 01 Jan",
+"extra": "",
+"mat": {}
+},
+{
+"d": 25,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 3.333333,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 18 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 25,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 02 Jan",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 455.7,
+"Rubberized cotton tape 50×0.30": 6.0
+}
+},
+{
+"d": 25,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 02 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 25,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 02 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2625.0
+}
+},
+{
+"d": 26,
+"machine": "MS-14",
+"k": "309",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.504,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 8609.004,
+"NC WS tape 40×0.30": 275.088
+}
+},
+{
+"d": 26,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 0.096,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 77.76,
+"WS tape 50×0.30": 1.056
+}
+},
+{
+"d": 26,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 8.4,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 03 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1039.5,
+"NC WS tape 40×0.30": 220.5
+}
+},
+{
+"d": 26,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 4.2,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 03 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 546.0
+}
+},
+{
+"d": 26,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 03 Jan",
+"extra": "",
+"mat": {}
+},
+{
+"d": 26,
+"machine": "Skip 1602",
+"k": "316",
+"job": "AB cable laying",
+"core": "–",
+"qty": 8.333333,
+"unit": "km",
+"feed": "Insulated core · Extruder 51 · 18 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 26,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 03 Jan",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 9114.0,
+"Rubberized cotton tape 50×0.30": 120.0
+}
+},
+{
+"d": 26,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 03 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 35.25
+}
+},
+{
+"d": 26,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 03 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 131.25
+}
+},
+{
+"d": 27,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 10206.0,
+"WS tape 50×0.30": 138.6
+}
+},
+{
+"d": 27,
+"machine": "Extruder 22",
+"k": "309",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.504,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 04 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1547.37,
+"NC WS tape 40×0.30": 328.23
+}
+},
+{
+"d": 27,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 0.096,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 04 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 12.48
+}
+},
+{
+"d": 27,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 04 Jan",
+"extra": "",
+"mat": {}
+},
+{
+"d": 27,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 04 Jan",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 455.7,
+"Rubberized cotton tape 50×0.30": 6.0
+}
+},
+{
+"d": 27,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 04 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 27,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 04 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2625.0
+}
+},
+{
+"d": 28,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "150 sq mm – HALF core",
+"qty": 8.364,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 3387.42,
+"WS tape 50×0.30": 100.368
+}
+},
+{
+"d": 28,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 4.236,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 3431.16,
+"WS tape 50×0.30": 46.596
+}
+},
+{
+"d": 28,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 5.268,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 05 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 684.84
+}
+},
+{
+"d": 28,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 05 Jan",
+"extra": "",
+"mat": {}
+},
+{
+"d": 28,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 05 Jan",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 9114.0,
+"Rubberized cotton tape 50×0.30": 120.0
+}
+},
+{
+"d": 28,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 05 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 528.75
+}
+},
+{
+"d": 28,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 05 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 131.25
+}
+},
+{
+"d": 29,
+"machine": "Laying 5",
+"k": "309",
+"job": "Laying",
+"core": "–",
+"qty": 0.126,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 05 Jan",
+"extra": "",
+"mat": {}
+},
+{
+"d": 29,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 06 Jan",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 6835.5,
+"Rubberized cotton tape 50×0.30": 90.0
+}
+},
+{
+"d": 29,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 06 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 705.0
+}
+},
+{
+"d": 29,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 06 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2625.0
+}
+},
+{
+"d": 30,
+"machine": "Laying 5",
+"k": "310",
+"job": "Laying",
+"core": "–",
+"qty": 1.4,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 21 Dec",
+"extra": "",
+"mat": {}
+},
+{
+"d": 30,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 07 Jan",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 9114.0,
+"Rubberized cotton tape 50×0.30": 120.0
+}
+},
+{
+"d": 30,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.126,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 07 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 29.61
+}
+},
+{
+"d": 30,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.25,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 07 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1968.75
+}
+},
+{
+"d": 31,
+"machine": "Laying 5",
+"k": "314",
+"job": "Laying",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 09 Dec",
+"extra": "",
+"mat": {
+"PVC filler": 22.5
+}
+},
+{
+"d": 31,
+"machine": "Armouring 5",
+"k": "309",
+"job": "Armouring · Wire 3.15",
+"core": "–",
+"qty": 0.126,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 08 Jan",
+"extra": "",
+"mat": {
+"Steel wire 3.15": 382.788,
+"Rubberized cotton tape 50×0.30": 5.04
+}
+},
+{
+"d": 31,
+"machine": "Extruder 52",
+"k": "310",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.4,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 08 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 386.47
+}
+},
+{
+"d": 31,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 08 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2625.0
+}
+},
+{
+"d": 31,
+"machine": "Extruder 52",
+"k": "313",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.18,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 14 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 59.0
+}
+},
+{
+"d": 32,
+"machine": "Laying 5",
+"k": "312",
+"job": "Laying",
+"core": "–",
+"qty": 2.3,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 26 Dec",
+"extra": "",
+"mat": {
+"PVC filler": 1472.0
+}
+},
+{
+"d": 32,
+"machine": "Armouring 5",
+"k": "310",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 1.4,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 09 Jan",
+"extra": "Strip change",
+"mat": {
+"Steel strip 4×0.60 (N)": 1439.298
+}
+},
+{
+"d": 32,
+"machine": "Extruder 52",
+"k": "314",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 09 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 12.0
+}
+},
+{
+"d": 32,
+"machine": "Extruder 52",
+"k": "309",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.126,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 09 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 110.25
+}
+},
+{
+"d": 32,
+"machine": "Extruder 52",
+"k": "315",
+"job": "Inner sheath",
+"core": "–",
+"qty": 5.97,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 15 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 417.9
+}
+},
+{
+"d": 33,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 3.508,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 05 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 456.04
+}
+},
+{
+"d": 33,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 3.508,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 06 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 280.64
+}
+},
+{
+"d": 33,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 3.508,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 06 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 456.04
+}
+},
+{
+"d": 33,
+"machine": "Laying 5",
+"k": "318",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 01 Jan",
+"extra": "",
+"mat": {
+"PP filler": 60.0,
+"WS tape 60×0.30": 126.0
+}
+},
+{
+"d": 33,
+"machine": "Armouring 5",
+"k": "313",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 1.18,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 09 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.60 (N)": 259.6
+}
+},
+{
+"d": 33,
+"machine": "Armouring 5",
+"k": "314",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 10 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.60 (N)": 54.0
+}
+},
+{
+"d": 33,
+"machine": "Extruder 52",
+"k": "307",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 16 Dec",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 30.0
+}
+},
+{
+"d": 33,
+"machine": "Extruder 52",
+"k": "310",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.4,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 10 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1178.492
+}
+},
+{
+"d": 33,
+"machine": "Extruder 52",
+"k": "312",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.3,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 10 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 471.5
+}
+},
+{
+"d": 34,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.284,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 9950.04,
+"WS tape 50×0.30": 135.124
+}
+},
+{
+"d": 34,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "150 sq mm – HALF core",
+"qty": 0.316,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 127.98,
+"WS tape 50×0.30": 3.792
+}
+},
+{
+"d": 34,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 3.824,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 05 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 497.12
+}
+},
+{
+"d": 34,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 4.892,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 06 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 391.36
+}
+},
+{
+"d": 34,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 0.728,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 06 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 94.64
+}
+},
+{
+"d": 34,
+"machine": "Laying 5",
+"k": "318",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 11 Jan",
+"extra": "",
+"mat": {
+"PP filler": 60.0,
+"WS tape 60×0.30": 126.0
+}
+},
+{
+"d": 34,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 1.18,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 20 Dec",
+"extra": "",
+"mat": {
+"PP filler": 11.8,
+"WS tape 50×0.30": 16.52
+}
+},
+{
+"d": 34,
+"machine": "Armouring 5",
+"k": "315",
+"job": "Armouring · Wire 1.40",
+"core": "–",
+"qty": 5.97,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 10 Jan",
+"extra": "Strip change",
+"mat": {
+"Steel wire 1.40 (N)": 2256.66
+}
+},
+{
+"d": 34,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 11 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 465.0
+}
+},
+{
+"d": 34,
+"machine": "Extruder 52",
+"k": "313",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.18,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 11 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 188.8
+}
+},
+{
+"d": 34,
+"machine": "Extruder 52",
+"k": "314",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.15,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 11 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 40.8
+}
+},
+{
+"d": 35,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 8.716,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 7059.96,
+"WS tape 50×0.30": 95.876
+}
+},
+{
+"d": 35,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "150 sq mm – HALF core",
+"qty": 3.884,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1573.02,
+"WS tape 50×0.30": 46.608
+}
+},
+{
+"d": 35,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 4.72,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 21 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 112.1
+}
+},
+{
+"d": 35,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.284,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 12 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1596.92
+}
+},
+{
+"d": 35,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 0.316,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 12 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 25.28
+}
+},
+{
+"d": 35,
+"machine": "Laying 5",
+"k": "318",
+"job": "Laying",
+"core": "–",
+"qty": 2.042,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 11 Jan",
+"extra": "",
+"mat": {
+"PP filler": 40.84,
+"WS tape 60×0.30": 85.764
+}
+},
+{
+"d": 35,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 5.97,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 21 Dec",
+"extra": "",
+"mat": {
+"PP filler": 59.7,
+"WS tape 50×0.30": 83.58
+}
+},
+{
+"d": 35,
+"machine": "Armouring 5",
+"k": "307",
+"job": "Armouring · Strip 4×0.60",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 11 Jan",
+"extra": "Strip change",
+"mat": {
+"Steel strip 4×0.60 (N)": 133.2
+}
+},
+{
+"d": 35,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.18,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 12 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 61.36
+}
+},
+{
+"d": 35,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 12 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 465.0
+}
+},
+{
+"d": 35,
+"machine": "Extruder 52",
+"k": "315",
+"job": "Outer sheath",
+"core": "–",
+"qty": 5.97,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 12 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 716.4
+}
+},
+{
+"d": 36,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "150 sq mm – HALF core",
+"qty": 6.002,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 2430.81,
+"WS tape 50×0.30": 72.024
+}
+},
+{
+"d": 36,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 6.282,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 5088.42,
+"WS tape 50×0.30": 69.102
+}
+},
+{
+"d": 36,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 0.316,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 255.96,
+"WS tape 50×0.30": 3.476
+}
+},
+{
+"d": 36,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 23.88,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 22 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 567.15
+}
+},
+{
+"d": 36,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 5.584,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 13 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 725.92
+}
+},
+{
+"d": 36,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 3.108,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 13 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 248.64
+}
+},
+{
+"d": 36,
+"machine": "Laying 5",
+"k": "318",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 12 Jan",
+"extra": "",
+"mat": {
+"PP filler": 60.0,
+"WS tape 60×0.30": 126.0
+}
+},
+{
+"d": 36,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 21 Dec",
+"extra": "",
+"mat": {
+"PP filler": 6.0,
+"WS tape 50×0.30": 8.4
+}
+},
+{
+"d": 36,
+"machine": "Armouring 5",
+"k": "312",
+"job": "Armouring · Strip 4×0.80 (N)",
+"core": "–",
+"qty": 2.3,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 11 Jan",
+"extra": "Strip change",
+"mat": {
+"Steel strip 4×0.80 (N)": 1748.0
+}
+},
+{
+"d": 36,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.57,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 13 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 29.64
+}
+},
+{
+"d": 36,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.042,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 13 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 316.51
+}
+},
+{
+"d": 36,
+"machine": "Extruder 52",
+"k": "307",
+"job": "Outer sheath",
+"core": "–",
+"qty": 0.6,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 13 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 90.0
+}
+},
+{
+"d": 37,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 5.584,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 4523.04,
+"WS tape 50×0.30": 61.424
+}
+},
+{
+"d": 37,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 7.016,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 5682.96,
+"WS tape 50×0.30": 77.176
+}
+},
+{
+"d": 37,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1215.0,
+"WS tape 50×0.30": 45.0
+}
+},
+{
+"d": 37,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 2.4,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 22 Dec",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 57.0
+}
+},
+{
+"d": 37,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 6.416,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 14 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 834.08
+}
+},
+{
+"d": 37,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 6.002,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 14 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 480.16
+}
+},
+{
+"d": 37,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 0.316,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 14 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 41.08
+}
+},
+{
+"d": 37,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 0.776,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 13 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 62.08
+}
+},
+{
+"d": 37,
+"machine": "Laying 5",
+"k": "318",
+"job": "Laying",
+"core": "–",
+"qty": 2.956,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 12 Jan",
+"extra": "",
+"mat": {
+"PP filler": 59.12,
+"WS tape 60×0.30": 124.152
+}
+},
+{
+"d": 37,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 0.044,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 13 Jan",
+"extra": "",
+"mat": {
+"PP filler": 0.88,
+"WS tape 60×0.30": 1.848
+}
+},
+{
+"d": 37,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 10.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 19 Dec",
+"extra": "Strip change",
+"mat": {
+"Steel strip 4×0.80 (IS)": 3500.0,
+"WS tape 50×0.30": 160.0
+}
+},
+{
+"d": 37,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 13 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 156.0
+}
+},
+{
+"d": 37,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 14 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 156.0
+}
+},
+{
+"d": 37,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 14 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 465.0
+}
+},
+{
+"d": 37,
+"machine": "Extruder 52",
+"k": "312",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.3,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 14 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1575.5
+}
+},
+{
+"d": 38,
+"machine": "MS-14",
+"k": "318",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 3.008,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 2436.48,
+"WS tape 50×0.30": 33.088
+}
+},
+{
+"d": 38,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 9.592,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 7769.52,
+"WS tape 50×0.30": 105.512
+}
+},
+{
+"d": 38,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 8.582,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 15 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1115.66
+}
+},
+{
+"d": 38,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 7.016,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 15 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 912.08
+}
+},
+{
+"d": 38,
+"machine": "Laying 5",
+"k": "318",
+"job": "Laying",
+"core": "–",
+"qty": 2.138667,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 15 Jan",
+"extra": "",
+"mat": {
+"PP filler": 42.7733,
+"WS tape 60×0.30": 89.824
+}
+},
+{
+"d": 38,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 0.861333,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Jan",
+"extra": "",
+"mat": {
+"PP filler": 17.2267,
+"WS tape 60×0.30": 36.176
+}
+},
+{
+"d": 38,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 14 Jan",
+"extra": "",
+"mat": {
+"PP filler": 70.0,
+"WS tape 50×0.30": 98.0
+}
+},
+{
+"d": 38,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 10.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 15 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 3500.0,
+"WS tape 50×0.30": 160.0
+}
+},
+{
+"d": 38,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 10.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 15 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 1250.0
+}
+},
+{
+"d": 38,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Inner sheath",
+"core": "–",
+"qty": 2.956,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 15 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 458.18
+}
+},
+{
+"d": 38,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Inner sheath",
+"core": "–",
+"qty": 0.044,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 15 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 6.82
+}
+},
+{
+"d": 39,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 21.77,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 15 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 517.0375
+}
+},
+{
+"d": 39,
+"machine": "Extruder 22",
+"k": "318",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 3.008,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 16 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 391.04
+}
+},
+{
+"d": 39,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.308,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 16 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 170.04
+}
+},
+{
+"d": 39,
+"machine": "Laying 5",
+"k": "318",
+"job": "Laying",
+"core": "–",
+"qty": 2.860667,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 15 Jan",
+"extra": "",
+"mat": {
+"PP filler": 57.2133,
+"WS tape 60×0.30": 120.148
+}
+},
+{
+"d": 39,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 0.139333,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Jan",
+"extra": "",
+"mat": {
+"PP filler": 2.7867,
+"WS tape 60×0.30": 5.852
+}
+},
+{
+"d": 39,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 3.415,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 15 Jan",
+"extra": "",
+"mat": {
+"PP filler": 34.15,
+"WS tape 50×0.30": 47.81
+}
+},
+{
+"d": 39,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 2.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 15 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 700.0,
+"WS tape 50×0.30": 32.0
+}
+},
+{
+"d": 39,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 16 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 364.0
+}
+},
+{
+"d": 39,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 10.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 16 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 1250.0
+}
+},
+{
+"d": 39,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.958,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 16 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 303.49
+}
+},
+{
+"d": 40,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "150 sq mm – HALF core",
+"qty": 10.8,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 4374.0,
+"WS tape 50×0.30": 129.6
+}
+},
+{
+"d": 40,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 1.8,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1458.0,
+"WS tape 50×0.30": 19.8
+}
+},
+{
+"d": 40,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1215.0,
+"WS tape 50×0.30": 45.0
+}
+},
+{
+"d": 40,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 8.284,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 16 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1076.92
+}
+},
+{
+"d": 40,
+"machine": "Laying 5",
+"k": "318",
+"job": "Laying",
+"core": "–",
+"qty": 1.002667,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 15 Jan",
+"extra": "",
+"mat": {
+"PP filler": 20.0533,
+"WS tape 60×0.30": 42.112
+}
+},
+{
+"d": 40,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 0.955333,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 14 Jan",
+"extra": "",
+"mat": {
+"PP filler": 19.1067,
+"WS tape 60×0.30": 40.124
+}
+},
+{
+"d": 40,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 5.4425,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 17 Jan",
+"extra": "",
+"mat": {
+"PP filler": 54.425,
+"WS tape 50×0.30": 76.195
+}
+},
+{
+"d": 40,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 17 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 2450.0,
+"WS tape 50×0.30": 112.0
+}
+},
+{
+"d": 40,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.415,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 17 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 177.58
+}
+},
+{
+"d": 40,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 2.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 17 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 250.0
+}
+},
+{
+"d": 41,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 1215.0,
+"WS tape 50×0.30": 45.0
+}
+},
+{
+"d": 41,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 18 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 427.5
+}
+},
+{
+"d": 41,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 1.8,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 18 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 234.0
+}
+},
+{
+"d": 41,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 8.54,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 18 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 683.2
+}
+},
+{
+"d": 41,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 3.415,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 18 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 1195.25,
+"WS tape 50×0.30": 54.64
+}
+},
+{
+"d": 41,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 5.4425,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 18 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 283.01
+}
+},
+{
+"d": 41,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 18 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 875.0
+}
+},
+{
+"d": 42,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 10206.0,
+"WS tape 50×0.30": 138.6
+}
+},
+{
+"d": 42,
+"machine": "Skip (12+7)-2",
+"k": "317",
+"job": "Conductor · 7-wire · taped",
+"core": "25 sq mm – FULL core",
+"qty": 12.57,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 848.475,
+"WS tape 50×0.30": 31.425
+}
+},
+{
+"d": 42,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 18.0,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 19 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 427.5
+}
+},
+{
+"d": 42,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 4.5,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 19 Jan",
+"extra": "",
+"mat": {
+"PP filler": 45.0,
+"WS tape 50×0.30": 63.0
+}
+},
+{
+"d": 42,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 5.4425,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 19 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 1904.875,
+"WS tape 50×0.30": 87.08
+}
+},
+{
+"d": 42,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.415,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 19 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 426.875
+}
+},
+{
+"d": 43,
+"machine": "Extruder 35",
+"k": "317",
+"job": "Insulation · XLPE",
+"core": "25 sq mm – FULL core",
+"qty": 12.57,
+"unit": "core km",
+"feed": "Conductor · Skip (12+7)-2 · 20 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 298.5375
+}
+},
+{
+"d": 43,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 12.6,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 20 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 1638.0
+}
+},
+{
+"d": 43,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 4.5,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 20 Jan",
+"extra": "",
+"mat": {
+"PP filler": 45.0,
+"WS tape 50×0.30": 63.0
+}
+},
+{
+"d": 43,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 4.5,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 20 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 234.0
+}
+},
+{
+"d": 43,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 5.4425,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 20 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 680.3125
+}
+},
+{
+"d": 44,
+"machine": "MS-14",
+"k": "319",
+"job": "Conductor · 19-wire",
+"core": "300 sq mm – FULL core",
+"qty": 9.44,
+"unit": "core km",
+"feed": "Aluminium wire · WD14",
+"extra": "",
+"mat": {
+"Aluminium Wire Rod": 7646.4,
+"WS tape 50×0.30": 103.84
+}
+},
+{
+"d": 44,
+"machine": "Laying 7",
+"k": "317",
+"job": "Laying",
+"core": "–",
+"qty": 3.1425,
+"unit": "km",
+"feed": "Insulated core · Extruder 35 · 21 Jan",
+"extra": "",
+"mat": {
+"PP filler": 31.425,
+"WS tape 50×0.30": 43.995
+}
+},
+{
+"d": 44,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 4.5,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 21 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 1575.0,
+"WS tape 50×0.30": 72.0
+}
+},
+{
+"d": 44,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 4.5,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 21 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 234.0
+}
+},
+{
+"d": 45,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 2.66,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 22 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 345.8
+}
+},
+{
+"d": 45,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 4.5,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 22 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 1575.0,
+"WS tape 50×0.30": 72.0
+}
+},
+{
+"d": 45,
+"machine": "Extruder 51",
+"k": "317",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.1425,
+"unit": "km",
+"feed": "Laid cable · Laying 7 · 22 Jan",
+"extra": "",
+"mat": {
+"RP PVC black 1.45": 163.41
+}
+},
+{
+"d": 45,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 4.5,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 22 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 562.5
+}
+},
+{
+"d": 46,
+"machine": "Armouring 5",
+"k": "317",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 3.1425,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 51 · 23 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 1099.875,
+"WS tape 50×0.30": 50.28
+}
+},
+{
+"d": 46,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 4.5,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 23 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 562.5
+}
+},
+{
+"d": 47,
+"machine": "Armouring 5",
+"k": "318",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 14 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 6125.0,
+"WS tape 80×0.30": 525.0
+}
+},
+{
+"d": 47,
+"machine": "Extruder 52",
+"k": "317",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.1425,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 24 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 392.8125
+}
+},
+{
+"d": 47,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Inner sheath",
+"core": "–",
+"qty": 4.044,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 18 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 626.82
+}
+},
+{
+"d": 47,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.956,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 18 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 303.18
+}
+},
+{
+"d": 48,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 19 Jan",
+"extra": "",
+"mat": {
+"PP filler": 60.0,
+"WS tape 60×0.30": 126.0
+}
+},
+{
+"d": 48,
+"machine": "Armouring 5",
+"k": "318",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 17 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 6125.0,
+"WS tape 80×0.30": 525.0
+}
+},
+{
+"d": 48,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Outer sheath",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 25 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 4620.0
+}
+},
+{
+"d": 49,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 19 Jan",
+"extra": "",
+"mat": {
+"PP filler": 60.0,
+"WS tape 60×0.30": 126.0
+}
+},
+{
+"d": 49,
+"machine": "Armouring 5",
+"k": "318",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 6.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 25 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 5250.0,
+"WS tape 80×0.30": 450.0
+}
+},
+{
+"d": 49,
+"machine": "Armouring 5",
+"k": "319",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 1.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 25 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 875.0,
+"WS tape 80×0.30": 75.0
+}
+},
+{
+"d": 49,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 26 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 465.0
+}
+},
+{
+"d": 49,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Outer sheath",
+"core": "–",
+"qty": 7.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 26 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 4620.0
+}
+},
+{
+"d": 50,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "300 sq mm – FULL core",
+"qty": 6.78,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 22 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 881.4
+}
+},
+{
+"d": 50,
+"machine": "Extruder 22",
+"k": "319",
+"job": "Insulation · XLPE",
+"core": "150 sq mm – HALF core",
+"qty": 2.26,
+"unit": "core km",
+"feed": "Conductor · MS-14 · 18 Jan",
+"extra": "",
+"mat": {
+"LT XLPE (SFG)": 180.8
+}
+},
+{
+"d": 50,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 19 Jan",
+"extra": "",
+"mat": {
+"PP filler": 60.0,
+"WS tape 60×0.30": 126.0
+}
+},
+{
+"d": 50,
+"machine": "Armouring 5",
+"k": "319",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 4.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 27 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 3500.0,
+"WS tape 80×0.30": 300.0
+}
+},
+{
+"d": 50,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 27 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 465.0
+}
+},
+{
+"d": 50,
+"machine": "Extruder 52",
+"k": "318",
+"job": "Outer sheath",
+"core": "–",
+"qty": 6.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 27 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 3960.0
+}
+},
+{
+"d": 50,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 27 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 660.0
+}
+},
+{
+"d": 51,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 28 Jan",
+"extra": "",
+"mat": {
+"PP filler": 60.0,
+"WS tape 60×0.30": 126.0
+}
+},
+{
+"d": 51,
+"machine": "Armouring 5",
+"k": "319",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 28 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 2625.0,
+"WS tape 80×0.30": 225.0
+}
+},
+{
+"d": 51,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 28 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 465.0
+}
+},
+{
+"d": 51,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Outer sheath",
+"core": "–",
+"qty": 4.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 28 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 2640.0
+}
+},
+{
+"d": 52,
+"machine": "Laying 5",
+"k": "319",
+"job": "Laying",
+"core": "–",
+"qty": 1.0,
+"unit": "km",
+"feed": "Insulated core · Extruder 22 · 28 Jan",
+"extra": "",
+"mat": {
+"PP filler": 20.0,
+"WS tape 60×0.30": 42.0
+}
+},
+{
+"d": 52,
+"machine": "Armouring 5",
+"k": "319",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 29 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 2625.0,
+"WS tape 80×0.30": 225.0
+}
+},
+{
+"d": 52,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Inner sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 29 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 465.0
+}
+},
+{
+"d": 52,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 29 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1980.0
+}
+},
+{
+"d": 53,
+"machine": "Armouring 5",
+"k": "319",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 30 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 2625.0,
+"WS tape 80×0.30": 225.0
+}
+},
+{
+"d": 53,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Inner sheath",
+"core": "–",
+"qty": 1.0,
+"unit": "km",
+"feed": "Laid cable · Laying 5 · 30 Jan",
+"extra": "",
+"mat": {
+"HDPE compound (Quad)": 155.0
+}
+},
+{
+"d": 53,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 30 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1980.0
+}
+},
+{
+"d": 54,
+"machine": "Armouring 5",
+"k": "319",
+"job": "Armouring · Strip 4×0.80",
+"core": "–",
+"qty": 1.0,
+"unit": "km",
+"feed": "Inner-sheathed · Extruder 52 · 31 Jan",
+"extra": "",
+"mat": {
+"Steel strip 4×0.80 (IS)": 875.0,
+"WS tape 80×0.30": 75.0
+}
+},
+{
+"d": 54,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Outer sheath",
+"core": "–",
+"qty": 3.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 31 Jan",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 1980.0
+}
+},
+{
+"d": 55,
+"machine": "Extruder 52",
+"k": "319",
+"job": "Outer sheath",
+"core": "–",
+"qty": 1.0,
+"unit": "km",
+"feed": "Armoured cable · Armouring 5 · 01 Feb",
+"extra": "",
+"mat": {
+"PVC compound 1.60": 660.0
+}
+}
+],
+"last": 55,
+"left": {},
+"lotBreaks": [],
+"xchk": {
+"Extruder 35": {
+"days": 13,
+"full": 0,
+"feed": 7,
+"limit": 6,
+"other": 0,
+"kg": 4805.575
+},
+"Extruder 22": {
+"days": 36,
+"full": 0,
+"feed": 8,
+"limit": 27,
+"other": 1,
+"kg": 43204.7625
+},
+"Extruder 51": {
+"days": 27,
+"full": 5,
+"feed": 14,
+"limit": 7,
+"other": 1,
+"kg": 54870.7725
+},
+"Extruder 52": {
+"days": 54,
+"full": 1,
+"feed": 33,
+"limit": 17,
+"other": 3,
+"kg": 117219.412
+}
+},
+"xday": {
+"Extruder 35|0": [
+0.41743,
+1043.575,
+[
+"BAL",
+"LIMIT"
+]
+],
+"Extruder 22|0": [
+0.37877,
+1325.695,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|0": [
+1.0,
+3500.0,
+[]
+],
+"Extruder 52|0": [
+0.482743,
+3379.2,
+[
+"FEED"
+]
+],
+"Extruder 35|1": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|1": [
+0.013091,
+72.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|1": [
+0.659546,
+2371.74,
+[
+"LIMIT"
+]
+],
+"Extruder 52|1": [
+0.066375,
+411.35,
+[
+"FEED"
+]
+],
+"Extruder 35|2": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|2": [
+0.160923,
+563.23,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|2": [
+0.5,
+2875.0,
+[
+"CHANGE"
+]
+],
+"Extruder 52|2": [
+0.382825,
+2131.25,
+[
+"FEED"
+]
+],
+"Extruder 35|3": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|3": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|3": [
+0.778261,
+4475.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 52|3": [
+0.065227,
+358.75,
+[
+"FEED"
+]
+],
+"Extruder 35|4": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|4": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|4": [
+0.5,
+1750.0,
+[
+"CHANGE",
+"FEED"
+]
+],
+"Extruder 52|4": [
+1.0,
+6727.7286,
+[
+"FEED"
+]
+],
+"Extruder 35|5": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|5": [
+0.953525,
+3337.3375,
+[
+"FEED"
+]
+],
+"Extruder 51|5": [
+1.0,
+3500.0,
+[
+"FEED"
+]
+],
+"Extruder 52|5": [
+0.159204,
+875.6214,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|6": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|6": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 51|6": [
+1.0,
+4464.2857,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 52|6": [
+0.053827,
+296.05,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|7": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|7": [
+0.324,
+1134.0,
+[
+"FEED"
+]
+],
+"Extruder 51|7": [
+0.954709,
+4088.1468,
+[
+"FEED"
+]
+],
+"Extruder 52|7": [
+0.076757,
+537.3,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|8": [
+0.00057,
+1.425,
+[
+"LIMIT"
+]
+],
+"Extruder 22|8": [
+0.152743,
+534.6,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|8": [
+1.0,
+3500.0,
+[
+"FEED"
+]
+],
+"Extruder 52|8": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|9": [
+0.187815,
+469.5375,
+[
+"FEED"
+]
+],
+"Extruder 22|9": [
+0.212561,
+743.9625,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|9": [
+1.0,
+4149.2857,
+[
+"FEED"
+]
+],
+"Extruder 52|9": [
+0.107074,
+749.52,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|10": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 22|10": [
+0.293638,
+1027.7325,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|10": [
+0.853348,
+3138.8943,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 52|10": [
+0.756154,
+5293.08,
+[
+"FEED"
+]
+],
+"Extruder 35|11": [
+0.171,
+427.5,
+[
+"FEED"
+]
+],
+"Extruder 22|11": [
+0.483062,
+1690.7175,
+[
+"FEED"
+]
+],
+"Extruder 51|11": [
+0.034682,
+199.42,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 52|11": [
+0.775624,
+5429.37,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|12": [
+0.171,
+427.5,
+[
+"FEED"
+]
+],
+"Extruder 22|12": [
+0.200176,
+700.6175,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|12": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|12": [
+0.043176,
+302.23,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|13": [
+0.011685,
+29.2125,
+[
+"LIMIT"
+]
+],
+"Extruder 22|13": [
+0.092777,
+324.72,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|13": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|13": [
+0.103849,
+726.94,
+[
+"LIMIT"
+]
+],
+"Extruder 35|14": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|14": [
+0.061271,
+214.45,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|14": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|14": [
+0.530951,
+3716.66,
+[
+"FEED"
+]
+],
+"Extruder 35|15": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|15": [
+0.604663,
+2116.32,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|15": [
+0.785714,
+2750.0,
+[
+"FEED"
+]
+],
+"Extruder 52|15": [
+0.236429,
+1655.0,
+[
+"FEED"
+]
+],
+"Extruder 35|16": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|16": [
+0.187251,
+655.38,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|16": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|16": [
+0.837636,
+5863.45,
+[
+"FEED"
+]
+],
+"Extruder 35|17": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|17": [
+0.5485,
+1919.75,
+[
+"FEED"
+]
+],
+"Extruder 51|17": [
+0.785714,
+2750.0,
+[
+"FEED"
+]
+],
+"Extruder 52|17": [
+0.139864,
+979.05,
+[
+"FEED"
+]
+],
+"Extruder 35|18": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|18": [
+0.344246,
+1204.86,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|18": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|18": [
+0.811234,
+5678.64,
+[
+"FEED"
+]
+],
+"Extruder 35|19": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|19": [
+0.4455,
+1559.25,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|19": [
+0.785714,
+2750.0,
+[
+"FEED"
+]
+],
+"Extruder 52|19": [
+0.475714,
+3330.0,
+[
+"FEED"
+]
+],
+"Extruder 35|20": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|20": [
+0.297,
+1039.5,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|20": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|20": [
+0.303536,
+2124.75,
+[
+"FEED"
+]
+],
+"Extruder 35|21": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|21": [
+0.4455,
+1559.25,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|21": [
+0.785714,
+2750.0,
+[
+"FEED"
+]
+],
+"Extruder 52|21": [
+0.475714,
+3330.0,
+[
+"FEED"
+]
+],
+"Extruder 35|22": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|22": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|22": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|22": [
+0.356786,
+2497.5,
+[
+"FEED"
+]
+],
+"Extruder 35|23": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|23": [
+0.649431,
+2273.01,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|23": [
+0.785714,
+2750.0,
+[
+"FEED"
+]
+],
+"Extruder 52|23": [
+0.475714,
+3330.0,
+[
+"FEED"
+]
+],
+"Extruder 35|24": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|24": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|24": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|24": [
+0.286286,
+2004.0,
+[
+"FEED"
+]
+],
+"Extruder 35|25": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|25": [
+0.4455,
+1559.25,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|25": [
+0.357143,
+1250.0,
+[
+"FEED"
+]
+],
+"Extruder 52|25": [
+0.475714,
+3330.0,
+[
+"FEED"
+]
+],
+"Extruder 35|26": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|26": [
+0.453,
+1585.5,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|26": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|26": [
+0.023786,
+166.5,
+[
+"FEED"
+]
+],
+"Extruder 35|27": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|27": [
+0.445671,
+1559.85,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|27": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|27": [
+0.475714,
+3330.0,
+[
+"FEED"
+]
+],
+"Extruder 35|28": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|28": [
+0.195669,
+684.84,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|28": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|28": [
+0.094286,
+660.0,
+[
+"FEED"
+]
+],
+"Extruder 35|29": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|29": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|29": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|29": [
+0.475714,
+3330.0,
+[
+"FEED"
+]
+],
+"Extruder 35|30": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|30": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|30": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|30": [
+0.28548,
+1998.36,
+[
+"FEED"
+]
+],
+"Extruder 35|31": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|31": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|31": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|31": [
+0.438639,
+3070.47,
+[
+"FEED"
+]
+],
+"Extruder 35|32": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|32": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|32": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|32": [
+0.077164,
+540.15,
+[]
+],
+"Extruder 35|33": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|33": [
+0.340777,
+1192.72,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|33": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|33": [
+0.239999,
+1679.992,
+[]
+],
+"Extruder 35|34": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|34": [
+0.280891,
+983.12,
+[
+"FEED"
+]
+],
+"Extruder 51|34": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|34": [
+0.117345,
+694.6,
+[
+"FEED"
+]
+],
+"Extruder 35|35": [
+0.04484,
+112.1,
+[
+"LIMIT"
+]
+],
+"Extruder 22|35": [
+0.463486,
+1622.2,
+[
+"FEED"
+]
+],
+"Extruder 51|35": [
+0.010671,
+61.36,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 52|35": [
+0.186888,
+1181.4,
+[
+"FEED"
+]
+],
+"Extruder 35|36": [
+0.22686,
+567.15,
+[
+"LIMIT"
+]
+],
+"Extruder 22|36": [
+0.278446,
+974.56,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|36": [
+0.005155,
+29.64,
+[
+"LIMIT"
+]
+],
+"Extruder 52|36": [
+0.070404,
+406.51,
+[
+"FEED"
+]
+],
+"Extruder 35|37": [
+0.0228,
+57.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|37": [
+0.404971,
+1417.4,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|37": [
+0.054261,
+312.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 52|37": [
+0.309617,
+2040.5,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|38": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 22|38": [
+0.579354,
+2027.74,
+[
+"FEED"
+]
+],
+"Extruder 51|38": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|38": [
+0.311818,
+1715.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|39": [
+0.206815,
+517.0375,
+[
+"FEED"
+]
+],
+"Extruder 22|39": [
+0.160309,
+561.08,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|39": [
+0.063304,
+364.0,
+[
+"FEED"
+]
+],
+"Extruder 52|39": [
+0.282453,
+1553.49,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|40": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 22|40": [
+0.307691,
+1076.92,
+[
+"FEED"
+]
+],
+"Extruder 51|40": [
+0.030883,
+177.58,
+[
+"FEED"
+]
+],
+"Extruder 52|40": [
+0.045455,
+250.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|41": [
+0.171,
+427.5,
+[
+"FEED"
+]
+],
+"Extruder 22|41": [
+0.262057,
+917.2,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|41": [
+0.049219,
+283.01,
+[
+"FEED"
+]
+],
+"Extruder 52|41": [
+0.159091,
+875.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|42": [
+0.171,
+427.5,
+[
+"FEED"
+]
+],
+"Extruder 22|42": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|42": [
+0.0,
+0.0,
+[
+"FEED"
+]
+],
+"Extruder 52|42": [
+0.077614,
+426.875,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 35|43": [
+0.119415,
+298.5375,
+[
+"BAL"
+]
+],
+"Extruder 22|43": [
+0.468,
+1638.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|43": [
+0.040696,
+234.0,
+[
+"FEED"
+]
+],
+"Extruder 52|43": [
+0.123693,
+680.3125,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 22|44": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 51|44": [
+0.040696,
+234.0,
+[
+"FEED"
+]
+],
+"Extruder 52|44": [
+0.0,
+0.0,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 22|45": [
+0.0988,
+345.8,
+[
+"LIMIT"
+]
+],
+"Extruder 51|45": [
+0.028419,
+163.41,
+[]
+],
+"Extruder 52|45": [
+0.102273,
+562.5,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 22|46": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 52|46": [
+0.102273,
+562.5,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 22|47": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 52|47": [
+0.240511,
+1322.8125,
+[
+"FEED",
+"LIMIT"
+]
+],
+"Extruder 22|48": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 52|48": [
+0.66,
+4620.0,
+[
+"FEED"
+]
+],
+"Extruder 22|49": [
+0.0,
+0.0,
+[
+"LIMIT"
+]
+],
+"Extruder 52|49": [
+0.744545,
+5085.0,
+[
+"FEED"
+]
+],
+"Extruder 22|50": [
+0.303486,
+1062.2,
+[]
+],
+"Extruder 52|50": [
+0.744545,
+5085.0,
+[
+"FEED"
+]
+],
+"Extruder 52|51": [
+0.461688,
+3105.0,
+[
+"FEED"
+]
+],
+"Extruder 52|52": [
+0.367403,
+2445.0,
+[
+"FEED"
+]
+],
+"Extruder 52|53": [
+0.311039,
+2135.0,
+[
+"FEED"
+]
+],
+"Extruder 52|54": [
+0.282857,
+1980.0,
+[
+"FEED"
+]
+],
+"Extruder 52|55": [
+0.094286,
+660.0,
+[]
+]
+}
+}

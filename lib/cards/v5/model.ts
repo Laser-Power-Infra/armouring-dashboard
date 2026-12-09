@@ -4,6 +4,21 @@ import type { Card5Data } from "./data.ts";
 import { addDays, asOf, dayIndex, dddDMon, dMon, esc, one, TO_CONFIRM, type Action } from "./html.ts";
 
 export type LoadCode = "BOTTLENECK" | "NO_WORK" | "LOW" | "NORMAL";
+export type Shift = "D+N" | "D" | "?" | "";
+/** render.py load(): the slowest step of a Card No. 3 issue when none is stored, and its four load texts. */
+export const NO3_BOTTLENECK = "Armouring 5";
+const NO3_LOAD: Record<LoadCode, string> = { BOTTLENECK: "Slowest step", NO_WORK: "No work", LOW: "Low", NORMAL: "Normal" };
+/** MD 02-Dec-26: AB cable laying on Skip 1602 runs the day shift only (render.py DAY_ONLY). */
+export const DAY_ONLY = new Set(["Skip 1602"]);
+/** render.py shift_code: the shifts of one machine day from its rows' labels – "D" when a row says "Day shift only" and
+ * none says "n shifts" (Skip 1602 always), else "D+N"; "" = no job that day. */
+export function shiftCode(machine: string, rows: Pick<PlanRow, "qty" | "feedStatus" | "labels">[], wd = false): Shift {
+  const rs = rows.filter((r) => r.feedStatus !== "halt" && (r.qty > 0 || wd));
+  if (!rs.length) return "";
+  if (DAY_ONLY.has(machine)) return "D";
+  const labels = rs.flatMap((r) => r.labels ?? []);
+  return labels.includes("Day shift only") && !labels.some((l) => l.endsWith("shifts")) ? "D" : "D+N";
+}
 export type MachineView = {
   seq: number; name: string; grp: string; section: string; shift: string;
   /** Every stored row of the machine in rowNo order (halt rows included). */
@@ -16,6 +31,8 @@ export type MachineView = {
   planned: string;
   unit: string;
   qtyByDay: Map<string, number>;
+  /** Card No. 3 issues (issue.checks set): the shift of each working day from the row labels. */
+  shiftByDay: Map<string, Shift> | null;
   load: LoadCode;
   loadLabel: string;
   /** Men per shift as printed; `menTbc` = "to confirm" (orange). */
@@ -47,14 +64,16 @@ export const feedFromText = (f: Feed, jobDay?: string) => {
 export function buildModel(d: Card5Data) {
   const { issue, jobs, r2 } = d;
   const d0 = issue.d0;
+  /** Built by the Card No. 3 planner: rows carry plan.py's labels and the issue its cover checks. */
+  const no3 = issue.checks != null;
   const work = jobs.filter((j) => j.qty > 0);
   const periodEnd = issue.periodEnd ?? (work.map((j) => j.day).sort().at(-1) ?? d0);
   const nDays = dayIndex(periodEnd, d0) + 1;
   const days = Array.from({ length: nDays }, (_, i) => addDays(d0, i));
   const label = (k: string, fallback = "") => r2.label.get(k) ?? fallback;
-  const lowDays = Number(label("format:lowLoadDays", "3"));
+  const lowDays = no3 ? 3 : Number(label("format:lowLoadDays", "3"));
   const byTime = `${dMon(d0)} ${label("format:actionByTime", "08:00")}`;
-  const bottleneck = issue.bottleneck;
+  const bottleneck = no3 ? (issue.bottleneck ?? NO3_BOTTLENECK) : issue.bottleneck;
   const feedLabel = (code: string) => label(`feed:${code}`, code);
   const actionLabel = (code: string) => label(`action:${code}`, code);
   const owner = (code: string) => r2.owners.get(code) ?? TO_CONFIRM;
@@ -71,6 +90,9 @@ export function buildModel(d: Card5Data) {
     const qtyByDay = new Map<string, number>();
     for (const j of live) qtyByDay.set(j.day, (qtyByDay.get(j.day) ?? 0) + j.qty);
     const unit = live[0]?.unit ?? "";
+    const byDay = Map.groupBy(rows, (j) => j.day);
+    // A WD machine with no row of its own on a working day draws wire for the day shift only (render.py MACH).
+    const shiftByDay = no3 ? new Map([...workDays].map((day): [string, Shift] => [day, byDay.has(day) ? shiftCode(c.machine, byDay.get(day)!, isWd) || (isWd ? "D" : "") : isWd ? "D" : ""])) : null;
     const load: LoadCode = c.machine === bottleneck ? "BOTTLENECK" : workDays.size === 0 ? "NO_WORK" : workDays.size <= lowDays ? "LOW" : "NORMAL";
     const menN = d.men[c.machine];
     const men = menN != null ? String(menN) : workDays.size === 0 ? "–" : TO_CONFIRM;
@@ -101,7 +123,7 @@ export function buildModel(d: Card5Data) {
       seq: c.seq, name: c.machine, grp: c.grp, section: c.section, shift: c.shift, rows, isWd, workDays,
       workingDays: workDays.size, jobLines: live.length,
       planned: isWd || !live.length ? "–" : one(live.reduce((s, j) => s + j.qty, 0)),
-      unit, qtyByDay, load, loadLabel: label(`load:${load}`, load), men, menTbc: men === TO_CONFIRM, feedFrom, actions,
+      unit, qtyByDay, shiftByDay, load, loadLabel: no3 ? NO3_LOAD[load] : label(`load:${load}`, load), men, menTbc: men === TO_CONFIRM, feedFrom, actions,
     };
   });
 
@@ -121,7 +143,9 @@ export function buildModel(d: Card5Data) {
   };
 
   return {
-    d, issue, d0, periodEnd, nDays, days, machines, bottleneck, counts, byTime, label, feedLabel, actionLabel, owner,
+    d, issue, d0, periodEnd, nDays, days, machines, bottleneck, counts, byTime, label, feedLabel, actionLabel, owner, no3,
+    /** "SFG data as of" (MD 09-Dec-26, A1): the cover checks' time, else the SFG pull of the issue; null = not known. */
+    sfgAsOf: (issue.checks?.sfgAsOf ? (asOf(issue.checks.sfgAsOf) ?? issue.checks.sfgAsOf) : null) ?? asOf(issue.s8PulledAt),
     watermark: label("format:watermark", "FOR REVIEW PURPOSE ONLY"),
     /** "Data as of": the SFG pull, "dd-Mon-yy HH:mm"; null = not known. */
     asOf: asOf(issue.s8PulledAt),

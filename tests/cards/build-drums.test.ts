@@ -47,13 +47,13 @@ describe("drum need from the plan", () => {
     ]);
   });
 
-  it("rounds halves up on a day, rounds up on the order's last day, and uses stock first per drum code", () => {
+  it("rounds up every day (drum_asm.py: ceil of metres so far ÷ packing length) and uses stock first per drum code", () => {
     const { need, stock } = planDrums(sheath, grids(), D0, drums);
-    // 267: 1.4 → 1 drum, then 2.6 → 3 on its last day (2 more). 268: 1.5 → 2, then 1.7 → 2 (nothing more).
+    // 267: 1.4 → 2 drums, then 2.6 → 3 (1 more). 268: 1.5 → 2, then 1.7 → 2 (nothing more).
     expect(need.map((r) => [r.rowNo, r.readyBy, r.usedOn, r.prodOrder, r.drumsNeeded, r.fromStock, r.toAssemble, r.late])).toEqual([
-      [0, "2026-11-23", "2026-11-27", "P726Y-00267", 1, 1, 0, false],
-      [1, "2026-11-23", "2026-11-27", "P726Y-00268", 2, 2, 0, false],
-      [2, "2026-11-24", "2026-11-28", "P726Y-00267", 2, 0, 2, false],
+      [0, "2026-11-23", "2026-11-27", "P726Y-00267", 2, 2, 0, false],
+      [1, "2026-11-23", "2026-11-27", "P726Y-00268", 2, 1, 1, false],
+      [2, "2026-11-24", "2026-11-28", "P726Y-00267", 1, 0, 1, false],
     ]);
     expect(need[0]).toMatchObject({ drumSize: "84×35×38×3 + extra segment", drumCode: "A", partyCable: "Laser · 3C×300", lot: "PL-1", note: null });
     // The stock sheet by drum code: a row with no code is skipped, an empty stock cell is not known, text is not a number.
@@ -126,8 +126,8 @@ describe("what changed since the previous issue", () => {
     expect(c).toEqual({
       name: "24-Nov Rev 1", prevName: "23-Nov Rev 1", note: "No 84″ drums left.", upTo: "8 Dec", toMake: 5, prevToMake: 2,
       rows: [
-        { order: "Laser · 3C×300 (267)", size: "84×35×38×3", known: true, prev: "2 drums, 24 Nov", now: "3 drums, 24 Nov (1 late)" },
-        { order: "Laser · 3C×300 (268)", size: "84×35×38×3", known: true, prev: "none", now: "2 drums (2 late)" },
+        { order: "Laser · 3C×300 (267)", size: "84×35×38×3", known: true, prev: "1 drum, 24 Nov", now: "3 drums, 24 Nov (2 late)" },
+        { order: "Laser · 3C×300 (268)", size: "84×35×38×3", known: true, prev: "1 drum, 23 Nov", now: "2 drums (2 late)" },
         { order: "Laser · 3C×300 (999)", size: MISSING, known: false, prev: "none", now: "none" },
       ],
     });

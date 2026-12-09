@@ -2,7 +2,7 @@
 // assemble and their flanges (Card 4 guide v1, 4.1), with the drum size source update of 24-Nov-26: each order's
 // drum comes from the RAW MATERIALS REQUIREMENT sheet (table RaccoonDrum), and S7 gives stock and flanges by drum code.
 import { batchGet } from "../sheets/client.ts";
-import { addDays } from "./calendar.ts";
+import { addDays, dayIndex } from "./calendar.ts";
 import { DRUM_DAYS, heldUp, MISSING, raccoonNote } from "./drums.ts";
 import { codeOf, parseDrumStock, type Day, type DrumAssemblyRow, type DrumNeedRow, type DrumStockRow, type PlanRow } from "./sheet.ts";
 
@@ -31,9 +31,21 @@ const whole = (n: number | null) => (n === null ? null : Math.round(n));
 export const sizeText = (s: string) =>
   s.replace(/\s+/g, " ").trim().replace(/^DRUM -? ?/i, "").replace(/ X /gi, "×").replace(/\+ EXTRA SEGMENT/i, "+ extra segment").replace(/ - RDSO/i, " RDSO");
 
-const kind = (r: PlanRow) => (r.feedStatus === "drum" ? "raccoon" : (r.machine === "Extruder 51" || r.machine === "Extruder 52") && r.sizeCore === "OUTER sheath" ? "cable" : null);
+/** The last stage of a cable on its FG drum (drumj.py): on a Card No. 3 row (it carries `labels`) the job "Outer sheath"
+ * on any machine or "AB cable laying" (Skip 1602); rows of the older planner say "OUTER sheath" in the core column of
+ * Extruder 51 / 52. */
+const CABLE_JOBS = new Set(["Outer sheath", "AB cable laying"]);
+const isCable = (r: PlanRow) =>
+  Array.isArray(r.labels) ? CABLE_JOBS.has(r.job) : (r.machine === "Extruder 51" || r.machine === "Extruder 52") && r.sizeCore === "OUTER sheath";
+const kind = (r: PlanRow) => (r.feedStatus === "drum" ? "raccoon" : isCable(r) ? "cable" : null);
 
-export function planDrums(plan: PlanRow[], g: DrumGrids, d0: Day, drums: OrderDrum[]): { need: DrumNeedRow[]; assembly: DrumAssemblyRow[]; stock: DrumStockRow[] } {
+/**
+ * `days`: how many days from day 0 a drum may be due ready and still be counted. Default: the whole card period for a
+ * Card No. 3 plan (its rows carry `labels`, drum_asm.py), else the 15 days of the Card 3 / 4 guides.
+ */
+export function planDrums(plan: PlanRow[], g: DrumGrids, d0: Day, drums: OrderDrum[], days?: number): { need: DrumNeedRow[]; assembly: DrumAssemblyRow[]; stock: DrumStockRow[] } {
+  const lastDay = plan.reduce((a, r) => (r.day > a ? r.day : a), d0);
+  const window = days ?? (plan.some((r) => Array.isArray(r.labels)) ? dayIndex(lastDay, d0) + 1 : DRUM_DAYS);
   // One row per drum code (the table's key); figures are whole numbers.
   let parsed: DrumStockRow[];
   try {
@@ -46,14 +58,13 @@ export function planDrums(plan: PlanRow[], g: DrumGrids, d0: Day, drums: OrderDr
 
   // Guide 4.1 steps 1–4. Sorting keeps the plan's order within a day.
   const picked = plan.filter(kind).sort((a, b) => a.day.localeCompare(b.day));
-  const lastSheath = new Map(picked.filter((r) => kind(r) === "cable").map((r) => [r.prodOrder, r.day]));
   const cum = new Map<string, number>();
   const counted = new Map<string, number>();
   const rows = picked.flatMap((r): Omit<DrumNeedRow, "rowNo">[] | DrumNeedRow[] => {
     const drum = drumOf.get(r.prodOrder);
     const raccoon = kind(r) === "raccoon";
     const readyBy = addDays(r.day, raccoon ? -1 : -4);
-    if (readyBy >= addDays(d0, DRUM_DAYS)) return [];
+    if (readyBy >= addDays(d0, window)) return [];
     const base = { version: "", rowNo: 0, usedOn: r.day, readyBy, late: readyBy < d0, fromStock: 0, toAssemble: 0, prodOrder: r.prodOrder, partyCable: r.partyCable, lot: r.lot };
     // No drum in the RM sheet: no drums counted. One row of 0 drums is kept so Card 3 can list the order (MISSING).
     if (!drum) {
@@ -63,13 +74,14 @@ export function planDrums(plan: PlanRow[], g: DrumGrids, d0: Day, drums: OrderDr
     }
     const km = (cum.get(r.prodOrder) ?? 0) + r.qty;
     cum.set(r.prodOrder, km);
-    // 1e-9: quantities are decimals, so 0.3 / 0.2 must count as 1.5 and not as 1.4999….
-    const n = km / drum.drumKm;
-    const total = raccoon || r.day === lastSheath.get(r.prodOrder) ? Math.ceil(n - 1e-9) : Math.round(n + 1e-9);
+    // drum_asm.py: drums so far = ceil(metres so far ÷ packing length), every day; rounded to 6 dp first so that
+    // 0.3 / 0.1 counts as 3 and not as 3.0000…04.
+    const total = Math.ceil(Math.round((km / drum.drumKm) * 1e6) / 1e6);
     const drumsNeeded = total - (counted.get(r.prodOrder) ?? 0);
     if (drumsNeeded <= 0) return [];
     counted.set(r.prodOrder, total);
-    return [{ ...base, drumSize: drum.drumSize, drumCode: drum.drumCode, drumsNeeded, note: raccoon ? raccoonNote(r.machine) : null }];
+    // AB cable is wound on its drum at laying: the note names the job, as the drum card prints "used on".
+    return [{ ...base, drumSize: drum.drumSize, drumCode: drum.drumCode, drumsNeeded, note: raccoon ? raccoonNote(r.machine) : r.job === "AB cable laying" ? `AB cable laying: ${r.machine}` : null }];
   });
 
   // Step 5, stock first, in the row order of the guide, per drum code (a code not in S7 has none).

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isPlant } from "@/lib/plants";
 import { useEffect, useRef, useState } from "react";
@@ -318,9 +319,9 @@ function Widget() {
           ) : !menu.signedIn ? (
             <div className="flex flex-1 flex-col items-start justify-center gap-3 p-6">
               <p className="text-body">Sign in to ask about the plan, the cards and the rules.</p>
-              <a href="/login" className={buttonClass("primary")}>
+              <Link href="/login" className={buttonClass("primary")}>
                 Sign in
-              </a>
+              </Link>
             </div>
           ) : tab === "ask" ? (
             <>

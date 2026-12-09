@@ -1,6 +1,7 @@
 // Card 1 of 8 – Summary, in the Card No. 3 layout (1_KGP_Summary_Card_No3, 08-Dec-26): tiles and actions on page 1,
 // then the parts of the card, what is not planned, the values to confirm and the sources.
 import { dMon, esc, TO_CONFIRM, type Action } from "./html.ts";
+import { XCAP } from "../no3/plan.ts";
 import type { Model } from "./model.ts";
 import { actionPanel, actionRef, b, chunk, doc, h2, sub, table, td, tiles, tr, type Col, type PageHead } from "./no3.ts";
 
@@ -20,13 +21,15 @@ export function renderSummary(m: Model): string {
   const noBom = d.toConfirm.filter((t) => t.field === "BOM");
   const parts = 3 + d.r2.sections.length;
   const slowest = machines.find((mv) => mv.name === m.bottleneck);
+  const checks = m.issue.checks ?? null;
+  const num = (n: number) => td(String(n), "r");
 
   const tileRows =
     tiles([
       { lab: "Period from", val: dMon(m.d0) },
       { lab: "Period to", val: dMon(m.periodEnd) },
       { lab: "Days", val: String(m.nDays) },
-      { lab: "Data as of", val: m.asOf ?? TO_CONFIRM, sub: "SFG · Club & Run" },
+      { lab: "Data as of", val: m.sfgAsOf ?? TO_CONFIRM, sub: "SFG · Club & Run" },
       { lab: "Card parts", val: String(parts), sub: "files" },
       { lab: "Machines working", val: String(c.working), sub: `of ${machines.length}` },
       { lab: "Job lines", val: String(c.n), sub: "checked" },
@@ -43,11 +46,50 @@ export function renderSummary(m: Model): string {
 
   const actions: Action[] = [
     ...confirm.map((t) => ({ item: [t.machine, t.orderRef].filter((x) => !noMachine(x)).join(" · "), action: `${m.actionLabel("CONFIRM")} · ${t.field} · ${t.valueUsed}`, who: t.who, by: m.byTime })),
+    // Card No. 3 (render.py): the proposed rules and the card itself go to the MD.
+    ...(checks ? [{ item: "Proposed rules", action: `OK / change · ${checks.proposed.length} rules`, who: "MD", by: m.byTime }] : []),
     // A card still under review is approved before it is issued.
-    ...(m.issue.review ? [{ item: `Production Card No. ${m.issue.cardNo ?? "–"}`, action: m.actionLabel("REVIEW_ISSUE"), who: m.owner("REVIEW_ISSUE"), by: m.byTime }] : []),
+    ...(checks
+      ? [{ item: `Production Card No. ${m.issue.cardNo ?? "–"}`, action: "Review · approve for issue", who: "MD", by: m.byTime }]
+      : m.issue.review
+        ? [{ item: `Production Card No. ${m.issue.cardNo ?? "–"}`, action: m.actionLabel("REVIEW_ISSUE"), who: m.owner("REVIEW_ISSUE"), by: m.byTime }]
+        : []),
   ];
 
-  const num = (n: number) => td(String(n), "r");
+  // Card No. 3 cover checks (render.py "# 1 Summary"); none on an issue built before them.
+  const lotCheck = checks
+    ? h2("Club & Run lot run order check") +
+      (checks.lotBreaks.length ? `<p class="sub">${b("LOT ORDER BREAK – card not issued", "cr")}</p>` : "") +
+      table(
+        [{ head: "Machine", w: 16 }, { head: "Stage", w: 14 }, { head: "Date", w: 12 }, { head: "Order run", w: 20 }, { head: "After later lot", w: 26 }, { head: "Result", w: 12 }],
+        checks.lotBreaks.length
+          ? checks.lotBreaks.map((x) => tr([td(esc(x.machine)), td(esc(x.stage)), td(esc(x.day)), td(esc(x.order)), td(esc(x.after)), td(b("ERROR", "cr"))]))
+          : [tr([`<td colspan="6">${esc("Breaks: 0 · Laying · Armouring · Inner · Outer · OK")}</td>`])],
+      )
+    : "";
+  const capText = (machine: string) => Object.entries(XCAP[machine] ?? {}).map(([k, v]) => `${k} ${v} t`).join(" · ") || TO_CONFIRM;
+  const extruderCheck = checks
+    ? h2("Extruder capacity check · planned compound against MD t / day") +
+      table(
+        [
+          { head: "Machine", w: 11 }, { head: "MD capacity / day", w: 15 }, { head: "Working days", w: 9, cls: "r" }, { head: "Planned t / day", w: 10, cls: "r" }, { head: "Days full", w: 8, cls: "r" },
+          { head: "Days below · feed", w: 11, cls: "r" }, { head: "Days below · proposed stock limit", w: 15, cls: "r" }, { head: "Days below · other", w: 11, cls: "r" }, { head: "Result", w: 10 },
+        ],
+        checks.extruders.map((x) =>
+          tr([td(esc(x.machine)), td(esc(capText(x.machine))), num(x.days), td(x.tPerDay.toFixed(2), "r"), num(x.full), num(x.feed), num(x.limit), num(x.error), td(x.limit + x.error ? b("ERROR", "cr") : b("OK"))]),
+        ),
+      )
+    : "";
+  const proposed = checks
+    ? h2("Proposed rules – not MD rules · awaiting MD OK") +
+      table(
+        [{ head: "#", w: 4 }, { head: "Machine · rule", w: 62 }, { head: "Value used", w: 20 }, { head: "Status", w: 14 }],
+        checks.proposed.map((x, i) => tr([td(String(i + 1)), td(esc(x.where)), td(esc(x.value)), td(b("Proposed"))])),
+      )
+    : "";
+  /** Rows the two checks take on page 2, so the to-confirm table there is cut shorter. */
+  const checkRows = checks ? Math.max(1, checks.lotBreaks.length) + checks.extruders.length + 4 : 0;
+
   const partRows = [
     tr([td(b("Summary")), td(esc(m.label("for:Summary", TO_CONFIRM))), td(""), td(""), td(""), td("")]),
     tr([td(b("All machines at a glance")), td(esc(m.label("for:All machines at a glance", TO_CONFIRM))), td(""), td(""), td(""), td("")]),
@@ -75,7 +117,7 @@ export function renderSummary(m: Model): string {
     // No machine: the order stands in the first column and what it is about in the second, as the issued card prints it.
     tr([td(String(i + 1)), ...(noMachine(t.machine) ? [t.orderRef.split(" · ")[0], t.orderRef.split(" · ").slice(1).join(" · ")] : [t.machine, t.orderRef]).map((x) => td(esc(x))), td(esc(t.field)), td(esc(t.valueUsed)), td(esc(t.who))]),
   );
-  const first = Math.max(2, PAGE2_ROWS - partRows.length - Math.max(1, d.notPlanned.length));
+  const first = Math.max(2, PAGE2_ROWS - checkRows - partRows.length - Math.max(1, d.notPlanned.length));
   const rest = chunk(confirmRows.slice(first), CONFIRM_ROWS);
   const confirmTitle = "To confirm – values used on this card";
   const bomNote = noBom.length ? sub(`Note: not in ERP BOM, so material for these jobs is not counted: ${noBom.map((t) => `${t.machine} · ${t.orderRef}`).join("; ")}`) : "";
@@ -97,7 +139,7 @@ export function renderSummary(m: Model): string {
   const head: PageHead = { left: "Summary", forWho: responsible(m), title: "Summary", label: m.label("page:Summary") };
   return doc(m, `Summary – Production Card No. ${m.issue.cardNo ?? "–"}`, head, [
     tileRows + actionPanel(actions),
-    actionRef(1) + h2("Parts of this card") + partsTable + h2("Not planned on this card") + notPlanned + h2(confirmTitle) + table(CONFIRM_COLS, confirmRows.length ? confirmRows.slice(0, first) : dash(6)) + (confirmRows.length > first ? "" : bomNote),
-    ...rest.map((rows, i) => actionRef(1) + (rows.length ? h2(`${confirmTitle} (continued)`) + table(CONFIRM_COLS, rows) : "") + (i === rest.length - 1 ? (confirmRows.length > first ? bomNote : "") + h2("Sources") + sources : "")),
+    actionRef(1) + lotCheck + extruderCheck + h2("Parts of this card") + partsTable + h2("Not planned on this card") + notPlanned + h2(confirmTitle) + table(CONFIRM_COLS, confirmRows.length ? confirmRows.slice(0, first) : dash(6)) + (confirmRows.length > first ? "" : bomNote),
+    ...rest.map((rows, i) => actionRef(1) + (rows.length ? h2(`${confirmTitle} (continued)`) + table(CONFIRM_COLS, rows) : "") + (i === rest.length - 1 ? (confirmRows.length > first ? bomNote : "") + proposed + h2("Sources") + sources : "")),
   ]);
 }

@@ -5,7 +5,8 @@ import { batchGet } from "../sheets/client.ts";
 import { allocateLabour, readLabourSources, type LabourGrids } from "./build-labour.ts";
 import { planDrums, readDrumSources, type DrumGrids } from "./build-drums.ts";
 import { addDays, ddMonYy, dMon } from "./calendar.ts";
-import { planCard1, ppcOrders } from "./plan.ts";
+import { ppcOrders } from "./plan.ts";
+import { planCard3 } from "./no3/adapter.ts";
 import { parseSources, pullCheck, readSources, storeSources, type Grids } from "./sources.ts";
 import { readSfg, withClone } from "./clone.ts";
 import { latestRules, rulesToConfirm } from "./rules.ts";
@@ -203,7 +204,8 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOn
   // Day 0 = the day after the SFG pull (guide v4, 3); the pull is at most 18 hours old.
   const d0 = addDays((clubOnly ? null : /^\d{4}-\d{2}-\d{2}/.exec(pull.pulledAt)?.[0]) ?? new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10), 1);
   const rules = await latestRules(db);
-  const plan = planCard1(tables, d0, rules.rules);
+  // Card No. 3 planner (MD 09-Dec-26): plan.py of KGP_Card_No3_Reference_Logic.zip, ported line for line (lib/cards/no3).
+  const plan = planCard3(tables, d0, rules.rules, pull.pulledAt);
   const { rows } = plan;
   if (!plan.periodEnd) throw new Error("Cards not built: the plan has no job lines");
   const notPlanned = plan.notPlanned.map((n) => `${n.orderText}: ${n.reason}`);
@@ -223,7 +225,8 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOn
     attempt(async () => {
       const g = await readDrums();
       await db.syncRun.createMany({ data: [readOk("S7", "Drum Stock", g.stock)] });
-      return planDrums(rows, g, d0, tables.drums);
+      // Card No. 3 (drum_asm.py): drums for the whole card period, not 15 days.
+      return planDrums(rows, g, d0, tables.drums, plan.periodEnd ? Math.round((Date.parse(plan.periodEnd) - Date.parse(d0)) / 86_400_000) + 1 : undefined);
     }),
   ]);
   // Stored with the issue: two versions with the same fingerprint planned the same cards (the SFG pull time is left out).
@@ -242,7 +245,7 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOn
       const issue = await tx.cardIssue.create({
         data: {
           version, issueDate: date(d0), rev, d0: date(d0), s8PulledAt: pull.pulledAt, notPlanned, fingerprint, prevIssueId: prev?.id, issueNote: note.trim(), issuedBy: by ?? null, review: true, rosterName: men.ok?.rosterName, labourProblem: men.problem ?? men.ok?.warning, drumProblem: drums.problem,
-          cardNo, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts, snapshotId,
+          cardNo, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts, snapshotId, checks: plan.checks,
         },
       });
       const issueId = issue.id;

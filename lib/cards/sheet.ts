@@ -32,6 +32,9 @@ export type PlanRow = {
   jobSpec?: string | null;
   change?: boolean;
   feeds?: Feed[];
+  /** Card No. 3 (plan.py) row text: "Compound change", "Strip change", "Day shift only", "2 shifts", "FG drums n × …",
+   *  "then to Poly Park", "Priority · MD …". Empty or absent on rows from before it. */
+  labels?: string[];
 };
 /** One feed of a job (guides v1, 3.2). Days are yyyy-mm-dd, or a fixed text ("1 day"). */
 export type Feed = {

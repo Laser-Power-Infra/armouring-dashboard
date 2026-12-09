@@ -14,3 +14,14 @@ npm test
 Google OAuth: add `http://localhost:3000/api/auth/callback/google` as an authorised redirect URI. Only verified `ALLOWED_GOOGLE_DOMAIN` accounts can sign in.
 
 Database (Prisma + Neon) is not set up yet.
+
+## Data sources
+
+Every source a card or page plans from, with the date it was taken in and its approval (MD rule: no data source
+without MD approval written here).
+
+| Source | Used for | Since | Approval |
+|---|---|---|---|
+| Club & Run sheet (KGP Production Lots – Club & Run Together), Lots and Orders tabs | Lots, decimal run order (Lots column A), approved lots | 09-Dec-26 (decimal run order) | Confirmed by Puja; MD approval pending |
+| SFG Data API (order lines, BOM, drums from the RAW MATERIALS REQUIREMENT data) | Balances = net − done per order, stage and size; BOM kg per km; FG drum size and metres | 09-Dec-26 (Card No. 3 planner) | Confirmed by Puja; MD approval pending |
+| `prisma/data/kgp_card3_routes.json` – seeded from KGP_Card_No3_Reference_Logic.zip (data.py, routes.csv, plan.py), `docs/` | Machine of each order at each stage, Sioplas 4 sequence, ACSR first orders, MD priorities, holds | 09-Dec-26 | Confirmed by Puja; MD approval pending |

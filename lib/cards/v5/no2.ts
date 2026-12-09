@@ -1,12 +1,11 @@
 // Parts 4–8 in the Card No. 3 layout (Production_Card_No3_HTML_Parts_1-8, 08-Dec-26): per section the process-head card,
 // one machine card per working machine and the inspection card. Fixed wording is kept as issued; every value comes from
 // the stored issue (plan rows, men) and the R2 tables (sections, machines, rates, labels, owners).
-import { ddMonYy } from "../calendar.ts";
 import type { PlanRow } from "../sheet.ts";
 import { CHECKS } from "./checks.ts";
 import { addDays, esc, one, TO_CONFIRM, type Action } from "./html.ts";
 import type { MachineView, Model } from "./model.ts";
-import { actionPanel, actionRef, b, C3, dd, doc, h2, NO3_CSS, sub, table, td, tr, type Col } from "./no3.ts";
+import { actionPanel, actionRef, b, C3, dd, doc, h2, NO3_CSS, runheadRight, sub, table, td, tr, type Col } from "./no3.ts";
 import { CARD5_CSS } from "./style.ts";
 
 type Section = Model["d"]["r2"]["sections"][number];
@@ -160,8 +159,7 @@ export function renderSectionHead(m: Model, no: number): string {
 type Sheet = { left: string; forWho: string; /** The date box, built HTML. */ tile: string; tileColour?: string; title: string; sub: string; label: string; body: string };
 /** A card file of portrait sheets: orange "For:" bar, the date box at the right of the title, navy label. */
 function sheets(m: Model, fileTitle: string, list: Sheet[]) {
-  const club = m.d.readAt.club;
-  const right = `Kharagpur · issued ${ddMonYy(m.d.issue.issueDate)}${club ? ` · Club &amp; Run data ${esc(club)}` : ""}`;
+  const right = runheadRight(m);
   const pages = list.map(
     (p, i) => `<section class="page port">${m.issue.review ? `<div class="wm">${esc(m.watermark)}</div>` : ""}
 <header class="runhead" style="font-size:7.6pt;gap:6pt"><span>${esc(p.left)} · Production Card No. ${m.issue.cardNo ?? "–"} · Page ${i + 1} of ${list.length}</span><span>${right}</span></header>
@@ -180,8 +178,22 @@ const span7 = (text: string, cls: string) => `<span class="w7 ${cls}">${esc(text
 const info = (rows: [string, string][], vars: string) =>
   `<table style="${vars}"><colgroup><col style="width:20.7%"><col></colgroup><tbody>${rows.map(([k, v]) => tr([td(b(k), "", `background:${C3.total}`), td(v)])).join("")}</tbody></table>`;
 
-/** Machines with a machine card: every machine of the section with a job line (WD machines run to the machines they feed). */
-export const machineCards = (m: Model, no: number) => sectionOf(m, no).list.filter((mv) => !mv.isWd && mv.jobLines > 0);
+/** No machine card (Card No. 3, PARTS 1-14): the wire drawing machines run to the machines they feed, Boiler 7 cures what Sioplas 4 made. */
+const NO_MACHINE_CARD = new Set(["WD14", "WD17", "Boiler 7"]);
+/** Machines with a machine card: every machine of the section with a job line, but the WD machines and Boiler 7. */
+export const machineCards = (m: Model, no: number) => sectionOf(m, no).list.filter((mv) => !mv.isWd && !NO_MACHINE_CARD.has(mv.name) && mv.jobLines > 0);
+
+/** mcard.py: one action per row label of the day – "<machine> · <order>", the label (FG drums without "· assemble …"),
+ * the shift supervisor, the same date. Duplicates removed. */
+const labelActions = (mv: MachineView, rows: PlanRow[], date: string): Action[] => {
+  const out: Action[] = [];
+  for (const j of rows)
+    for (const l of j.labels ?? []) {
+      const a = { item: `${mv.name} · ${j.prodOrder}`, action: l.split(" · assemble")[0], who: "Shift supervisor", by: date };
+      if (!out.some((x) => x.item === a.item && x.action === a.action)) out.push(a);
+    }
+  return out;
+};
 
 export function renderMachineCard(m: Model, no: number, name: string): string {
   const { s } = sectionOf(m, no);
@@ -197,8 +209,13 @@ export function renderMachineCard(m: Model, no: number, name: string): string {
       { item: mv.name, action: "Run jobs · order below", who: "Machine operator", by: date },
       { item: mv.name, action: "Tick · actual qty · stoppage", who: "Machine operator", by: `${date} · shift end` },
       { item: mv.name, action: "Check · sign · ERP entry", who: "Shift supervisor", by: `${date} · shift end` },
-      ...(chg.has(day) ? uniq(rows.map(spec)).map((x) => ({ item: mv.name, action: `${m.actionLabel("SETUP_CHANGE")} · ${x}`, who: m.owner("SETUP_CHANGE"), by: date })) : []),
-      ...rows.filter((j) => j.drumNote).map((j) => ({ item: `${mv.name} · ${j.prodOrder}`, action: j.drumNote!, who: m.owner("ASSEMBLE_FG_DRUM"), by: dd(addDays(day, -1)) })),
+      // A Card No. 3 issue: the row labels; an older issue: job changes and FG drums.
+      ...(m.no3
+        ? labelActions(mv, rows, date)
+        : [
+            ...(chg.has(day) ? uniq(rows.map(spec)).map((x) => ({ item: mv.name, action: `${m.actionLabel("SETUP_CHANGE")} · ${x}`, who: m.owner("SETUP_CHANGE"), by: date })) : []),
+            ...rows.filter((j) => j.drumNote).map((j) => ({ item: `${mv.name} · ${j.prodOrder}`, action: j.drumNote!, who: m.owner("ASSEMBLE_FG_DRUM"), by: dd(addDays(day, -1)) })),
+          ]),
       ...(m.d.issue.halts ?? []).filter((h) => h.machine === mv.name && h.day === day).map((h) => ({ item: `${mv.name} · ${h.note}`, action: `${m.actionLabel("VOLTAGE_HALT")} · ${h.detail}`, who: m.owner("VOLTAGE_HALT"), by: date })),
     ];
     const totals = uniq(rows.map((j) => j.unit)).map((u) => `${qty(rows.filter((j) => j.unit === u).reduce((n, j) => n + j.qty, 0))} ${u}`).join(" · ");
@@ -235,6 +252,19 @@ export function renderMachineCard(m: Model, no: number, name: string): string {
 }
 
 // ---- 3 For inspection ----
+/** One job in "Planned today" as the issued inspection cards print it (insp_all.py): Drawing & Conductor order · party ·
+ * core; Insulation & Sheath order · party · job · core (none when "–"); Sioplas and Armouring order · party · job · qty;
+ * Laying order · party · qty. Party = the customer. */
+export function plannedToday(no: number, j: PlanRow) {
+  const who = j.customer && j.customer !== "–" ? j.customer : party(j);
+  const q = `${one(j.qty)} ${j.unit}`;
+  const parts =
+    no === 4 ? [j.prodOrder, who, j.sizeCore]
+    : no === 5 ? [j.prodOrder, who, spec(j), j.sizeCore === "–" ? "" : j.sizeCore]
+    : no === 7 ? [j.prodOrder, who, q]
+    : [j.prodOrder, who, spec(j), q];
+  return parts.filter(Boolean).join(" · ");
+}
 /** One page per day per machine of the section that has an inspection checklist (R2 machines.inspection) and works that day. */
 export function inspectionPages(m: Model, no: number) {
   const { list } = sectionOf(m, no);
@@ -249,7 +279,7 @@ export function inspectionPages(m: Model, no: number) {
         reviewBy: `${dd(addDays(day, 1))} · ${review}`,
         ...(mv.isWd
           ? { planLabel: "Feeds", planText: (m.d.workDaysFrom[mv.name] ?? []).filter((x) => m.machines.find((y) => y.name === x)?.workDays.has(day)).join(" · ") }
-          : { planLabel: "Planned today", planText: live(mv.rows.filter((j) => j.day === day)).map((j) => [j.prodOrder, j.customer ?? party(j), spec(j), j.sizeCore === "–" ? "" : j.sizeCore, `${one(j.qty)} ${j.unit}`].filter(Boolean).join(" · ")).join(" · ") }),
+          : { planLabel: "Planned today", planText: live(mv.rows.filter((j) => j.day === day)).map((j) => plannedToday(no, j)).join(" · ") }),
       })),
   );
 }
