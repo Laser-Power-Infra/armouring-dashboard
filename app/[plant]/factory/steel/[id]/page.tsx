@@ -21,8 +21,9 @@ export default async function CoilPage({ params }: PageProps<"/[plant]/factory/s
   if (!c) notFound();
   const back = `/${plant}/factory/steel`;
   return (
-    <FactoryShell plant={plant} page="/steel" title={`Coil ${c.coilNo}`} subtitle={[c.heatNo && `Heat ${c.heatNo}`, c.itemText, c.weightKg != null && `${c.weightKg} kg`, `saved by ${c.savedBy}`].filter(Boolean).join(" · ")} back={{ href: back, label: "Steel to bobbin" }}>
-      <Panel id="photos" title="Photos" subtitle={me?.admin && c.costUsd ? `Reading cost: $${c.costUsd.toFixed(3)}` : undefined} glyph="list">
+    <FactoryShell plant={plant} page="/steel" title={`Coil ${c.coilNo}`} back={{ href: back, label: "Steel to bobbin" }}>
+      <p className="-mt-4 text-md text-ink-2">{[c.heatNo && `Heat ${c.heatNo}`, c.itemText, c.weightKg != null && `${c.weightKg} kg`, `saved by ${c.savedBy}`].filter(Boolean).join(" · ")}</p>
+      <Panel id="photos" title="Photos" subtitle={me?.admin && c.costUsd ? `Reading cost: $${c.costUsd.toFixed(3)}` : undefined}>
         {c.photos.length ? (
           <div className="flex flex-wrap gap-3">
             {c.photos.map((p) => (
@@ -36,7 +37,7 @@ export default async function CoilPage({ params }: PageProps<"/[plant]/factory/s
           <p className="text-label text-ink-2">Typed without photos.</p>
         )}
       </Panel>
-      <Panel id="bobbins" title="Bobbins" subtitle="Lot from the Bobbin Log (latest row of each bobbin)." glyph="list">
+      <Panel id="bobbins" title="Bobbins" subtitle="Lot from the Bobbin Log (latest row of each bobbin).">
         <ul className="divide-y divide-line-2">
           {c.bobbins.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center gap-3 py-2 text-label">
@@ -48,7 +49,7 @@ export default async function CoilPage({ params }: PageProps<"/[plant]/factory/s
           {!c.bobbins.length && <li className="py-2 text-label text-ink-2">No bobbins entered.</li>}
         </ul>
       </Panel>
-      <Panel id="spool-lots" title="Spooling lots" subtitle="From the Spooling Production Log › Production Planning: what each lot is wound for." glyph="list">
+      <Panel id="spool-lots" title="Spooling lots" subtitle="From the Spooling Production Log › Production Planning: what each lot is wound for.">
         {c.spoolLots.length ? (
           <ul className="divide-y divide-line-2">
             {c.spoolLots.map((l) => (
@@ -66,7 +67,7 @@ export default async function CoilPage({ params }: PageProps<"/[plant]/factory/s
           <p className="text-label text-ink-2">No lot of these bobbins is in the Production Planning sheet copy yet.</p>
         )}
       </Panel>
-      <Panel id="orders" title="Orders in those lots" subtitle="Club & Run orders of each lot its bobbins went to." glyph="list">
+      <Panel id="orders" title="Orders in those lots" subtitle="Club & Run orders of each lot its bobbins went to.">
         {c.orders.length ? (
           <ul className="divide-y divide-line-2">
             {c.orders.map((o) => (

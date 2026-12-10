@@ -8,7 +8,7 @@ export default async function PlantLayout({ children, params }: LayoutProps<"/[p
   if (PLANTS[await plantOf(params)].status !== "demo") return children;
   return (
     <div className="flex flex-1 flex-col [--bar:2rem]">
-      <div role="note" className="sticky top-0 z-30 flex h-8 items-center justify-center bg-critical text-label font-semibold tracking-wide text-white print:hidden">
+      <div role="note" className="topbar sticky top-0 z-30 flex h-8 items-center justify-center bg-critical text-label font-semibold tracking-wide text-white print:hidden">
         {DEMO_LABEL}
       </div>
       {children}

@@ -168,7 +168,7 @@ export default async function DesignSystemPage() {
         </div>
       </Group>
 
-      <Panel id="ds-panel" title="Panel" subtitle="Title, icon, data-as-of time, then content" glyph="drum" asOf={asOf}>
+      <Panel id="ds-panel" title="Panel" subtitle="Title, icon, data-as-of time, then content" asOf={asOf}>
         <div className="grid gap-8 lg:grid-cols-2">
           <Bars
             label="Output by shift day"

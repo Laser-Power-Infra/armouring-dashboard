@@ -1,19 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PageHeader } from "@/components/ui/page-header";
 
-/** A Business Flow page: title in the brand blue, a short line on what it shows, then its blocks. */
-export function FlowPage({ title, subtitle, back, children }: { title: string; subtitle?: ReactNode; back?: { href: string; label: string }; children: ReactNode }) {
+/** A Business Flow page: the page header, then its blocks. */
+export function FlowPage({ title, subtitle, updated, back, actions, children }: { title: string; subtitle?: ReactNode; updated?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; children: ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-[1600px] flex-1 space-y-5 px-4 py-6 sm:px-6">
-      <div>
-        {back && (
-          <Link href={back.href} className="mb-2 inline-flex h-8 items-center text-label text-primary hover:underline">
-            ← {back.label}
-          </Link>
-        )}
-        <h1 className="text-page text-(--brand-blue)">{title}</h1>
-        {subtitle && <p className="mt-1 text-body text-ink-2">{subtitle}</p>}
-      </div>
+    <main className="w-full flex-1 space-y-6 px-4 py-6 sm:px-6">
+      <PageHeader title={title} subtitle={subtitle} updated={updated} back={back} actions={actions} />
       {children}
     </main>
   );

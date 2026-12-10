@@ -137,6 +137,7 @@ function RowInner<Row>({ row, placed, index, measure }: { row: Row; placed: Plac
           {cellContent(column, row)}
         </td>
       ))}
+      <td aria-hidden className="border-b bg-surface group-hover/row:bg-(--row-hover-bg)" />
     </tr>
   );
 }
@@ -168,7 +169,7 @@ function BodyInner<Row>({ rows, getRowId, scrollRef, placed, loading }: { rows: 
     <tbody className={cn("transition-opacity duration-(--dur-pop)", loading && "opacity-60")}>
       {padTop > 0 && (
         <tr aria-hidden>
-          <td colSpan={placed.length} style={{ height: padTop }} />
+          <td colSpan={placed.length + 1} style={{ height: padTop }} />
         </tr>
       )}
       {items.map((item) => (
@@ -176,7 +177,7 @@ function BodyInner<Row>({ rows, getRowId, scrollRef, placed, loading }: { rows: 
       ))}
       {padBottom > 0 && (
         <tr aria-hidden>
-          <td colSpan={placed.length} style={{ height: padBottom }} />
+          <td colSpan={placed.length + 1} style={{ height: padBottom }} />
         </tr>
       )}
     </tbody>
@@ -205,7 +206,7 @@ function Pagination({ total, page, pageSize, pageSizeOptions, onPageChange, onPa
         {fmt(from)}–{fmt(to)} of {fmt(total)} {noun}
         {loading && <Spinner className="size-3" />}
       </span>
-      <label className="flex items-center gap-1.5">
+      <label className="flex items-center gap-1.5 whitespace-nowrap">
         <span>Rows per page</span>
         <select className={cn(FIELD, "h-7 w-18 px-1.5 text-xs")} value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
           {pageSizeOptions.map((n) => (
@@ -409,10 +410,12 @@ export function DataTable<Row>({
       : [],
   );
   const filtered = chips.length > 0 || !!search?.value.trim();
+  // A short list shows only its rows (user, 10-Dec-26): search, column picker and paging appear once it outgrows a page.
+  const compact = !filtered && page === 1 && total <= Math.min(pageSize, 10) && !error;
 
   return (
     <section className="card flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface">
-      <div className="flex shrink-0 flex-wrap items-start gap-3 border-b px-3 py-2">
+      <div className={cn("flex shrink-0 flex-wrap items-start gap-3 border-b px-3 py-2", compact && !actions && "hidden")}>
         {search && (
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" aria-hidden />
@@ -429,7 +432,6 @@ export function DataTable<Row>({
           </div>
         )}
         <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-1.5">
-          {chips.length === 0 && <span className="text-xs text-ink-3">No filters. Use the filter control in any column header.</span>}
           {chips.map((chip) => (
             <Chip key={chip.key} label={chip.label} onRemove={chip.onRemove} />
           ))}
@@ -462,7 +464,7 @@ export function DataTable<Row>({
         >
           <table
             aria-busy={loading}
-            style={{ width: tableWidth, ["--row-hover-bg" as string]: "color-mix(in srgb, var(--surface), var(--ink) 4%)" }}
+            style={{ width: `max(100%, ${tableWidth}px)`, ["--row-hover-bg" as string]: "color-mix(in srgb, var(--surface), var(--ink) 4%)" }}
             className="table-fixed border-separate border-spacing-0 text-md"
           >
             {caption && <caption className="sr-only">{caption}</caption>}
@@ -470,6 +472,8 @@ export function DataTable<Row>({
               {visible.map((c) => (
                 <col key={c.id} style={{ width: widthOf(c) }} />
               ))}
+              {/* Takes the width left over, so a narrow table still fills its card and the columns keep their sizes. */}
+              <col />
             </colgroup>
             <thead>
               <tr>
@@ -492,6 +496,7 @@ export function DataTable<Row>({
                     onFilterMore={onFilterMore}
                   />
                 ))}
+                <th aria-hidden className="glass sticky top-0 z-(--z-header) border-b p-0" />
               </tr>
             </thead>
             <Body rows={rows} getRowId={getRowId} scrollRef={scrollRef} placed={placed} loading={loading} />
@@ -511,7 +516,7 @@ export function DataTable<Row>({
         )}
       </div>
 
-      <Pagination total={total} page={page} pageSize={pageSize} pageSizeOptions={pageSizeOptions} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} noun={noun} loading={loading} />
+      {!compact && <Pagination total={total} page={page} pageSize={pageSize} pageSizeOptions={pageSizeOptions} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} noun={noun} loading={loading} />}
     </section>
   );
 }

@@ -1,12 +1,13 @@
 import { cachedIssues } from "@/lib/cached";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ddMonYy } from "@/lib/cards/calendar";
 import { addDays, type CalCell } from "@/lib/cards/calendar";
 import { issueName, versionLabel, type Issue } from "@/lib/cards/data";
 import { MainNav } from "@/components/dash/main-nav";
+import type { SideExtra } from "@/components/dash/sidebar";
 import { buttonClass } from "@/components/ui/button";
+import { SettingsSheet } from "@/components/ui/sheet";
 import { ConfirmButton, IssuePicker, RegenerateButton } from "./_controls";
 import { DEMO_LABEL, PLANTS, type PlantId } from "@/lib/plants";
 
@@ -41,8 +42,8 @@ export async function pickIssue(plant: PlantId, searchParams: Search): Promise<{
 export const loadedText = (issue: Issue) =>
   `${ddMonYy(new Date(issue.loadedAt.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10))} ${new Date(issue.loadedAt.getTime() + 5.5 * 3_600_000).toISOString().slice(11, 16)} IST`;
 
-/** The app bar with the four card tabs, then the card itself. `variant` picks the card's calendar sizes. */
-export function CardShell({ plant, active, picked, variant = "", children }: { plant: PlantId; active: (typeof CARD_TABS)[number]["path"]; picked: { issue: Issue; issues: Issue[] } | null; variant?: "" | "labour" | "drums"; children?: ReactNode }) {
+/** The app bar (the cards are in its sidebar), the card's actions, then the card itself. `variant` picks the card's calendar sizes. */
+export function CardShell({ plant, active, picked, variant = "", side, toolbar, children }: { plant: PlantId; active: (typeof CARD_TABS)[number]["path"]; picked: { issue: Issue; issues: Issue[] } | null; variant?: "" | "labour" | "drums"; side?: SideExtra; toolbar?: ReactNode; children?: ReactNode }) {
   const demo = PLANTS[plant].status === "demo";
   const query = picked && picked.issue.id !== picked.issues[0].id ? `?issue=${picked.issue.id}` : "";
   // The footer of every printed page (guides, "PDF"): card name, version, page x of y.
@@ -51,25 +52,21 @@ export function CardShell({ plant, active, picked, variant = "", children }: { p
     <>
       {footer && <style>{`@page card { @bottom-right { content: ${JSON.stringify(footer)} counter(page) " of " counter(pages); font: 7pt Arial, sans-serif; color: #555; } }`}</style>}
       <header className="no-print sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface">
-        <MainNav plant={plant} active="/cards" query={query} />
-        {/* Second row: the four cards, then what can be done with the card shown. */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 sm:px-6">
-          <nav aria-label="Cards" className="flex min-w-0 gap-1 overflow-x-auto">
-            {CARD_TABS.map((t) => (
-              <Link
-                key={t.path}
-                href={`/${plant}/cards${t.path}${query}`}
-                aria-current={t.path === active ? "page" : undefined}
-                className={`inline-flex h-8 shrink-0 items-center rounded-control px-2.5 text-label ${t.path === active ? "bg-primary-tint font-medium text-primary" : "text-ink-2 hover:bg-ground hover:text-ink"}`}
-              >
-                {t.label}
-              </Link>
-            ))}
-          </nav>
+        <MainNav plant={plant} query={query} side={side} />
+        {/* What can be done with the card shown; the cards themselves are in the sidebar. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
+          {toolbar}
           <div className="ml-auto flex items-center gap-2">
             {picked && <IssuePicker current={picked.issue.id} issues={picked.issues.map((i) => ({ id: i.id, name: issueName(i) }))} />}
-            {active === "/production" && <RegenerateButton />}
-            {active === "/production" && <Link href={`/${plant}/cards/rules`} className={buttonClass()}>Card 1 rules</Link>}
+            {active === "/production" && (
+              // A new version is rare and heavy (syncs every source first): one button away, not a field in the bar (user, 10-Dec-26).
+              <SettingsSheet title="New card version" label="New version">
+                <p className="text-md text-ink-2">Syncs every source, then stores a new version of the cards from that data. Earlier versions are kept and stay in the version list.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <RegenerateButton />
+                </div>
+              </SettingsSheet>
+            )}
             {picked?.issue.review && !demo && <ConfirmButton id={picked.issue.id} />}
             {picked && active !== "/production" && (
               // Production has its own download button, by card (production/page.tsx). The server prints the card with headless Chrome (app/cards/pdf) and sends it as a file.

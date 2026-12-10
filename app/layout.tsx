@@ -20,7 +20,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${noto.variable} ${manrope.variable} ${geistMono.variable} h-full`}>
+    <html lang="en" className={`${noto.variable} ${manrope.variable} ${geistMono.variable} h-full`} suppressHydrationWarning>
+      <head>
+        {/* The sidebar's collapsed state, before paint (components/dash/sidebar.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("sidebar")==="collapsed")document.documentElement.dataset.sidebar="collapsed"}catch(e){}` }} />
+      </head>
       <body className="flex min-h-full flex-col">
         {children}
         <AssistantWidget />

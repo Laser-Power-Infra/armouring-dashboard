@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/field";
 
 /** Ready dates from the day's stored Club & Run snapshot, or worked out now from the current plan; Refresh re-reads it. */
-export function PlanToggle({ live, asOf }: { live: boolean; asOf: string }) {
+export function PlanToggle({ live }: { live: boolean }) {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -19,11 +19,10 @@ export function PlanToggle({ live, asOf }: { live: boolean; asOf: string }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-3 text-label">
-      <Checkbox label="Use the current plan (changes made today)" checked={live} disabled={pending} onChange={(e) => go(e.target.checked)} />
-      <Button variant="secondary" loading={pending} onClick={() => start(() => router.refresh())}>
+      <Checkbox label="Today's plan" title="Use the current Club & Run plan, with today's changes, instead of the morning snapshot" checked={live} disabled={pending} onChange={(e) => go(e.target.checked)} />
+      <Button variant="quiet" loading={pending} onClick={() => start(() => router.refresh())}>
         Refresh
       </Button>
-      <span className="text-ink-2">Ready dates {live ? "worked out" : "from the snapshot of"} {asOf}.</span>
     </div>
   );
 }

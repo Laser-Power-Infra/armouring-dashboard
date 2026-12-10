@@ -14,7 +14,7 @@ export function WhatsAppForm({ owners, numbers, canEdit }: { owners: string[]; n
   const [pending, start] = useTransition();
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2">
         {owners.map((o) => (
           <Field key={o} label={o}>
             <Input inputMode="tel" placeholder="91 and mobile no." value={f[o] ?? ""} onChange={(e) => setF((x) => ({ ...x, [o]: e.target.value }))} disabled={!canEdit} className="w-full" />

@@ -20,11 +20,11 @@ export default async function FactoryDrawingsPage({ params }: PageProps<"/[plant
   const [drawings, values, me] = await Promise.all([loadDrawings(db), matchValues(db), factoryMe()]);
   const counts = await drawingOrderCounts(db, drawings);
   return (
-    <FactoryShell plant={plant} page="/drawings" title="Drawings" subtitle="Add a drawing once, by FG item code or cable. It then shows on every order that matches, with no manual linking.">
-      <Panel id="add-drawing" title="Add a drawing" subtitle="Only the link is kept. The file stays where it is (Drive, SharePoint)." glyph="list">
+    <FactoryShell plant={plant} page="/drawings" title="Drawings" subtitle="Add a drawing once, by FG item code or cable; it then shows on every matching order. Only the link is kept: the file stays where it is (Drive, SharePoint).">
+      <Panel id="add-drawing" title="Add a drawing">
         {me && !me.can("drawings") ? <p className="text-label text-ink-2">{NO_RIGHT("drawings")}</p> : <AddDrawing values={values} signedIn={!!me} />}
       </Panel>
-      <Panel id="drawing-list" title="Drawings" subtitle={`${drawings.length} drawings · ${drawings.filter((d) => !counts.get(d.id)).length} match no order right now`} glyph="list">
+      <Panel id="drawing-list" title="All drawings" aside={<span className="num text-md text-ink-2">{`${drawings.length} drawings · ${drawings.filter((d) => !counts.get(d.id)).length} match no order now`}</span>}>
         <DrawingList table={await tableProps({ name: "factory-drawings", machineCode: plant.toUpperCase() })} me={me ? { email: me.email, admin: me.admin, drawings: me.can("drawings") } : null} />
       </Panel>
     </FactoryShell>

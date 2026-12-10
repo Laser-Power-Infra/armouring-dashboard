@@ -4,7 +4,6 @@ import { clubData, cachedPpCounts } from "@/lib/cached";
 import { CLEAR_COUNT, stripWireRows } from "@/lib/tables/defs-other";
 import { plantWithTab } from "@/lib/plant-request";
 import { Shell } from "@/components/dhulagori/shell";
-import { Panel } from "@/components/dhulagori/ui";
 import { ServerTable } from "@/components/table/server-table";
 import { setStripWireCount } from "../club-run/actions";
 
@@ -33,10 +32,13 @@ export default async function StripWirePage({ params }: { params: Promise<{ plan
   const open = items.filter((i) => !i.count).length;
 
   return (
-    <Shell plant={plant} active="/strip-wire" title="Strip-Wire Count" subtitle="Every armoured cable item still to make. The count of wires or strips is filled by the MD; the armouring machine is decided from it.">
-      <Panel title="Armoured cable items" subtitle={`${items.length} items, ${open} without a count. Armour size is read from the ERP BOM.`}>
-        <ServerTable name="dg-strip-wire" machineCode={plant.toUpperCase()} edit={session?.user?.role === "admin" ? { key: "item", save: saveCount } : undefined} />
-      </Panel>
+    <Shell
+      plant={plant}
+      active="/strip-wire"
+      title="Strip-Wire Count"
+      subtitle={`Every armoured cable item still to make: ${items.length} items, ${open} without a count. The MD fills the count of wires or strips; the armouring machine is decided from it. Armour size is read from the ERP BOM.`}
+    >
+      <ServerTable name="dg-strip-wire" machineCode={plant.toUpperCase()} edit={session?.user?.role === "admin" ? { key: "item", save: saveCount } : undefined} />
     </Shell>
   );
 }

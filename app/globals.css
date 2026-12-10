@@ -78,6 +78,54 @@
 
 html {
   color-scheme: light;
+  /* The blue top bar: stage row 3rem + sub-tab row 2.5rem (components/dash/stage-tabs.tsx). */
+  --topbar-h: 5.5rem;
+}
+
+/* The sidebar (components/dash/sidebar.tsx) is drawn only on pages that have one; the page moves right by its width
+   and the top bar stretches back over it, so the bar stays full width. */
+body:has(#side-nav) {
+  --side-pad: var(--sidebar-w);
+}
+html[data-sidebar="collapsed"] body:has(#side-nav) {
+  --side-pad: var(--sidebar-rail-w);
+}
+/* Phones keep the icon rail only, so the page keeps its width. */
+@media (max-width: 767px) {
+  body:has(#side-nav) {
+    --side-pad: var(--sidebar-rail-w);
+  }
+}
+body {
+  padding-left: var(--side-pad, 0px);
+}
+.topbar {
+  margin-left: calc(-1 * var(--side-pad, 0px));
+  width: calc(100% + var(--side-pad, 0px));
+}
+/* Collapse and expand settle like a critically damped spring (ease-out, no overshoot); reduced motion snaps. */
+body,
+.topbar,
+#side-nav {
+  transition-property: padding-left, margin-left, width;
+  transition-duration: 280ms;
+  transition-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .topbar,
+  #side-nav {
+    transition: none;
+  }
+}
+@media print {
+  body {
+    padding-left: 0;
+  }
+  .topbar {
+    margin-left: 0;
+    width: 100%;
+  }
 }
 
 body {

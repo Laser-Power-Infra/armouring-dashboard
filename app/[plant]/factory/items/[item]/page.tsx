@@ -48,17 +48,18 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
   const scoped = { machineCode: plant.toUpperCase(), scopeKey: itemId(line.contractNo, line.slno) };
 
   return (
-    <FactoryShell plant={plant} page="/items" title={`${line.contractNo} / ${line.slno}`} subtitle={[line.party, line.itemName].filter(Boolean).join(" · ")} back={{ href: `/${plant}/factory/items`, label: "All ordered items" }}>
+    <FactoryShell plant={plant} page="/items" title={`${line.contractNo} / ${line.slno}`} back={{ href: `/${plant}/factory/items`, label: "All ordered items" }}>
+      <p className="-mt-4 text-md text-ink-2">{[line.party, line.itemName].filter(Boolean).join(" · ")}</p>
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Status" value={view.status} />
         <Stat label="Inspection call" value={view.nextCall ?? "–"} note={view.callFrom ?? undefined} />
-        <Stat label="Ready by call?" value={view.ready} tone={READY_TONE[view.ready] === "critical" ? "critical" : READY_TONE[view.ready] === "warning" ? "warning" : undefined} />
+        <Stat label="Ready by call?" value={view.ready} note={view.readyNote} tone={READY_TONE[view.ready] === "critical" ? "critical" : READY_TONE[view.ready] === "warning" ? "warning" : undefined} />
         <Stat label="Ordered" value={q(line.qtyOrdered)} unit={unit} />
         <Stat label="Left to bill" value={q(view.toSupply)} unit={unit} />
         <Stat label="PV" value={view.pv} tone={view.pvCheck ? "warning" : undefined} />
       </div>
 
-      <Panel id="chain" title="Chain" subtitle="From the ERP, through SFG. Read-only." glyph="layers">
+      <Panel id="chain" title="Chain" subtitle="From the ERP, through SFG. Read-only.">
         <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Step label="Enquiry" value={line.enquiryNo} note={d(line.enquiryDate)} />
           <Step label="Our quotation" value={line.quotationNo} note={d(line.quotationDate)} />
@@ -89,7 +90,7 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
         </ol>
       </Panel>
 
-      <Panel id="inspection" title="Inspection calls" subtitle={view.readyNote} glyph="list">
+      <Panel id="inspection" title="Inspection calls">
         {chain.offers.length + chain.requests.length ? (
           <ServerTable name="factory-item-calls" {...scoped} />
         ) : (
@@ -97,7 +98,8 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
         )}
       </Panel>
 
-      <Panel id="pv" title="Price variation" subtitle={view.pvText} glyph="list">
+      <Panel id="pv" title="Price variation" subtitle="Index month = the month the index date falls in (monthly IEEMA), to be confirmed. The app has no index values yet, so it shows the dates, not the amount.">
+        <p className="mb-3 text-md text-ink">{view.pvText}</p>
         <dl className="grid gap-x-6 gap-y-3 text-label sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Rate type" value={line.rateType} />
           <Field label="PV code" value={line.pvType} />
@@ -109,14 +111,13 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
           <Field label="Planned schedule" value={parseSchedule(line.planSchedule).map((s) => `${ymd(s.date)}: ${s.qty}`).join(" · ") || line.planSchedule} />
           <Field label="Schedule end" value={view.scheduleEnd} />
         </dl>
-        <p className="mt-3 text-caption text-ink-2">Index month = the month the index date falls in (monthly IEEMA), to be confirmed. The app has no index values yet, so it shows the dates, not the amount.</p>
       </Panel>
 
-      <Panel id="mcs" title="MC lines" subtitle="Stock booked to each MC, and what was offered, inspected, DI'd and billed on it." glyph="list">
+      <Panel id="mcs" title="MC lines" subtitle="Stock booked to each MC, and what was offered, inspected, DI'd and billed on it.">
         <ServerTable name="factory-item-mcs" {...scoped} />
       </Panel>
 
-      <Panel id="order-copy" title="Order copy" subtitle="Order-copy mails traced to its production orders." glyph="list">
+      <Panel id="order-copy" title="Order copy" subtitle="Order-copy mails traced to its production orders.">
         {mails.length ? (
           <LinkTable {...await tableProps({ name: "factory-item-mails", ...scoped })} links={{ subject: "url" }} />
         ) : (
@@ -124,7 +125,7 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
         )}
       </Panel>
 
-      <Panel id="mc-requests" title="MC requests" subtitle="MC mails naming this contract, from the order mailbox, followed through the ERP to the production order." glyph="list">
+      <Panel id="mc-requests" title="MC requests" subtitle="MC mails naming this contract, from the order mailbox, followed through the ERP to the production order.">
         {mcReqs.length ? (
           <LinkTable {...await tableProps({ name: "factory-item-mc-requests", ...scoped })} links={{ prodOrders: "/factory/orders" }} />
         ) : (
@@ -132,7 +133,7 @@ export default async function FactoryItemPage({ params }: PageProps<"/[plant]/fa
         )}
       </Panel>
 
-      <Panel id="invoices" title="Invoices, FO and dispatch" subtitle={`From the sale bill sheet: ${q(billed)} ${unit} invoiced against this line, under ${foCount} freight order(s).`} glyph="list">
+      <Panel id="invoices" title="Invoices, FO and dispatch" subtitle="From the sale bill sheet." aside={<span className="num text-md text-ink-2">{`${q(billed)} ${unit} invoiced · ${foCount} freight order(s)`}</span>}>
         <ServerTable name="factory-item-bills" {...scoped} />
       </Panel>
     </FactoryShell>

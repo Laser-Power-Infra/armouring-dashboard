@@ -8,6 +8,7 @@ import { tableProps } from "@/components/table/server-table";
 import { MISC_TABLES } from "@/lib/tables/defs-misc";
 import { UsersTable } from "./_users-table";
 import { setFactoryRights, setUser } from "./actions";
+import { AdminPage } from "../_page";
 
 // Users, their role and machine. The role decides what the assistant answers (admin = the MD's rights everywhere).
 export const metadata = { title: "Users" };
@@ -29,14 +30,12 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
     .map(([role, rs]) => `${role}: ${rs.length ? rs.map(label).join(", ") : "none"}`)
     .join("; ");
   return (
-    <div className="flex flex-col gap-3">
-      <h1 className="text-body font-semibold">Users</h1>
-      <p className="text-caption text-ink-2">Operators and inspectors see only their own machine in the assistant. Other roles may ask about any machine.</p>
-      <p className="text-caption text-ink-2">
-        Everyone signed in can view the Factory tab; Factory rights decide who can enter or change things there. Role defaults ({roleDefaults}).
-      </p>
-      {err && <p className="rounded-control border border-critical px-3 py-2 text-label text-critical">{String(err)}</p>}
+    <AdminPage
+      title="Users"
+      subtitle={`Operators and inspectors see only their own machine in the assistant; other roles may ask about any machine. Everyone signed in can view the Factory tab; Factory rights decide who can enter or change things there. Role defaults: ${roleDefaults}.`}
+    >
+      {err && <p role="alert" className="rounded-control border border-critical px-3 py-2 text-label text-critical">{String(err)}</p>}
       <UsersTable props={props} roles={ROLES} machines={machines.map((m) => m.machine)} setUser={setUser} setFactoryRights={setFactoryRights} />
-    </div>
+    </AdminPage>
   );
 }

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/panel";
 import { dbFor } from "@/lib/db";
 import { life } from "@/lib/cached";
 import { ClubRunHeader } from "../_header";
+import { PageHeader } from "@/components/ui/page-header";
 import { plantOf } from "@/lib/plant-request";
 import type { PlantId } from "@/lib/plants";
 
@@ -39,13 +40,10 @@ export default async function ClubRunRulesPage({ params }: { params: Promise<{ p
   return (
     <>
       <ClubRunHeader plant={plant} active="/rules" />
-      <main className="w-full flex-1 px-4 pb-16 pt-8 sm:px-6">
-        <div className="mx-auto max-w-6xl space-y-10">
+      <main className="w-full flex-1 px-4 pb-16 pt-6 sm:px-6">
+        <div className="space-y-10">
           <div>
-            <h1 className="text-title">Club &amp; Run rules</h1>
-            <p className="mt-1 text-label text-ink-2">
-              {rules.length} rules given by the MD. Each card says what the rule is and what happens when it is not met.
-            </p>
+            <PageHeader title="Club & Run rules" subtitle={`${rules.length} rules given by the MD. Each says what the rule is and what happens when it is not met.`} />
             <nav aria-label="Sections" className="mt-4 flex flex-wrap gap-2">
               {[...sections].map(([s, list]) => (
                 <a key={s} href={`#${anchor(s)}`} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line-2 px-2.5 text-label text-ink-2 hover:bg-ground hover:text-ink">

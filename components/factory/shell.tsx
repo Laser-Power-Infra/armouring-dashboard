@@ -1,6 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { MainNav } from "@/components/dash/main-nav";
+import { PageHeader } from "@/components/ui/page-header";
+import type { SideItem } from "@/lib/nav";
 import type { PlantId } from "@/lib/plants";
 
 export const FACTORY_PAGES = [
@@ -20,23 +21,15 @@ export const FACTORY_PAGES = [
 ] as const;
 export type FactoryPage = (typeof FACTORY_PAGES)[number]["path"];
 
-/** A Factory page: the app's top bar, the Factory pages, then the page title. Phone-first: entry happens on the floor. */
-export function FactoryShell({ plant, page, title, subtitle, back, wide = false, children }: { plant: PlantId; page: FactoryPage; title: string; subtitle?: ReactNode; back?: { href: string; label: string }; wide?: boolean; children: ReactNode }) {
+/** A Factory page: the app's top bar (with the page's own views in the sidebar, when it has some), then the page header and its blocks. */
+export function FactoryShell({ plant, title, subtitle, updated, back, actions, views, children }: { plant: PlantId; page: FactoryPage; title: string; subtitle?: ReactNode; updated?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; views?: SideItem[]; children: ReactNode }) {
   return (
     <>
-      <header className="sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface print:hidden">
-        <MainNav plant={plant} active="/factory" />
+      <header className="sticky top-(--bar,0px) z-20 print:hidden">
+        <MainNav plant={plant} sideItems={views} />
       </header>
-      <main className={`mx-auto w-full ${wide ? "" : "max-w-[1400px] "}flex-1 space-y-5 px-4 py-6 sm:px-6`}>
-        <div>
-          {back && (
-            <Link href={back.href} className="mb-2 inline-flex h-8 items-center text-label text-primary hover:underline">
-              ← {back.label}
-            </Link>
-          )}
-          <h1 className="text-page">{title}</h1>
-          {subtitle && <p className="mt-1 text-body text-ink-2">{subtitle}</p>}
-        </div>
+      <main className="w-full flex-1 space-y-6 px-4 py-6 sm:px-6">
+        <PageHeader title={title} subtitle={subtitle} updated={updated} back={back} actions={actions} />
         {children}
       </main>
     </>

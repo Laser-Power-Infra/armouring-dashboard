@@ -10,6 +10,9 @@ import { ActionButton, CustomerDate, ReadAloudButton, StockPicker } from "../_co
 import { addToLot, holdOrder, newLotFor, removeOrder } from "../actions";
 import { Panel, Badge } from "@/components/ui/panel";
 import { Empty } from "@/components/ui/feedback";
+import { PageHeader } from "@/components/ui/page-header";
+import Link from "next/link";
+import type { SideItem } from "@/lib/nav";
 import { plantOf } from "@/lib/plant-request";
 import { ServerTable, tableProps } from "@/components/table/server-table";
 import { DoneTable, HeldTable } from "./_order-tables";
@@ -37,7 +40,16 @@ async function inboxData(plant: PlantId) {
   return { master, unapprovedSetting, finishLines, stockCount, stock };
 }
 
-export default async function ClubRunInboxPage({ params }: { params: Promise<{ plant: string }> }) {
+const VIEWS = [
+  { key: "waiting", label: "Waiting for the MD" },
+  { key: "unapproved", label: "ERP approval pending" },
+  { key: "held", label: "Held" },
+  { key: "done", label: "Nothing left, no lot" },
+  { key: "record", label: "New-order record" },
+] as const;
+type View = (typeof VIEWS)[number]["key"];
+
+export default async function ClubRunInboxPage({ params, searchParams }: { params: Promise<{ plant: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
   await connection();
   const plant = await plantOf(params);
   const [session, data, { master, unapprovedSetting, finishLines, stockCount, stock }] = await Promise.all([auth(), clubData(plant), inboxData(plant)]);
@@ -50,17 +62,39 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
   const doneNoLot = orders.filter((o) => !o.lotNo && !isStock(o) && profiles.get(o.prodOrder)?.pending === "Done");
   const record = orders.filter((o) => o.addedAt || o.promisedOn);
 
+  // One list at a time, picked in the sidebar (user, 10-Dec-26); the default needs no query.
+  const asked = (await searchParams).view;
+  const view: View = VIEWS.find((v) => v.key === asked)?.key ?? "waiting";
+  const count: Record<View, number> = { waiting: inbox.length, unapproved: unapproved.length, held: held.length, done: doneNoLot.length, record: record.length };
+  const sideViews: SideItem[] = VIEWS.map((v) => ({
+    label: v.label,
+    path: "/club-run/inbox",
+    href: `/${plant}/club-run/inbox${v.key === "waiting" ? "" : `?view=${v.key}`}`,
+    current: v.key === view,
+    count: count[v.key],
+  }));
+
   return (
     <>
-      <ClubRunHeader plant={plant} active="/inbox" />
+      <ClubRunHeader plant={plant} active="/inbox" views={sideViews} />
       <main className="w-full flex-1 space-y-6 px-4 pb-16 pt-6 sm:px-6">
+        <PageHeader title="New orders" subtitle="Every Kharagpur order without a decision, with stock, lot proposals and their checks. Only the MD decides." />
         {master?.value !== "dashboard" && (
           <p role="status" className="rounded-panel border border-warning bg-warning-bg px-4 py-3 text-label text-warning">
-            Club &amp; Run still comes from the Google Sheet: a decision made here is overwritten at the next sync. Switch on &quot;Keep Club &amp; Run in the dashboard&quot; on the Connectors page first.
+            Club &amp; Run still comes from the Google Sheet, so a decision made here is lost at the next sync. Switch on &quot;Keep Club &amp; Run in the dashboard&quot; on{" "}
+            <Link href={`/${plant}/connectors`} className="font-medium underline">
+              Connectors
+            </Link>{" "}
+            first.
           </p>
         )}
 
-        <Panel id="inbox" title={`Waiting for the MD's decision (${inbox.length})`} subtitle="Kharagpur orders in no lot. Supply from is never filled in by the system." glyph="list">
+        {view === "waiting" && (
+        <Panel
+          id="inbox"
+          title="Waiting for the MD's decision"
+          subtitle="Kharagpur orders in no lot. Supply from is never filled in by the system. A new lot starts after the last lot in run order, as Draft until the MD approves it. RM and drum shortage for a proposal show on the production and drum cards once the lot is planned."
+        >
           {!inbox.length && <Empty>No order is waiting.</Empty>}
           <div className="space-y-5">
             {inbox.map((o) => {
@@ -75,7 +109,7 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
               const cust = o.customerDate?.toISOString().slice(0, 10) ?? null;
               const tone = (fg: string | null) => (!fg || !cust ? "neutral" : fg <= cust ? "good" : (Date.parse(fg) - Date.parse(cust)) / 86_400_000 <= 5 ? "warning" : "critical");
               return (
-                <article key={o.prodOrder} className="rounded-panel border border-line-2 p-4">
+                <article key={o.prodOrder} className="border-t border-line-2 pt-4">
                   <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <h3 className="num text-body font-semibold">{o.prodOrder}</h3>
                     <span className="text-label">{o.party}</span>
@@ -151,7 +185,6 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
                       <p className="mt-1 text-label">
                         FG ready ~<Badge tone={tone(fresh)}>{d(fresh)}</Badge>
                       </p>
-                      <p className="mt-1 text-caption text-ink-2">Starts after the last lot in run order, as Draft until the MD approves it.</p>
                       {isMd && (
                         <div className="mt-3">
                           <ActionButton action={newLotFor.bind(null, o.prodOrder)}>Make new lot</ActionButton>
@@ -171,7 +204,6 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-1 text-caption text-ink-3">RM and drum shortage for a proposal show on the production and drum cards once the lot is planned.</p>
 
                   {isMd && (
                     <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line-2 pt-3">
@@ -184,36 +216,43 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
             })}
           </div>
         </Panel>
+        )}
 
-        <Panel id="unapproved" title={`ERP approval pending (${unapproved.length})`} subtitle="Kharagpur orders in SFG not yet approved in ERP. Not for a lot until approved (CR-B-05)." glyph="clock">
+        {view === "unapproved" && (
+        <Panel id="unapproved" title="ERP approval pending" subtitle="Kharagpur orders in SFG not yet approved in ERP. Not for a lot until approved (CR-B-05).">
           {unapproved.length ? (
             <ServerTable name="club-unapproved" machineCode={plant.toUpperCase()} />
           ) : (
-            <Empty>None (filled in at each sync once Club &amp; Run is kept in the dashboard).</Empty>
+            <Empty>None. Filled in at each sync once Club &amp; Run is kept in the dashboard.</Empty>
           )}
         </Panel>
+        )}
 
-        {held.length > 0 && (
-          <Panel id="held" title={`Held (${held.length})`} subtitle="Orders the MD put on hold" glyph="list">
-            <HeldTable props={await tableProps({ name: "club-held", machineCode: plant.toUpperCase() })} release={isMd ? holdOrder : undefined} />
+        {view === "held" && (
+          <Panel id="held" title="Held" subtitle="Orders the MD put on hold">
+            {held.length ? <HeldTable props={await tableProps({ name: "club-held", machineCode: plant.toUpperCase() })} release={isMd ? holdOrder : undefined} /> : <Empty>No order is held.</Empty>}
           </Panel>
         )}
 
-        <Panel id="done" title={`Nothing left at Kharagpur, in no lot (${doneNoLot.length})`} subtitle="Shown to the MD. Removed only on the MD's word; the row stays in the change log." glyph="list">
+        {view === "done" && (
+        <Panel id="done" title="Nothing left at Kharagpur, in no lot" subtitle="Shown to the MD. Removed only on the MD's word; the row stays in the change log.">
           {doneNoLot.length ? (
             <DoneTable props={await tableProps({ name: "club-done-no-lot", machineCode: plant.toUpperCase() })} remove={isMd ? removeOrder : undefined} />
           ) : (
             <Empty>None.</Empty>
           )}
         </Panel>
+        )}
 
-        <Panel id="record" title="New-order record" subtitle="When each order came, what was proposed, what the MD chose and when, and the promised FG date against the actual one." glyph="list">
+        {view === "record" && (
+        <Panel id="record" title="New-order record" subtitle="When each order came, what was proposed, what the MD chose and when, and the promised FG date against the actual one.">
           {record.length ? (
             <ServerTable name="club-record" machineCode={plant.toUpperCase()} />
           ) : (
             <Empty>No new orders recorded yet.</Empty>
           )}
         </Panel>
+        )}
       </main>
     </>
   );

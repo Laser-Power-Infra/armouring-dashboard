@@ -15,6 +15,7 @@ import { ActionButton, CsvButton, PrintButton } from "./_controls";
 import { moveLot } from "./actions";
 import { Panel, Stat } from "@/components/ui/panel";
 import { Empty } from "@/components/ui/feedback";
+import { PageHeader } from "@/components/ui/page-header";
 import { plantOf } from "@/lib/plant-request";
 
 // Club & Run plan view (plan of 23-Nov, Part 3): which lot runs, which is next, when each order is ready.
@@ -65,7 +66,6 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
   const weekEnd = addDays(today, 6);
   const thisWeek = cable.filter((r) => r.fgReady && String(r.fgReady) <= weekEnd).reduce((a, r) => a + Number(r.km), 0);
 
-  const asOf = `Data as of ${issue?.s8PulledAt ?? "–"} · Cards ${issue?.version ?? "not built yet"}`;
   const csv: (string | number | null)[][] = [
     ["Party", "Order", "Cable", "km", "Lot", "Status", "Conductor ends", "Armouring ends", "FG ready", "Estimated", "Moved (days)", "Customer date", "Gap (days)", "Drums"],
     ...rows.map((r) => [r.party, r.prodOrder, r.cable, r.km, r.lot, r.status, r.conductorEnd, r.armouringEnd, r.fgReady, r.estimated ? "yes" : "", r.moved || "", r.customerDate, r.gap, r.drums ?? "–"]),
@@ -75,13 +75,17 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
     <>
       <ClubRunHeader plant={plant} active="" />
       <main className="w-full flex-1 space-y-6 px-4 pb-16 pt-6 sm:px-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="num text-label text-ink-2">{asOf}</p>
-          <div className="ml-auto flex gap-2 print:hidden">
-            <CsvButton name={`delivery-plan-${today}`} rows={csv} />
-            <PrintButton />
-          </div>
-        </div>
+        <PageHeader
+          title="Club & Run plan"
+          subtitle={`Which lot runs, which is next, and when each order is ready. Balances from the SFG pull of ${issue?.s8PulledAt ?? "–"}; production cards ${issue?.version ?? "not built yet"}.`}
+          updated={issue ? dateTime(issue.loadedAt) : undefined}
+          actions={
+            <div className="flex gap-2 print:hidden">
+              <CsvButton name={`delivery-plan-${today}`} rows={csv} />
+              <PrintButton />
+            </div>
+          }
+        />
 
         {/* 5. Summary tiles */}
         <section aria-label="Summary" className="grid grid-cols-2 gap-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4 lg:grid-cols-7">
@@ -95,13 +99,13 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
         </section>
 
         {/* 1. Lot line, in run order */}
-        <Panel id="lots" title="Lots in run order" subtitle="Left to right as they run. Colour shows each lot's state." glyph="layers">
+        <Panel id="lots" title="Lots in run order" subtitle="Left to right as they run. Colour shows each lot's state.">
           <ol className="flex snap-x gap-3 overflow-x-auto pb-2">
             {active.map((v, i) => (
               <li key={v.lotNo} className={`w-60 shrink-0 snap-start rounded-panel border p-3 ${STATE[v.state].card}`}>
                 <div className="flex items-center gap-2">
                   <span className={`size-2.5 rounded-full ${STATE[v.state].dot} ${v.state === "RUNNING" ? "motion-safe:animate-pulse" : ""}`} aria-hidden />
-                  <span className="text-caption font-semibold uppercase tracking-wide text-ink-2">{STATE[v.state].label}</span>
+                  <span className="text-caption font-semibold text-ink-2">{STATE[v.state].label}</span>
                   <span className="num ml-auto text-caption text-ink-3">#{v.runOrder}</span>
                 </div>
                 <div className="mt-1 text-body font-semibold">{v.lotNo}</div>
@@ -142,7 +146,7 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
         </Panel>
 
         {/* 2. Stage-wise progress */}
-        <Panel id="progress" title="Stage progress" subtitle="Made / ordered at each stage, with start and end on the production cards. The stage running today is marked." glyph="chart">
+        <Panel id="progress" title="Stage progress" subtitle="Made / ordered at each stage, with start and end on the production cards. The stage running today is marked.">
           <div className="space-y-4">
             {active.filter((v) => v.totalKm > 0 && ["RUNNING", "NEXT", "WAITING"].includes(v.state)).map((v) => (
               <StageBar key={v.lotNo} v={v} />
@@ -159,16 +163,17 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
         </Panel>
 
         {/* 3. Timeline */}
-        <Panel id="timeline" title="Machine timeline" subtitle={`Production cards ${issue?.version ?? ""}: each lot in its own colour. Red line = today. Click a cell for its jobs.`} glyph="clock">
+        <Panel id="timeline" title="Machine timeline" subtitle={`Production cards ${issue?.version ?? ""}: each lot in its own colour. Red line = today. Click a cell for its jobs.`}>
           {plan.length ? <Gantt plan={plan} today={today} views={views} /> : <Empty>No production cards yet.</Empty>}
         </Panel>
 
         {/* 4. Expected delivery plan */}
-        <Panel id="delivery" title="Expected delivery plan" subtitle="One line per order. FG ready = last outer-sheath day on the cards; beyond them, estimated at ~7 km a day on Armouring 5." glyph="list">
+        <Panel
+          id="delivery"
+          title="Expected delivery plan"
+          subtitle="One line per order. FG ready is the last outer-sheath day on the cards; beyond them, estimated at ~7 km a day on Armouring 5. On time: green before the customer's date, amber up to 5 days late, red more than 5 days late. The MD types customer dates here (not in ERP yet). ↑ / ↓ = moved since the day before."
+        >
           <DeliveryTable props={await tableProps({ name: "club-delivery", machineCode: plant.toUpperCase(), initialFilters: start })} isMd={isMd} />
-          <p className="mt-3 text-caption text-ink-2">
-            On time: green before the customer&apos;s date · amber up to 5 days late · red more than 5 days late. Customer dates are typed by the MD here (not in ERP data yet). ↑ / ↓ = moved since the day before. Last refresh {issue ? dateTime(issue.loadedAt) : "–"}.
-          </p>
         </Panel>
       </main>
     </>

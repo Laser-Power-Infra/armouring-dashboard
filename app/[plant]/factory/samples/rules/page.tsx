@@ -28,7 +28,7 @@ export default async function RulesPage({ params }: PageProps<"/[plant]/factory/
       {await Promise.all(groups.map(async (g) => {
         const [standard, edition] = g.split("|");
         return (
-          <Panel key={g} id={g} title={`${standard}:${edition}`} glyph="list">
+          <Panel key={g} id={g} title={`${standard}:${edition}`}>
             <h3 className="mb-2 text-label font-medium">Scale of sampling (Appendix A, Table 9)</h3>
             <div className="mb-5">
               <ServerTable name="factory-is-scale" machineCode={plant.toUpperCase()} scopeKey={g} />
@@ -39,7 +39,7 @@ export default async function RulesPage({ params }: PageProps<"/[plant]/factory/
         );
       }))}
       {!groups.length && (
-        <Panel id="none" title="No rules" glyph="list">
+        <Panel id="none" title="No rules">
           <p className="text-label text-ink-2">No IS rules are loaded yet (the migration seeds the 1988 editions).</p>
         </Panel>
       )}

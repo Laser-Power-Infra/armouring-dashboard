@@ -1,46 +1,43 @@
 import type { ReactNode } from "react";
 import type { AsOf as AsOfValue } from "@/lib/dashboard/data";
 import { dateTime } from "@/lib/format";
-import { Glyph, type GlyphName } from "@/components/dash/glyph";
+import { InfoTip } from "./info-tip";
 
-/** One dashboard block: title, its own "data as of" time (md §4, §7.4), then its content. */
+/**
+ * One dashboard block: its title, the explanation behind an info icon, its own "data as of" time (md §4, §7.4), then its
+ * content. No box of its own: a table inside is the only card (user, 10-Dec-26).
+ */
 export function Panel({
   id,
   title,
   subtitle,
-  glyph,
   asOf,
+  aside,
   children,
   className = "",
 }: {
   id?: string;
   title: string;
-  subtitle?: string;
-  glyph?: GlyphName;
+  subtitle?: ReactNode;
   asOf?: AsOfValue;
+  /** Controls that act on the block, at the right of its title. */
+  aside?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={id && `${id}-title`} className={`@container scroll-mt-28 rounded-panel border border-line-2 bg-surface p-5 sm:p-6 ${className}`}>
-      <header className="mb-5 flex flex-wrap items-start gap-x-3 gap-y-1">
-        {glyph && (
-          <span className="mt-1 text-ink-2">
-            <Glyph name={glyph} />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <h2 id={id && `${id}-title`} className="text-title">
-            {title}
-          </h2>
-          {subtitle && <p className="mt-0.5 text-label text-ink-2">{subtitle}</p>}
-        </div>
-        {/* phones: the time takes its own line so the title keeps its width */}
+    <section id={id} aria-labelledby={id && `${id}-title`} className={`@container scroll-mt-28 ${className}`}>
+      <header className="mb-3 flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+        <h2 id={id && `${id}-title`} className="text-title">
+          {title}
+        </h2>
+        {subtitle && <InfoTip label={title}>{subtitle}</InfoTip>}
         {asOf && (
-          <span className="w-full sm:w-auto">
+          <span className="ml-auto">
             <AsOf asOf={asOf} />
           </span>
         )}
+        {aside && <div className={`${asOf ? "" : "ml-auto "}flex items-center gap-2`}>{aside}</div>}
       </header>
       {children}
     </section>
@@ -49,10 +46,10 @@ export function Panel({
 
 /** "Data as of": stale data says so in words, not only in red. */
 export function AsOf({ asOf }: { asOf: AsOfValue }) {
-  if (!asOf.at) return <span className="text-caption text-ink-2">Not loaded yet</span>;
+  if (!asOf.at) return <span className="text-caption text-ink-3">Not loaded yet</span>;
   return (
-    <span className={`num text-caption ${asOf.stale ? "text-critical" : "text-ink-2"}`} title={asOf.stale ? `Older than ${asOf.staleHours} hours` : undefined}>
-      {asOf.stale ? "Out of date: " : "Data as of "}
+    <span className={`num text-caption ${asOf.stale ? "text-critical" : "text-ink-3"}`} title={asOf.stale ? `Older than ${asOf.staleHours} hours` : undefined}>
+      {asOf.stale ? "Out of date: " : "Updated "}
       {dateTime(asOf.at)}
     </span>
   );

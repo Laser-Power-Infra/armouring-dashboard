@@ -66,9 +66,10 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
       plant={plant}
       page="/orders"
       title={`Order ${order.prodOrder}`}
-      subtitle={[order.party, order.cable].filter(Boolean).join(" · ") || undefined}
+      updated={pulledAt ? dateTime(pulledAt) : "–"}
       back={{ href: `/${plant}/factory/orders`, label: "All orders" }}
     >
+      {(order.party || order.cable) && <p className="-mt-4 text-md text-ink-2">{[order.party, order.cable].filter(Boolean).join(" · ")}</p>}
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4 lg:grid-cols-6">
         <Stat label="Current stage" value={current} />
         <Stat label="km left" value={km(data.kmLeft, 2)} unit="km" />
@@ -80,7 +81,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
 
       <StageBar bar={bar} open={open} base={base} />
 
-      <Panel id="stage" title={stage.label} subtitle={stageSubtitle(stage, pulledAt)} glyph="layers">
+      <Panel id="stage" title={stage.label} subtitle={stageSubtitle(stage)}>
         <StageDetail stage={stage} scoped={scoped} />
         {sampleStage && (
           <p className="mt-4 flex flex-wrap items-center gap-2 text-label">
@@ -109,20 +110,20 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
         )}
         {stage.key === "insulation" && /XLPE/i.test(order.insulation ?? "") && (
           <div className="mt-4 space-y-2">
-            <p className="text-label font-medium text-ink">Curing and hot set (Curing dashboard)</p>
+            <h3 className="text-label font-medium text-ink">Curing and hot set, as entered in the Curing dashboard</h3>
             <CuringPanel rows={await curingForOrders([order.prodOrder])} prodOrders={[order.prodOrder]} plant={plant} />
           </div>
         )}
         {stage.key === "armouring" && (
           <div className="mt-4 space-y-2">
-            <p className="text-label font-medium text-ink">Steel coils on this lot&apos;s bobbins</p>
+            <h3 className="text-label font-medium text-ink">Steel coils on this lot&apos;s bobbins</h3>
             <ServerTable name="factory-order-coils" {...scoped} />
           </div>
         )}
       </Panel>
 
       {kgp && (
-        <Panel id="ordered-for" title="Ordered for" subtitle="The contract items this order is made for, traced back to the enquiry. From the ERP, read-only." glyph="layers">
+        <Panel id="ordered-for" title="Ordered for" subtitle="The contract items this order is made for, traced back to the enquiry. From the ERP, read-only.">
           {items.length ? (
             <ServerTable name="factory-order-items" {...scoped} />
           ) : (
@@ -131,7 +132,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
         </Panel>
       )}
 
-      <Panel id="order-copy" title="Order copy" subtitle="The customer's order mail this order was traced back to. Read-only from the order mailbox." glyph="list">
+      <Panel id="order-copy" title="Order copy" subtitle="The customer's order mail this order was traced back to. Read-only from the order mailbox.">
         {mails.length ? (
           await linked("factory-order-mails", { subject: "url" })
         ) : (
@@ -150,13 +151,19 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
       </Panel>
 
       {cost && (
-        <Panel id="cost" title="Stage cost" subtitle={`RM at FIFO stock prices: fixed on each stage's start day, provisional until then. So far Rs ${cost.soFar.toLocaleString("en-IN")}, in full Rs ${cost.full.toLocaleString("en-IN")}${cost.saleValue ? ` against a contract value of Rs ${cost.saleValue.toLocaleString("en-IN")} (${cost.rmShare} %)` : ""}.`} glyph="list">
+        <Panel
+          id="cost"
+          title="Stage cost"
+          subtitle={`RM at FIFO stock prices: fixed on each stage's start day, provisional until then.${cost.saleValue ? ` Contract value Rs ${cost.saleValue.toLocaleString("en-IN")}.` : ""}`}
+          aside={<span className="num text-md text-ink-2">So far Rs {cost.soFar.toLocaleString("en-IN")} · in full Rs {cost.full.toLocaleString("en-IN")}{cost.saleValue ? ` · ${cost.rmShare} % of contract` : ""}</span>}
+        >
           <ServerTable name="factory-order-cost" {...scoped} />
         </Panel>
       )}
 
       {bomCheck && (
-        <Panel id="bom" title="BOM: MC stage to production" subtitle={`MC BOM ${bomCheck.mcBom ?? "–"} (non-chain) → chain BOM ${bomCheck.orderChain ?? "–"}${bomCheck.expectedChain.length ? ` (predefined: ${bomCheck.expectedChain.join(", ")})` : ""}. Weights per unit of the cable.`} glyph="list">
+        <Panel id="bom" title="BOM: MC stage to production" subtitle="The non-chain BOM fixed at MC stage against the chain BOM this order is made with. Weights per unit of the cable.">
+          <p className="num mb-3 text-md text-ink">{`MC BOM ${bomCheck.mcBom ?? "–"} → chain BOM ${bomCheck.orderChain ?? "–"}${bomCheck.expectedChain.length ? ` (predefined: ${bomCheck.expectedChain.join(", ")})` : ""}`}</p>
           {bomFlagsHere.length ? (
             <ul className="mb-3 space-y-1 text-label">
               {bomFlagsHere.map((f) => (
@@ -176,7 +183,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
       )}
 
       {kgp && (
-        <Panel id="mc-mails" title="MC mails" subtitle="MC request, approval and MC-no. mails of this order's MCs and contracts (ERP links), from the order mailbox." glyph="list">
+        <Panel id="mc-mails" title="MC mails" subtitle="MC request, approval and MC-no. mails of this order's MCs and contracts (ERP links), from the order mailbox.">
           {mcMails.length ? (
             await linked("factory-order-mc-mails", { subject: "url" })
           ) : (
@@ -185,7 +192,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
         </Panel>
       )}
 
-      <Panel id="drawings" title="Drawings" subtitle="Linked automatically by FG item code or cable name. Nothing is linked by hand." glyph="list">
+      <Panel id="drawings" title="Drawings" subtitle="Linked automatically by FG item code or cable name. Nothing is linked by hand.">
         {drawings.length ? (
           await linked("factory-order-drawings", { title: "url" })
         ) : (
@@ -204,9 +211,10 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
   );
 }
 
-function stageSubtitle(s: StageView, pulledAt: Date | null) {
+function stageSubtitle(s: StageView) {
+  if (s.key === "rm") return `${s.state}. ${NOT_TRACKED.rm} Below: what the order's BOM still needs for the work left, against plant stock.`;
   if (s.net === null) return s.state;
-  return `${s.state} · ${km(s.done!, 2)} of ${km(s.net, 2)} km made · SFG pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST`;
+  return `${s.state} · ${km(s.done!, 2)} of ${km(s.net, 2)} km made, from SFG.`;
 }
 
 /** The steps of the order, left to right; the open one is marked. Scrolls sideways on a phone. */
@@ -242,10 +250,7 @@ type Scoped = { machineCode: string; scopeKey: string };
 function StageDetail({ stage, scoped }: { stage: StageView; scoped: Scoped }) {
   if (stage.key === "rm")
     return (
-      <div className="space-y-4">
-        <p className="text-label text-ink-2">{NOT_TRACKED.rm} Below: what the order&apos;s BOM still needs for the work left, against plant stock.</p>
-        <ServerTable name="factory-order-materials" {...scoped} />
-      </div>
+      <ServerTable name="factory-order-materials" {...scoped} />
     );
   if (stage.net === null) return <p className="text-body text-ink-2">{NOT_TRACKED[stage.key]}</p>;
   return <ServerTable name="factory-order-lines" {...scoped} initialFilters={{ stage: [stage.label] }} />;

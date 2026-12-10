@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
+import { InfoTip } from "@/components/ui/info-tip";
 
 /** One block: title, optional subtitle and right-hand note, then its content. */
 export function Panel({ title, subtitle, aside, children, className = "" }: { title: string; subtitle?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-panel border border-line-2 bg-surface p-5 sm:p-6 ${className}`}>
-      <header className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-title">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-label text-ink-2">{subtitle}</p>}
-        </div>
-        {aside}
+    <section className={className}>
+      <header className="mb-3 flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+        <h2 className="text-title">{title}</h2>
+        {subtitle && <InfoTip label={title}>{subtitle}</InfoTip>}
+        {aside && <div className="ml-auto flex items-center gap-2">{aside}</div>}
       </header>
       {children}
     </section>

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { auth } from "@/auth";
 import { ServerTable } from "@/components/table/server-table";
 import { MISC_TABLES } from "@/lib/tables/defs-misc";
+import { AdminPage } from "../_page";
 
 // Ask-admin list (concept §3.1): questions the assistant could not answer, newest first. proxy.ts already keeps /admin
 // to signed-in admins; the check below is the same rule at the data (and the table's `roles` at /api/tables).
@@ -15,10 +16,9 @@ export default async function AssistantQuestionsPage() {
   await connection();
   if ((await auth())?.user?.role !== "admin") notFound();
   return (
-    <>
-      <h1 className="mb-3 text-body font-semibold">Questions the assistant could not answer</h1>
+    <AdminPage title="Unanswered questions" subtitle="Questions the assistant could not answer, newest first.">
       {/* def, not name: read per request, so a new question shows at once. */}
       <ServerTable def={MISC_TABLES["admin-assistant"]} machineCode="ADMIN" />
-    </>
+    </AdminPage>
   );
 }

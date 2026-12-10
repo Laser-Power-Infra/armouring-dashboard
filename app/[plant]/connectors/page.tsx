@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { MainNav } from "@/components/dash/main-nav";
-import { Panel } from "@/components/ui/panel";
+import { PageHeader } from "@/components/ui/page-header";
+import { SettingsSheet } from "@/components/ui/sheet";
 import { dbFor } from "@/lib/db";
 import { LAST_SYNC_MS } from "@/lib/cards/load";
 import { auth } from "@/auth";
@@ -30,34 +31,37 @@ export default async function ConnectorsPage({ params }: { params: Promise<{ pla
   ]);
   const isMaster = master?.value === "dashboard";
   const estimateMs = typeof took?.value === "number" ? took.value : null;
+  const isAdmin = session?.user?.role === "admin";
+  const sources = !!PLANTS[plant].sources;
 
   return (
     <>
       <header className="sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface">
         <MainNav plant={plant} active="/connectors" />
       </header>
-      <main className="w-full flex-1 space-y-6 px-4 pb-16 pt-8 sm:px-6">
-        {PLANTS[plant].sources ? (
-          <>
-        <Panel id="connectors" title="Connected sheets" subtitle="Google Sheets the sync reads. Last refreshed is the last time a sheet was read without error (IST)." glyph="list">
-          <div className="mb-5">
-            {session?.user?.role === "admin" ? (
-              <div className="space-y-3">
+      <main className="w-full flex-1 space-y-6 px-4 pb-16 pt-6 sm:px-6">
+        <PageHeader
+          title="Connected sheets"
+          subtitle={`Google Sheets the sync reads. Last refreshed is the last time a sheet was read without error (IST). The sheets also sync on a schedule${isAdmin ? "" : "; sign in as an admin to sync now"}.`}
+          actions={
+            sources &&
+            isAdmin && (
+              <>
                 <SyncButton estimateMs={estimateMs} />
-                {!isMaster && <MasterButton />}
-              </div>
-            ) : (
-              <p className="text-label text-ink-2">Sign in as an admin to sync now. The sheets also sync on a schedule.</p>
-            )}
-          </div>
-          {/* Read per request (def, not name): a sync shows at once. */}
+                {!isMaster && (
+                  <SettingsSheet title="Club & Run master">
+                    <MasterButton />
+                  </SettingsSheet>
+                )}
+              </>
+            )
+          }
+        />
+        {sources ? (
+          // Read per request (def, not name): a sync shows at once.
           <ConnectorsTable props={await tableProps({ def: MISC_TABLES.connectors, machineCode: plant.toUpperCase() })} />
-        </Panel>
-          </>
         ) : (
-          <Panel id="connectors" title="Connected sheets" glyph="list">
-            <Empty>{noSources(plant)} Its Club &amp; Run is kept in this app.</Empty>
-          </Panel>
+          <Empty>{noSources(plant)} Its Club &amp; Run is kept in this app.</Empty>
         )}
       </main>
     </>

@@ -28,7 +28,8 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
   const perLot = checks.filter((c) => c.limit === null && c.kind !== "ok");
   const withLimit = checks.map((c) => ({ ...c, note: (c as { note?: string | null }).note ?? null, useLimit: limitOf(c, limits) }));
   return (
-    <FactoryShell plant={plant} page="/samples" title={`Lot ${lot.lotNo} · ${stageLabel(lot.stage)}`} subtitle={`${lot.standard}:${lot.edition} · started by ${lot.startedBy}`} back={{ href: `/${plant}/factory/samples`, label: "Cut-section" }}>
+    <FactoryShell plant={plant} page="/samples" title={`Lot ${lot.lotNo} · ${stageLabel(lot.stage)}`} back={{ href: `/${plant}/factory/samples`, label: "Cut-section" }}>
+      <p className="-mt-4 text-md text-ink-2">{`${lot.standard}:${lot.edition} · started by ${lot.startedBy}`}</p>
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Status" value={verdict.status} tone={verdict.status === "Rejected" ? "critical" : verdict.status === "Sampling" ? "warning" : undefined} />
         <Stat label="Sampled" value={`${verdict.sampled} of ${lot.sample}`} />
@@ -41,7 +42,7 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
       {!mayEnter && <p className="text-label text-ink-2">{NO_RIGHT("samples")}</p>}
 
       {perLot.length > 0 && (
-        <Panel id="limits" title="Limits for this lot" subtitle="From the drawing or GTP of the cable. Readings are judged against these." glyph="list">
+        <Panel id="limits" title="Limits for this lot" subtitle="From the drawing or GTP of the cable. Readings are judged against these.">
           {mayEnter ? (
             <div className="space-y-3">
               {perLot.map((c) => (
@@ -62,14 +63,14 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
       )}
 
       {checks.length === 0 ? (
-        <Panel id="drums" title="Drums" glyph="list">
+        <Panel id="drums" title="Drums">
           <p className="text-label text-ink-2">No checks are in use for this stage in {lot.standard}:{lot.edition}. An admin can switch them on under IS rules.</p>
         </Panel>
       ) : (
         verdict.drums.map((d) => {
           const readings = Object.fromEntries(lot.samples.filter((s) => s.drumNo === d.drumNo).map((s) => [s.checkId, { value: s.value, ok: s.ok, pass: s.pass }]));
           return (
-            <Panel key={d.drumNo} id={`drum-${d.drumNo}`} title={`Drum ${d.drumNo}`} subtitle={`${d.done} of ${checks.length} checks entered`} glyph="list">
+            <Panel key={d.drumNo} id={`drum-${d.drumNo}`} title={`Drum ${d.drumNo}`} subtitle={`${d.done} of ${checks.length} checks entered`}>
               <div className="mb-2">{d.failed ? <Badge tone="critical">Defective</Badge> : d.done >= checks.length ? <Badge tone="good">Pass</Badge> : <Badge tone="warning">In progress</Badge>}</div>
               <DrumReadings lotId={lot.id} drumNo={d.drumNo} checks={withLimit} readings={readings} readOnly={!mayEnter} />
             </Panel>
@@ -78,12 +79,12 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
       )}
 
       {lot.stage === "insulation" && lot.standard === "IS 7098-1" && (
-        <Panel id="curing" title="Curing and hot set" subtitle="Sioplas core drums of this lot's orders, from the Curing dashboard. The hot set test is entered there." glyph="list">
+        <Panel id="curing" title="Curing and hot set" subtitle="Sioplas core drums of this lot's orders, from the Curing dashboard. The hot set test is entered there.">
           <CuringPanel rows={await curingForOrders(orders.map((o) => o.prodOrder))} prodOrders={orders.map((o) => o.prodOrder)} plant={plant} />
         </Panel>
       )}
 
-      <Panel id="orders" title="Orders in this lot" glyph="list">
+      <Panel id="orders" title="Orders in this lot">
         {orders.length ? (
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-label">
             {orders.map((o) => (

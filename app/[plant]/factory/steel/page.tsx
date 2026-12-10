@@ -24,15 +24,10 @@ export default async function SteelPage({ params, searchParams }: PageProps<"/[p
   const initialFilters = typeof sp.lot === "string" ? { lot: [sp.lot] } : undefined;
   return (
     <FactoryShell plant={plant} page="/steel" title="Steel coil to bobbin" subtitle="Photos of the coil tag and the bobbins; each bobbin finds its lot in the Bobbin Log.">
-      <Panel id="entry" title="New coil" glyph="list">
+      <Panel id="entry" title="New coil">
         {!me ? <p className="text-label text-ink-2">Sign in to enter a coil.</p> : canEnter ? <CoilEntry plant={plant} pending={pending} /> : <p className="text-label text-ink-2">{NO_RIGHT("steel")}</p>}
       </Panel>
-      <Panel id="coils" title="Coils and bobbins" subtitle="One row per bobbin. Not linked = the bobbin is not in the Bobbin Log yet." glyph="list">
-        {canEnter && (
-          <div className="mb-3">
-            <RecheckBobbins />
-          </div>
-        )}
+      <Panel id="coils" title="Coils and bobbins" subtitle="One row per bobbin. Not linked = the bobbin is not in the Bobbin Log yet." aside={canEnter ? <RecheckBobbins /> : undefined}>
         <ServerTable name="factory-steel-coils" machineCode={plant.toUpperCase()} initialFilters={initialFilters} />
       </Panel>
     </FactoryShell>

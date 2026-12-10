@@ -14,9 +14,7 @@ export function CuringPanel({ rows, prodOrders, plant }: { rows: CuringRow[] | n
         <Badge tone="good">{s.passed} passed</Badge>
         <Badge tone={s.failed ? "critical" : "neutral"}>{s.failed} failed</Badge>
         <Badge tone={s.waiting ? "warning" : "neutral"}>{s.waiting} waiting</Badge>
-        {s.underCured > 0 && <Badge tone="critical">{s.underCured} under-cured</Badge>}
-        <span className="text-caption text-ink-2">Pass / Fail as entered in the Curing dashboard.</span>
-      </p>
+        {s.underCured > 0 && <Badge tone="critical">{s.underCured} under-cured</Badge>}      </p>
       <ServerTable name="factory-curing" machineCode={plant.toUpperCase()} scopeKey={prodOrders.join(",")} />
     </div>
   );

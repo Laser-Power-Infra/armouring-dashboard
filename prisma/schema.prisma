@@ -1844,3 +1844,26 @@ model FlowStageLimit {
 
   @@map("flow_stage_limits")
 }
+
+/// One master-table tab of the Power BI Master Data sheet (lib/master/tabs.ts): the state of its last copy.
+model MasterSheetTab {
+  key       String    @id
+  tab       String
+  headers   Json // the sheet's header row at the last good copy
+  rows      Int       @default(0)
+  syncedAt  DateTime? @map("synced_at") @db.Timestamptz // last good copy
+  checkedAt DateTime  @default(now()) @map("checked_at") @db.Timestamptz // last attempt
+  problem   String? // last attempt failed: the last good rows were kept
+
+  @@map("master_sheet_tabs")
+}
+
+/// One row of a master-table tab, as the sheet has it: { header: value }, days as yyyy-mm-dd. Replaced as a whole per tab.
+model MasterSheetRow {
+  key   String
+  rowNo Int    @map("row_no") // the sheet's row number
+  data  Json
+
+  @@id([key, rowNo])
+  @@map("master_sheet_rows")
+}

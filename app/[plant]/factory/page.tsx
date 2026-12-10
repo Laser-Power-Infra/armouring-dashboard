@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel, Stat } from "@/components/ui/panel";
@@ -45,15 +46,20 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
   }));
   const orders = `/${plant}/factory/orders`;
 
+  const noCopy = open.filter((r) => r.orderCopy === "Not found").length;
+  const mcN = (st: string) => mcOpen.filter((r) => r.status === st).length;
+  const diApproval1 = diWaiting.filter((r) => r.status === "Finance approved" || r.status === "Marketing approved").length;
+  const partMin = offers ? rupees(offers.rules.partOfferMinValue) : "";
+
   return (
-    <FactoryShell plant={plant} page="" title="Factory" subtitle={`Orders and stages from SFG, pulled ${pulledAt ? dateTime(pulledAt) : "–"} IST.`}>
+    <FactoryShell plant={plant} page="" title="Factory" updated={pulledAt ? dateTime(pulledAt) : "–"} subtitle="Where the orders stand and what needs a hand. Orders and stages come from SFG; each count opens the list behind it.">
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-3">
         <Stat label="Orders with work left" value={int(open.length)} />
         <Stat label="km left on them" value={km(open.reduce((a, r) => a + r.kmLeft, 0), 1)} unit="km" />
         <Stat label="Open orders with no drawing" value={int(noDrawing.length)} tone={noDrawing.length ? "warning" : undefined} />
       </div>
 
-      <Panel id="by-stage" title="Orders by current stage" subtitle="The first stage with work left. Tap a stage to see its orders." glyph="layers">
+      <Panel id="by-stage" title="Orders by current stage" subtitle="The first stage with work left. Tap a stage to see its orders.">
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {byStage.map(({ stage, orders: os }) => (
             <li key={stage}>
@@ -70,93 +76,63 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
       </Panel>
 
       {plant === "kgp" && (
-        <Panel id="order-mails" title="Sales chain" subtitle="Ordered items with their inspection calls, and orders traced back to their order-copy mail." glyph="list">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
-            <Link href={`/${plant}/factory/items`} className="font-medium text-primary hover:underline">
-              Ordered items: inspection calls, readiness, PV
-            </Link>
-            <span>
-              <span className="num font-medium">{int(open.filter((r) => r.orderCopy === "Found").length)}</span> of {int(open.length)} open orders have their order copy
-            </span>
-            <Link href={`${orders}?orderCopy=${encodeURIComponent("Not found")}`} className="font-medium text-primary hover:underline">
-              Orders with no order copy
-            </Link>
-            <Link href={`/${plant}/factory/mails?match=Unmatched`} className="font-medium text-primary hover:underline">
+        <Panel id="order-mails" title="Sales chain" subtitle="Ordered items with their inspection calls, and orders traced back to their order-copy mail.">
+          <Counts>
+            <Count n={noCopy} href={`${orders}?orderCopy=${encodeURIComponent("Not found")}`}>{`of ${int(open.length)} open orders with no order copy`}</Count>
+            <Link href={`/${plant}/factory/mails?match=Unmatched`} className={LINK}>
               Unmatched mails
             </Link>
-          </div>
+            <Link href={`/${plant}/factory/items`} className={LINK}>
+              Ordered items
+            </Link>
+          </Counts>
         </Panel>
       )}
 
       {mc && (
-        <Panel id="mc" title="MC to production order" subtitle="MC requests from the mailbox and MCs in the ERP, until a production order is raised." glyph="list">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
-            <Link href={`/${plant}/factory/mc?status=Requested`} className={`font-medium hover:underline ${mcOpen.some((r) => r.status === "Requested") ? "text-critical" : "text-primary"}`}>
-              {int(mcOpen.filter((r) => r.status === "Requested").length)} waiting for approval
-            </Link>
-            <Link href={`/${plant}/factory/mc?status=Approved`} className="font-medium text-primary hover:underline">
-              {int(mcOpen.filter((r) => r.status === "Approved").length)} approved, no MC yet
-            </Link>
-            <Link href={`/${plant}/factory/mc?status=${encodeURIComponent("MC issued")}`} className="font-medium text-primary hover:underline">
-              {int(mcOpen.filter((r) => r.status === "MC issued").length)} MC issued, no production order
-            </Link>
-            <Link href={`/${plant}/factory/mc#no-prod-order`} className="font-medium text-primary hover:underline">
-              {int(mc.noProdOrder.length)} ERP MCs with no production order
-            </Link>
-          </div>
+        <Panel id="mc" title="MC to production order" subtitle="MC requests from the mailbox and MCs in the ERP, until a production order is raised.">
+          <Counts>
+            <Count n={mcN("Requested")} href={`/${plant}/factory/mc?status=Requested`} tone="critical">waiting for approval</Count>
+            <Count n={mcN("Approved")} href={`/${plant}/factory/mc?status=Approved`}>approved, no MC yet</Count>
+            <Count n={mcN("MC issued")} href={`/${plant}/factory/mc?status=${encodeURIComponent("MC issued")}`}>MC issued, no production order</Count>
+            <Count n={mc.noProdOrder.length} href={`/${plant}/factory/mc#no-prod-order`}>ERP MCs with no production order</Count>
+          </Counts>
         </Panel>
       )}
 
       {offers && (
-        <Panel id="offers" title="Inspection offers to raise today" subtitle={`For inspection by ${offers.inspectionDay}: stock on open MCs plus what is ready by then. Part offers only on contracts of ${rupees(offers.rules.partOfferMinValue)} or more.`} glyph="list">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
-            <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Raise full offer")}`} className="font-medium text-primary hover:underline">
-              {int(offerCount("Raise full offer"))} full offer(s)
-            </Link>
-            <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Raise part offer")}`} className="font-medium text-primary hover:underline">
-              {int(offerCount("Raise part offer"))} part offer(s)
-            </Link>
-            <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Hold: PV better later")}`} className="font-medium text-primary hover:underline">
-              {int(offerCount("Hold: PV better later"))} held for a better PV date
-            </Link>
-            <Link href={`/${plant}/factory/offers?verdict=${encodeURIComponent("Wait: full qty needed")}`} className="font-medium text-primary hover:underline">
-              {int(offerCount("Wait: full qty needed"))} under {rupees(offers.rules.partOfferMinValue)} waiting for full qty
-            </Link>
-          </div>
+        <Panel id="offers" title="Inspection offers to raise today" subtitle={`For inspection by ${offers.inspectionDay}: stock on open MCs plus what is ready by then. Part offers only on contracts of ${partMin} or more.`}>
+          <Counts>
+            {(["Raise full offer", "Raise part offer", "Hold: PV better later", "Wait: full qty needed"] as const).map((v) => (
+              <Count key={v} n={offerCount(v)} href={`/${plant}/factory/offers?verdict=${encodeURIComponent(v)}`}>
+                {{ "Raise full offer": "full offer(s)", "Raise part offer": "part offer(s)", "Hold: PV better later": "held for a better PV date", "Wait: full qty needed": `under ${partMin} waiting for full qty` }[v]}
+              </Count>
+            ))}
+          </Counts>
         </Panel>
       )}
 
       {di && (
-        <Panel id="di" title="Inspection to DI" subtitle="Inspected lots no DI was asked for, and DI requests waiting for finance or marketing approval." glyph="list">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
-            <Link href={`/${plant}/factory/di#not-requested`} className={`font-medium hover:underline ${di.notRequested.length ? "text-critical" : "text-primary"}`}>
-              {int(di.notRequested.length)} inspected, DI not requested
-            </Link>
-            <Link href={`/${plant}/factory/di?status=Requested`} className="font-medium text-primary hover:underline">
-              {int(diWaiting.filter((r) => r.status === "Requested").length)} waiting for both approvals
-            </Link>
-            <Link href={`/${plant}/factory/di#requests`} className="font-medium text-primary hover:underline">
-              {int(diWaiting.filter((r) => r.status === "Finance approved" || r.status === "Marketing approved").length)} waiting for one approval
-            </Link>
-          </div>
+        <Panel id="di" title="Inspection to DI" subtitle="Inspected lots no DI was asked for, and DI requests waiting for finance or marketing approval.">
+          <Counts>
+            <Count n={di.notRequested.length} href={`/${plant}/factory/di#not-requested`} tone="critical">inspected, DI not requested</Count>
+            <Count n={diWaiting.filter((r) => r.status === "Requested").length} href={`/${plant}/factory/di?status=Requested`}>waiting for both approvals</Count>
+            <Count n={diApproval1} href={`/${plant}/factory/di#requests`}>waiting for one approval</Count>
+          </Counts>
         </Panel>
       )}
 
-      <Panel id="samples" title="Cut-section" subtitle="Lots waiting for samples, and lots that failed." glyph="list">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">
-          <Link href={`/${plant}/factory/samples?status=Sampling`} className="font-medium text-primary hover:underline">
-            {int(sampling.length)} lot(s) waiting for samples
-          </Link>
-          <Link href={`/${plant}/factory/samples?status=Rejected`} className={`font-medium hover:underline ${rejected.length ? "text-critical" : "text-primary"}`}>
-            {int(rejected.length)} lot(s) rejected
-          </Link>
-          <Link href={`/${plant}/factory/samples`} className="text-primary hover:underline">
+      <Panel id="samples" title="Cut-section" subtitle="Lots waiting for samples, and lots that failed.">
+        <Counts>
+          <Count n={sampling.length} href={`/${plant}/factory/samples?status=Sampling`}>lot(s) waiting for samples</Count>
+          <Count n={rejected.length} href={`/${plant}/factory/samples?status=Rejected`} tone="critical">lot(s) rejected</Count>
+          <Link href={`/${plant}/factory/samples`} className={LINK}>
             Sample a lot
           </Link>
-        </div>
+        </Counts>
       </Panel>
 
-      <Panel id="not-linked" title="Not linked" subtitle="Entries that did not link by themselves. Open one to link it; nothing is guessed." glyph="list">
+      <Panel id="not-linked" title="Not linked" subtitle="Entries that did not link by themselves. Open one to link it; nothing is guessed.">
         {loose.lines.length || loose.bobbins.length || loose.drums.length ? (
           <LinkTable {...await tableProps({ name: "factory-not-linked", machineCode: plant.toUpperCase() })} links={{ entry: "path" }} />
         ) : (
@@ -164,20 +140,36 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
         )}
       </Panel>
 
-      <Panel id="no-drawing" title="Open orders with no drawing" subtitle="Add a drawing once by FG item code or cable and it links itself to these." glyph="list">
-        {noDrawing.length ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href={`${orders}?drawing=${encodeURIComponent("No drawing")}`} className="text-label font-medium text-primary hover:underline">
-              See the {int(noDrawing.length)} orders
-            </Link>
-            <Link href={`/${plant}/factory/drawings`} className="text-label font-medium text-primary hover:underline">
-              Add a drawing
-            </Link>
-          </div>
-        ) : (
-          <p className="text-label text-ink-2">Every open order has a drawing.</p>
-        )}
+      <Panel id="no-drawing" title="Open orders with no drawing" subtitle="Add a drawing once by FG item code or cable and it links itself to these.">
+        <Counts>
+          <Count n={noDrawing.length} href={`${orders}?drawing=${encodeURIComponent("No drawing")}`}>orders with no drawing</Count>
+          <Link href={`/${plant}/factory/drawings`} className={LINK}>
+            Add a drawing
+          </Link>
+        </Counts>
       </Panel>
     </FactoryShell>
+  );
+}
+
+const LINK = "font-medium text-primary hover:underline";
+const ALERT = "font-medium text-critical hover:underline";
+
+function Counts({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label">{children}</div>;
+}
+
+/** A count that opens its list; zero is said in muted text, not offered as a link. */
+function Count({ n, href, tone, children }: { n: number; href: string; tone?: "critical"; children: ReactNode }) {
+  if (!n)
+    return (
+      <span className="text-ink-3">
+        <span className="num">0</span> {children}
+      </span>
+    );
+  return (
+    <Link href={href} className={tone ? ALERT : LINK}>
+      <span className="num">{int(n)}</span> {children}
+    </Link>
   );
 }

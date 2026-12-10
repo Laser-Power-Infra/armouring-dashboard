@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel } from "@/components/ui/panel";
+import { buttonClass } from "@/components/ui/button";
 import { ServerTable } from "@/components/table/server-table";
 import { dbFor } from "@/lib/db";
 import { factoryMe } from "@/lib/factory/me";
@@ -23,11 +24,17 @@ export default async function SamplesPage({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const initialFilters = typeof sp.status === "string" ? { status: [sp.status] } : undefined;
   return (
-    <FactoryShell plant={plant} page="/samples" title="Cut-section sampling" subtitle={<>Lot by lot, by the IS standard of the cable (XLPE: IS 7098-1, PVC: IS 1554-1), latest edition loaded. <Link href={`/${plant}/factory/samples/rules`} className="text-primary hover:underline">IS rules in use</Link></>}>
-      <Panel id="start" title="Sample a lot" subtitle="The app reads n and the defectives allowed from the scale of sampling and picks the drums to cut at random." glyph="list">
+    <FactoryShell plant={plant} page="/samples" title="Cut-section sampling" subtitle="Lot by lot, by the IS standard of the cable (XLPE: IS 7098-1, PVC: IS 1554-1), latest edition loaded. The app reads n and the defectives allowed from the scale of sampling and picks the drums to cut at random."
+      actions={
+        <Link href={`/${plant}/factory/samples/rules`} className={buttonClass()}>
+          IS rules
+        </Link>
+      }
+    >
+      <Panel id="start" title="Sample a lot">
         {!me ? <p className="text-label text-ink-2">Sign in to sample.</p> : me.can("samples") ? <StartSampling plant={plant} lots={lots} stages={SAMPLE_STAGES.map((s) => ({ key: s.key, label: s.label }))} /> : <p className="text-label text-ink-2">{NO_RIGHT("samples")}</p>}
       </Panel>
-      <Panel id="lots" title="Lots" glyph="list">
+      <Panel id="lots" title="Lots">
         <ServerTable name="factory-samples" machineCode={plant.toUpperCase()} initialFilters={initialFilters} />
       </Panel>
     </FactoryShell>

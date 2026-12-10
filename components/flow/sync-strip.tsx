@@ -43,17 +43,45 @@ export function SyncStrip({ sources, statuses, labels = {} }: { sources: FlowSou
   );
 }
 
-/** The source under one figure, with its last sync: "ERP tenders · 9 Dec, 14:05", or the problem in words. */
-export function SourceNote({ source, statuses, label }: { source: FlowSource; statuses: SyncStatus[]; label?: string }) {
-  const s = statuses.find((x) => x.source === source);
-  const state = stateOf(s);
-  const bad = state.tone === "critical";
-  return (
-    <span className={`block text-caption ${bad ? "font-medium text-critical" : "text-ink-2"}`}>
-      {bad && <span aria-hidden>! </span>}
-      {label ?? FLOW_SOURCES[source]}
-      {s?.finishedAt ? ` · ${dateTime(new Date(s.finishedAt))}` : ""}
-      {bad ? ` · ${state.word}` : ""}
-    </span>
-  );
+type Labels = Partial<Record<FlowSource, string>>;
+const rowsOf = (sources: FlowSource[], statuses: SyncStatus[], labels: Labels) =>
+  sources.map((source) => {
+    const s = statuses.find((x) => x.source === source);
+    return { source, label: labels[source] ?? FLOW_SOURCES[source], s, state: stateOf(s) };
+  });
+
+/**
+ * A page header's data time and source list (user, 10-Dec-26: one short muted "Updated" line). `updated`: the oldest
+ * source's last sync, then any source out of date in red words. `sources`: each source's last sync, for the info tip.
+ * Call only at request time (after connection()).
+ */
+export function syncHeader(sources: FlowSource[], statuses: SyncStatus[], labels: Labels = {}) {
+  const rows = rowsOf(sources, statuses, labels);
+  const times = rows.flatMap((r) => (r.s?.finishedAt ? [Date.parse(r.s.finishedAt)] : []));
+  const bad = rows.filter((r) => r.state.tone === "critical");
+  return {
+    updated: (
+      <>
+        {times.length ? dateTime(new Date(Math.min(...times))) : "–"}
+        {bad.length > 0 && (
+          <span className="ml-2 font-medium text-critical">
+            <span aria-hidden>! </span>
+            {bad.length === 1 ? `${bad[0].label}: ${bad[0].state.word}` : `${bad.length} of ${rows.length} sources out of date`}
+          </span>
+        )}
+      </>
+    ),
+    sources: (
+      <ul className="mt-2 space-y-0.5">
+        {rows.map(({ source, label, s, state }) => (
+          <li key={source} className={state.tone === "critical" ? "text-critical" : undefined}>
+            {label}
+            {s?.finishedAt && <span className="num"> · {dateTime(new Date(s.finishedAt))}</span>}
+            {s?.finishedAt && !s.problem && <span className="num"> · {int(s.rows)} rows</span>}
+            {state.tone === "critical" && <span className="font-medium"> · {state.word}</span>}
+          </li>
+        ))}
+      </ul>
+    ),
+  };
 }

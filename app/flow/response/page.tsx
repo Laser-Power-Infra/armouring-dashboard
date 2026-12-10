@@ -2,12 +2,13 @@ import { connection } from "next/server";
 import type { FlowClocksData } from "@/components/flow/data-shapes";
 import { FlowPage, LinkSwitch } from "@/components/flow/page";
 import { one } from "@/components/flow/period";
-import { SourceNote, SyncStrip } from "@/components/flow/sync-strip";
+import { syncHeader } from "@/components/flow/sync-strip";
 import { Panel, Stat } from "@/components/ui/panel";
 import { flowClocks } from "@/lib/flow/data";
 import { days, int } from "@/lib/format";
 import { BALL, ballOf, responseStats } from "@/lib/tables/defs-flow";
 import { requireFlowUser } from "../_auth";
+import { FlowFrame, FlowViewSwitch } from "../_frame";
 import { FlowTable } from "../_table";
 import { flowProps } from "../_tables";
 
@@ -29,32 +30,42 @@ export default async function FlowResponsePage({ searchParams }: { searchParams:
 
   const [gaps, people, limits] = await Promise.all([flowProps("flow-gaps", { ball }), flowProps("flow-response-people"), flowProps("flow-stage-limits")]);
 
+  const sync = syncHeader(["erpTenders", "tenderDashboard", "enquiries", "erpQuotations", "erpContracts"], data.lastSynced, { erpContracts: "SFG (live ERP) – contract lines" });
+
   return (
-    <FlowPage title="Response time" subtitle="Each gap between two stages has a clock: it starts when one stage ends and stops when the next stage's document arrives. Ball with: who has to act now.">
-      <SyncStrip sources={["erpTenders", "tenderDashboard", "enquiries", "erpQuotations", "erpContracts"]} statuses={data.lastSynced} labels={{ erpContracts: "SFG (live ERP) – contract lines" }} />
+    <FlowFrame>
+      <FlowPage
+        title="Response time"
+        subtitle={<>Each gap between two stages has a clock: it starts when one stage ends and stops when the next stage&apos;s document arrives. Ball with: who has to act now.{sync.sources}</>}
+        updated={sync.updated}
+        actions={<FlowViewSwitch />}
+      >
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
-        <Stat label="Enquiry → quotation, median (this month)" value={fmt(all.median)} unit="days" note={<SourceNote source="erpQuotations" statuses={data.lastSynced} />} />
-        <Stat label="Enquiry → quotation, 90% within" value={fmt(all.p90)} unit="days" note={`${int(all.n)} quotations sent this month`} />
-        <Stat label="Open and late" value={int(openLate.length)} tone={openLate.length ? "critical" : undefined} note={<SourceNote source="enquiries" statuses={data.lastSynced} />} />
-        <Stat label="Open, ball with us" value={int(openWithUs.length)} note="We have to act" />
-      </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
+          <Stat label="Enquiry → quotation, median (this month)" value={fmt(all.median)} unit="days" />
+          <Stat label="Enquiry → quotation, 90% within" value={fmt(all.p90)} unit="days" note={`${int(all.n)} quotations sent this month`} />
+          <Stat label="Open and late" value={int(openLate.length)} tone={openLate.length ? "critical" : undefined} />
+          <Stat label="Open, ball with us" value={int(openWithUs.length)} note="We have to act" />
+        </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Panel id="by-person" title="Enquiry → quotation by person, this month" subtitle="Slowest first. Median and the time 90% of quotations went out within." glyph="people">
-          <FlowTable props={people} />
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <Panel id="by-person" title="Enquiry → quotation by person, this month" subtitle="Slowest first. Median and the time 90% of quotations went out within.">
+            <FlowTable props={people} />
+          </Panel>
+          <Panel id="limits" title="Stage limits" subtitle="Standard days, owner, backup and HOD per stage. Read-only for now; blanks are for the MD to give.">
+            <FlowTable props={limits} />
+          </Panel>
+        </div>
+
+        <Panel
+          id="gaps"
+          title="Gaps"
+          subtitle="Tender due → bid submitted, enquiry → quotation (our response time to the customer), quotation → contract (the customer's)."
+          aside={<LinkSwitch label="Ball with" current={ball} options={BALL.map((b) => ({ value: b.value, label: b.label, href: b.value === "all" ? "/flow/response#gaps" : `/flow/response?ball=${b.value}#gaps` }))} />}
+        >
+          <FlowTable props={gaps} chain={{ key: "key" }} />
         </Panel>
-        <Panel id="limits" title="Stage limits" subtitle="Standard days, owner, backup and HOD per stage. Read-only for now; blanks are for the MD to give." glyph="clock">
-          <FlowTable props={limits} />
-        </Panel>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <LinkSwitch label="Ball with" current={ball} options={BALL.map((b) => ({ value: b.value, label: b.label, href: b.value === "all" ? "/flow/response" : `/flow/response?ball=${b.value}` }))} />
-      </div>
-      <Panel id="gaps" title="Gaps" subtitle="Tender due → bid submitted, enquiry → quotation (our response time to the customer), quotation → contract (the customer's)." glyph="list">
-        <FlowTable props={gaps} chain={{ key: "key" }} />
-      </Panel>
-    </FlowPage>
+      </FlowPage>
+    </FlowFrame>
   );
 }

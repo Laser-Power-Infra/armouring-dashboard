@@ -3,12 +3,13 @@ import type { ContractRow, FlowList } from "@/components/flow/data-shapes";
 import { LanLink } from "@/components/flow/lan-link";
 import { FlowPage, LinkSwitch } from "@/components/flow/page";
 import { inPeriod, one, periodOf, periodOptions, periodStart, sum } from "@/components/flow/period";
-import { SyncStrip } from "@/components/flow/sync-strip";
+import { syncHeader } from "@/components/flow/sync-strip";
 import { Panel, Stat } from "@/components/ui/panel";
 import { flowContracts } from "@/lib/flow/data";
 import { int, km } from "@/lib/format";
 import { rupees } from "@/lib/sales/offer-plan";
 import { requireFlowUser } from "../_auth";
+import { FlowFrame, FlowViewSwitch } from "../_frame";
 import { FlowTable } from "../_table";
 import { flowProps } from "../_tables";
 
@@ -33,32 +34,36 @@ export default async function FlowContractsPage({ searchParams }: { searchParams
 
   const table = await flowProps("flow-contracts", { period });
 
+  const sync = syncHeader(["erpContracts", "mailTrail"], data.lastSynced, { erpContracts: SFG_LABEL });
+
   return (
-    <FlowPage
-      title="Stage 3 · Sales contracts"
-      subtitle="Contract lines from SFG (live ERP), with each line's progress: MC, offer, inspection, DI, billed and balance. Open a contract number for its chain and mail trail."
-    >
-      <SyncStrip sources={["erpContracts", "mailTrail"]} statuses={data.lastSynced} labels={{ erpContracts: SFG_LABEL }} />
-      <div className="flex flex-wrap items-center gap-4">
-        <LinkSwitch label="Period" options={periodOptions("/flow/contracts", sp)} current={period} />
-        <span className="ml-auto">
-          <LanLink app="terminal" />
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
-        <Stat label="Contracts" value={int(numbers.size)} note={`${int(lines.length)} lines`} />
-        <Stat label="Lines with balance" value={int(open.length)} />
-        <Stat label="Balance in km (km lines)" value={km(sum(kmLines.map((c) => c.balance)), 1)} unit="km" />
-        <Stat label="Contract value" value={rupees(sum(lines.map((c) => c.value)))} />
-      </div>
-      <Panel
-        id="contracts"
-        title="Contract lines"
-        subtitle="Quantities in the line's unit. Mails: mails mapped to the order; opens the chain with the mail trail. MC → production order opens the plant's own chain for open lines."
-        glyph="list"
+    <FlowFrame>
+      <FlowPage
+        title="Stage 3 · Sales contracts"
+        subtitle={<>Contract lines from SFG (live ERP), with each line&apos;s progress: MC, offer, inspection, DI, billed and balance. Open a contract number for its chain and mail trail.{sync.sources}</>}
+        updated={sync.updated}
+        actions={
+          <>
+            <LinkSwitch label="Period" options={periodOptions("/flow/contracts", sp)} current={period} />
+            <LanLink app="terminal" />
+            <FlowViewSwitch />
+          </>
+        }
       >
-        <FlowTable props={table} chain={{ contractNo: "contractNo", mails: "contractNo", quotationNo: "quotationNo", tenderVrno: "tenderVrno" }} lan={{ app: "terminal", numberKey: "contractNo", docsKey: "contractNo" }} />
-      </Panel>
-    </FlowPage>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
+          <Stat label="Contracts" value={int(numbers.size)} note={`${int(lines.length)} lines`} />
+          <Stat label="Lines with balance" value={int(open.length)} />
+          <Stat label="Balance in km (km lines)" value={km(sum(kmLines.map((c) => c.balance)), 1)} unit="km" />
+          <Stat label="Contract value" value={rupees(sum(lines.map((c) => c.value)))} />
+        </div>
+        <Panel
+          id="contracts"
+          title="Contract lines"
+          subtitle="Quantities in the line's unit. Mails: mails mapped to the order; opens the chain with the mail trail. MC → production order opens the plant's own chain for open lines."
+        >
+          <FlowTable props={table} chain={{ contractNo: "contractNo", mails: "contractNo", quotationNo: "quotationNo", tenderVrno: "tenderVrno" }} lan={{ app: "terminal", numberKey: "contractNo", docsKey: "contractNo" }} />
+        </Panel>
+      </FlowPage>
+    </FlowFrame>
   );
 }

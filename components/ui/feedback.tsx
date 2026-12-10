@@ -16,7 +16,7 @@ export function Skeleton({ rows = 3, className = "" }: { rows?: number; classNam
 /** Nothing to show: say what fills it, or how to get rows back. */
 export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-label text-ink-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1 text-md text-ink-3">
       <p>{children}</p>
       {action}
     </div>

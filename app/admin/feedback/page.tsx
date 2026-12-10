@@ -6,6 +6,9 @@ import { STATUS_LABEL } from "@/lib/assistant/feedback";
 import { db } from "@/lib/db";
 import { dateTime } from "@/lib/format";
 import { decideFeedback } from "./actions";
+import { AdminPage } from "../_page";
+import { Empty } from "@/components/ui/feedback";
+import type { SideItem } from "@/lib/nav";
 
 // Admin approval queue for developer feedback (concept §6). New reports first; approved ones are the developer's backlog.
 export const metadata = { title: "Feedback" };
@@ -20,23 +23,23 @@ export const instant = false;
 export default async function FeedbackPage({ searchParams }: PageProps<"/admin/feedback">) {
   await connection();
   if ((await auth())?.user?.role !== "admin") notFound();
-  const err = (await searchParams).err;
+  const { err, view: asked } = await searchParams;
   const rows = await db.feedback.findMany({ orderBy: { at: "desc" }, take: 300 });
   const users = new Map((await db.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.userId))] } }, select: { id: true, email: true } })).map((u) => [u.id, u.email]));
   const groups = [
-    { title: "To decide", rows: rows.filter((r) => r.status === "new" || r.status === "need_detail") },
-    { title: "Backlog (approved)", rows: rows.filter((r) => r.status in NEXT).sort((a, b) => PRIORITY.indexOf(a.priority ?? "low") - PRIORITY.indexOf(b.priority ?? "low")) },
-    { title: "Closed", rows: rows.filter((r) => ["released", "rejected", "merged"].includes(r.status)) },
+    { key: "decide", title: "To decide", rows: rows.filter((r) => r.status === "new" || r.status === "need_detail") },
+    { key: "backlog", title: "Backlog (approved)", rows: rows.filter((r) => r.status in NEXT).sort((a, b) => PRIORITY.indexOf(a.priority ?? "low") - PRIORITY.indexOf(b.priority ?? "low")) },
+    { key: "closed", title: "Closed", rows: rows.filter((r) => ["released", "rejected", "merged"].includes(r.status)) },
   ];
+  // One group at a time, picked in the sidebar under Feedback (user, 10-Dec-26); to decide needs no query.
+  const g = groups.find((x) => x.key === asked) ?? groups[0];
+  const views: SideItem[] = groups.map((x) => ({ label: x.title, path: "/admin/feedback", abs: true, href: `/admin/feedback${x.key === "decide" ? "" : `?view=${x.key}`}`, current: x === g, count: x.rows.length }));
 
   return (
-    <div className="flex flex-col gap-6">
-      {err && <p className="rounded-control border border-critical px-3 py-2 text-label text-critical">{String(err)}</p>}
-      {groups.map((g) => (
-        <section key={g.title} className="flex flex-col gap-2">
-          <h2 className="text-body font-semibold">
-            {g.title} ({g.rows.length})
-          </h2>
+    <AdminPage title="Feedback" subtitle="Reports sent from the app. New reports first; approved ones are the developer's backlog." side={{ "/admin/feedback": { children: views, current: false } }}>
+      {err && <p role="alert" className="rounded-control border border-critical px-3 py-2 text-label text-critical">{String(err)}</p>}
+        <section aria-label={g.title} className="flex flex-col gap-2">
+          {!g.rows.length && <Empty>Nothing here.</Empty>}
           {g.rows.map((r) => (
             <article key={r.id} className="flex flex-col gap-2 rounded-panel border border-line-2 p-3 text-label">
               <div className="flex flex-wrap gap-x-3 text-caption text-ink-2">
@@ -112,7 +115,6 @@ export default async function FeedbackPage({ searchParams }: PageProps<"/admin/f
             </article>
           ))}
         </section>
-      ))}
-    </div>
+    </AdminPage>
   );
 }

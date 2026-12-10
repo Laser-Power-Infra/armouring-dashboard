@@ -22,10 +22,11 @@ export default async function ReceiptPage({ params }: PageProps<"/[plant]/factor
   if (!r) notFound();
   const canEdit = !!me?.can("material");
   const inhouse = r.source === "inhouse";
-  const back = `/${plant}/factory/material${inhouse ? "?tab=inhouse" : ""}`;
+  const back = `/${plant}/factory/material${inhouse ? "?view=inhouse" : ""}`;
   return (
-    <FactoryShell plant={plant} page="/material" title={`Receipt ${r.id}: ${r.docNo}`} subtitle={`${SOURCE_LABEL[r.source as Source] ?? r.source} · ${r.party}${r.docDate ? ` · ${r.docDate.toISOString().slice(0, 10)}` : ""} · saved by ${r.savedBy}`} back={{ href: back, label: "Material in" }}>
-      <Panel id="photos" title="Photos" subtitle={me?.admin && r.costUsd ? `Reading cost: $${r.costUsd.toFixed(3)}` : undefined} glyph="list">
+    <FactoryShell plant={plant} page="/material" title={`Receipt ${r.id}: ${r.docNo}`} back={{ href: back, label: "Material in" }}>
+      <p className="-mt-4 text-md text-ink-2">{`${SOURCE_LABEL[r.source as Source] ?? r.source} · ${r.party}${r.docDate ? ` · ${r.docDate.toISOString().slice(0, 10)}` : ""} · saved by ${r.savedBy}`}</p>
+      <Panel id="photos" title="Photos" subtitle={me?.admin && r.costUsd ? `Reading cost: $${r.costUsd.toFixed(3)}` : undefined}>
         {r.photos.length ? (
           <div className="flex flex-wrap gap-3">
             {r.photos.map((p) => (
@@ -39,7 +40,7 @@ export default async function ReceiptPage({ params }: PageProps<"/[plant]/factor
           <p className="text-label text-ink-2">Typed without photos.</p>
         )}
       </Panel>
-      <Panel id="lines" title="Lines" subtitle="Each line links to its ERP item, and through the BOM to the open orders that use it." glyph="list">
+      <Panel id="lines" title="Lines" subtitle="Each line links to its ERP item, and through the BOM to the open orders that use it.">
         <ul className="divide-y divide-line-2">
           {r.lines.map((l) => (
             <li key={l.id} className="grid gap-3 py-3 lg:grid-cols-3">
@@ -86,7 +87,7 @@ export default async function ReceiptPage({ params }: PageProps<"/[plant]/factor
         </ul>
       </Panel>
       {r.note && (
-        <Panel id="note" title="Note" glyph="list">
+        <Panel id="note" title="Note">
           <p className="text-label">{r.note}</p>
         </Panel>
       )}
