@@ -1,6 +1,6 @@
 {
- "version": "cards-v5.6",
- "date": "2026-12-09",
+ "version": "cards-v5.7",
+ "date": "2026-12-10",
  "note_for_devs": "Seed every array into its table. Values marked to confirm stay as they are. v5.1 (30-Nov-26, Card No. 2 templates): sections title/head/supervisors, machines inspection (checklist variant; null = no inspection card), actionBy, RUN_* / ERP_ENTRY labels, cardFormat.inspectionReviewTime. v5.2 (09-Dec-26, Raw material in the Card No. 2 layout): RM_ISSUE owner by name, RM_SHORTAGE owner, Raw material page label, cardFormat.stockCheckTime; RM_ISSUE_FIRST / RM_ISSUE_DAILY labels dropped. v5.3 (09-Dec-26, Card No. 3 layout): names, labels and times as on the issued Card No. 3; partFor = the 'For' of each part (label key for:<part>). v5.4 (09-Dec-26): RM supply plan and requirement-justification owners and times. v5.5 (09-Dec-26): SECTION_INCHARGE_<card no>, QC_DAY / QC_NIGHT owners; RUN_MACHINE_PAGES wording as on Card No. 3.",
  "sections": [
   {
@@ -285,6 +285,24 @@
    "shift": "Day",
    "feedFromIfNoJobs": [],
    "inspection": "Laying"
+  },
+  {
+   "seq": 24,
+   "machine": "DT-9",
+   "group": "Laying",
+   "section": "Laying",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Laying"
+  },
+  {
+   "seq": 25,
+   "machine": "MS-19",
+   "group": "Multistrand",
+   "section": "Drawing & Conductor",
+   "shift": "Day + Night",
+   "feedFromIfNoJobs": [],
+   "inspection": "Conductor"
   }
  ],
  "machineRates": [
@@ -368,9 +386,9 @@
   {
    "machine": "MS-11",
    "seq": 1,
-   "condition": "All",
-   "value": "12",
-   "unit": "core km/day"
+   "condition": "Per shift (full / split capacity to confirm – Praveen)",
+   "value": "7",
+   "unit": "core km/shift"
   },
   {
    "machine": "MS-18",
@@ -546,6 +564,34 @@
    "condition": "AB cable",
    "value": "15",
    "unit": "km/day"
+  },
+  {
+   "machine": "MS-19",
+   "seq": 1,
+   "condition": "37-wire, round, no taping",
+   "value": "to confirm",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "DT-9",
+   "seq": 1,
+   "condition": "Shaped",
+   "value": "8",
+   "unit": "km/day"
+  },
+  {
+   "machine": "DT-9",
+   "seq": 2,
+   "condition": "Round · AB cable with PVC outer core",
+   "value": "12",
+   "unit": "km/day"
+  },
+  {
+   "machine": "DT-9",
+   "seq": 3,
+   "condition": "Min size: up to 4 cores 70 sq mm · above 4 cores 16 sq mm",
+   "value": "–",
+   "unit": ""
   }
  ],
  "loadStatus": [

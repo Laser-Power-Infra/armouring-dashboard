@@ -2,6 +2,7 @@
 // then the parts of the card, what is not planned, the values to confirm and the sources.
 import { dMon, esc, TO_CONFIRM, type Action } from "./html.ts";
 import { XCAP } from "../no3/plan.ts";
+import { MS11_CHECKS, MS11_CONFIG_TABLE, MS11_SINGLE_RULE } from "../no3/ms11.ts";
 import type { Model } from "./model.ts";
 import { actionPanel, actionRef, b, chunk, doc, h2, sub, table, td, tiles, tr, type Col, type PageHead } from "./no3.ts";
 
@@ -90,6 +91,46 @@ export function renderSummary(m: Model): string {
   /** Rows the two checks take on page 2, so the to-confirm table there is cut shorter. */
   const checkRows = checks ? Math.max(1, checks.lotBreaks.length) + checks.extruders.length + 4 : 0;
 
+  // MD rule update 10-Dec-26: MS-11 / MS-19, the MS-11 jobs, MS-19 and DT-9 (cards planned under it only)
+  const ms = checks?.ms11;
+  const ms11Pages = ms
+    ? [
+        h2("MS-11 / MS-19 configurations · Praveen Paul mail 10-Dec-26") +
+          table(
+            [{ head: "Configuration", w: 14 }, { head: "Cages", w: 34 }, { head: "Wires", w: 10 }, { head: "Taping", w: 24 }, { head: "Shape", w: 18 }],
+            MS11_CONFIG_TABLE.map((x) => tr([td(b(x.config)), td(esc(x.cages)), td(esc(x.wires)), td(esc(x.taping)), td(esc(x.shape))])),
+          ) +
+          h2("Checks, in order") +
+          table([{ head: "#", w: 4 }, { head: "Check", w: 96 }], MS11_CHECKS.map((x, i) => tr([td(String(i + 1)), td(esc(x))]))) +
+          h2("Single / split") +
+          table(
+            [{ head: "Rule", w: 60 }, { head: "37-wire need", w: 20 }, { head: "Mode used", w: 20 }],
+            [tr([td(esc(MS11_SINGLE_RULE)), td(`${ms.need37} core km / day`, "r"), td(b(ms.mode))])],
+          ) +
+          h2("Machines") +
+          table(
+            [{ head: "Machine", w: 14 }, { head: "Rate", w: 56 }, { head: "Status", w: 30 }],
+            [
+              ["MS-11", "7 core km a shift · 1 shift at 33 kV, 2 at 11 kV · ≤ 27 core km ahead of Sioplas 4", "Full / split capacity to confirm"],
+              ["MS-19", "37-wire, round, no taping", "Capacity to confirm · crew later"],
+              ["DT-9", "Shaped 8 · round 12 km/day · min 70 sq mm · above 4 cores min 16 sq mm", "Laying 5 work (except md list) · AB cable with PVC outer core"],
+            ].map(([a, r, st]) => tr([td(b(a)), td(esc(r)), td(esc(st))])),
+          ),
+        ...chunk(ms.jobs, CONFIRM_ROWS).map((jobs, i) =>
+          h2(`MS-11 jobs${i ? " (continued)" : ""}`) +
+            table(
+              [
+                { head: "Order", w: 6 }, { head: "Cable", w: 17 }, { head: "Conductor", w: 11 }, { head: "Core km", w: 7, cls: "r" }, { head: "Dates", w: 11 }, { head: "SFG name", w: 20 },
+                { head: "Shape", w: 7 }, { head: "Taping", w: 5 }, { head: "Wires (IS min)", w: 7, cls: "r" }, { head: "Config", w: 9 },
+              ],
+              jobs.length
+                ? jobs.map((j) => tr([td(esc(j.order)), td(esc(j.cable)), td(esc(j.conductor)), td(j.qty.toFixed(2), "r"), td(esc(j.from === j.to ? j.from : `${j.from} – ${j.to}`)), td(esc(j.sfgName || TO_CONFIRM)), td(esc(j.shape)), td(j.taped ? "Yes" : "No"), td(`${j.wires} (${j.wiresMin})`, "r"), td(esc(j.config))]))
+                : [tr([`<td colspan="10">${esc("No MS-11 job on this card")}</td>`])],
+            ),
+        ),
+      ]
+    : [];
+
   const partRows = [
     tr([td(b("Summary")), td(esc(m.label("for:Summary", TO_CONFIRM))), td(""), td(""), td(""), td("")]),
     tr([td(b("All machines at a glance")), td(esc(m.label("for:All machines at a glance", TO_CONFIRM))), td(""), td(""), td(""), td("")]),
@@ -133,6 +174,13 @@ export function renderSummary(m: Model): string {
       // The read time of the drum sheet is not stored with an issue.
       ["RAW MATERIALS REQUIREMENT sheet", "ACSR FG drum size · m per drum", at(null)],
       [`KGP card rule set ${d.r2.version}`, "Machines · rates · planning logic", "–"],
+      ...(ms
+        ? [
+            ["Praveen Paul mail 10-Dec-26", "MS-11 / MS-19 configurations and checks", "–"],
+            ["SFG conductor name (MD 10-Dec-26)", "Shape (SHAPED = sector, COMPACT = round) · taping (NCWST)", "–"],
+            ["IS 8130 Table 2 (MD 10-Dec-26)", "Minimum wires of the conductor", "–"],
+          ]
+        : []),
     ].map(([s, u, a]) => tr([td(esc(s)), td(esc(u)), td(a)])),
   );
 
@@ -140,6 +188,7 @@ export function renderSummary(m: Model): string {
   return doc(m, `Summary – Production Card No. ${m.issue.cardNo ?? "–"}`, head, [
     tileRows + actionPanel(actions),
     actionRef(1) + lotCheck + extruderCheck + h2("Parts of this card") + partsTable + h2("Not planned on this card") + notPlanned + h2(confirmTitle) + table(CONFIRM_COLS, confirmRows.length ? confirmRows.slice(0, first) : dash(6)) + (confirmRows.length > first ? "" : bomNote),
+    ...ms11Pages.map((html) => actionRef(1) + html),
     ...rest.map((rows, i) => actionRef(1) + (rows.length ? h2(`${confirmTitle} (continued)`) + table(CONFIRM_COLS, rows) : "") + (i === rest.length - 1 ? (confirmRows.length > first ? bomNote : "") + proposed + h2("Sources") + sources : "")),
   ]);
 }

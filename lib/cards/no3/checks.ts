@@ -22,6 +22,8 @@ export type No3Checks = {
   left: Record<string, number>;
   /** Required embossing of the card's orders (MD 09-Dec-26, E), from the GTP Embossing Register; set at card build. */
   embossing?: EmbossingCheck;
+  /** MD 10-Dec-26: MS-11 jobs, 37-wire need a day and the MS-11 mode; on cards planned under that rule update. */
+  ms11?: No3Plan["ms11"];
 };
 
 export function no3Checks(plan: No3Plan, d0: string, sfgAsOf: string, dayOf: (d: number) => string): No3Checks {
@@ -38,7 +40,8 @@ export function no3Checks(plan: No3Plan, d0: string, sfgAsOf: string, dayOf: (d:
     lotBreaks: plan.lotBreaks.map(([machine, stage, day, order, after]) => ({ machine, stage, day, order, after })),
     extruders: Object.entries(plan.xchk).sort(([a], [b]) => (a < b ? -1 : 1)).map(([machine, x]) => ({ machine, days: x.days, full: x.full, limit: x.limit, feed: x.feed, error: x.other, tPerDay: +(x.kg / x.days / 1000).toFixed(2) })),
     errorDays,
-    proposed: PROPOSED_LIMITS,
+    proposed: plan.ms11 ? [...PROPOSED_LIMITS, { value: "7 / 19 / 37 / 61 wires", where: "Conductor wires: smallest of 7 / 19 / 37 / 61 at or above the IS 8130 Table 2 minimum (MD OK pending)" }] : PROPOSED_LIMITS,
     left: plan.left,
+    ...(plan.ms11 ? { ms11: plan.ms11 } : {}),
   };
 }

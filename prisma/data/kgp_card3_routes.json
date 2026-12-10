@@ -21,7 +21,11 @@
   "acsrFirst": {
    "Skip 8": "300",
    "Skip 10": "321"
-  }
+  },
+    "dec10": true,
+    "laying5": [
+      "314"
+    ]
  },
  "htSeq": [
   "P126Y-00745",

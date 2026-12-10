@@ -3,8 +3,8 @@
 // the md block holds the MD decisions plan.py writes in its code, kept here so they can be edited as rules.
 
 /** A core size of an LT order: type (FULL / HALF / MSGR / LIGHTING), size ("300 sq mm"), cores per cable km,
- *  conductor balance, insulation balance (core km), conductor BOM, insulation BOM. */
-export type LtPart = [t: string, sz: string, r: number, balC: number, balI: number, bomC: string | null, bomI: string | null];
+ *  conductor balance, insulation balance (core km), conductor BOM, insulation BOM, SFG conductor name (MD 10-Dec-26: shape, taping). */
+export type LtPart = [t: string, sz: string, r: number, balC: number, balI: number, bomC: string | null, bomI: string | null, cn?: string];
 
 export type LtOrder = {
   k: string; po: string; mc: string; party: string; cable: string; lot: string;
@@ -15,7 +15,9 @@ export type LtOrder = {
   L: number; N: number; A: number; F: number;
   /** Conductor machine, per core type where it differs (pcond); insulation machine (default Extruder 22). */
   cond?: string; pcond?: Record<string, string>; insm?: string;
-  /** Laying machine (Laying 5 / Laying 7 / ABC), sheath extruder, armour type. */
+  /** Cores per cable (3.5 for 3.5 core). */
+  cores?: number;
+  /** Laying machine (Laying 5 / Laying 7 / DT-9 / ABC), sheath extruder, armour type. */
   lay?: string; sh?: string; arm: string;
   bomL?: string | null; bomN?: string | null; bomA?: string | null; bomF?: string | null;
   /** Insulation compound (XLPE / PVC). */
@@ -28,6 +30,8 @@ export type LtOrder = {
 export type HtOrder = {
   k: string; po: string; mc: string; party: string; cable: string; lot: string;
   kv: number; sz: string; C: number; I: number; bomC?: string | null; bomI: string | null;
+  /** SFG conductor name. */
+  cn?: string;
 };
 export type AcsrOrder = {
   k: string; po: string; mc: string; party: string; cable: string; lot: string;
@@ -50,6 +54,10 @@ export type No3Md = {
   skip10CoreAfter: string[];
   /** ACSR machine → the order it starts with (in this order: Skip 8, then Skip 10). */
   acsrFirst: Record<string, string>;
+  /** MD rule update 10-Dec-26 in force (MS-11 / MS-19, wires from IS 8130, DT-9). Off for Card No. 3 as issued. */
+  dec10?: boolean;
+  /** MD 10-Dec-26: the only orders still laid on Laying 5; every other Laying 5 order goes to DT-9. */
+  laying5?: string[];
 };
 
 export type No3Input = {
