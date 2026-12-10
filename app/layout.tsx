@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Geist_Mono, Manrope, Noto_Sans } from "next/font/google";
 import "./globals.css";
 import { AssistantWidget } from "@/components/assistant/widget";
 import { ReadSelection } from "@/components/read-selection";
 
-// Inter is the one family on every device, so the projector, laptops and phones render the same.
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+// The v3 design system's faces (app/v3.css): Noto Sans for text, Manrope for headings and figures, Geist Mono for identifiers.
+const noto = Noto_Sans({ variable: "--font-noto", subsets: ["latin"] });
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Businessflow Dashboard", template: "%s · Businessflow Dashboard" },
@@ -13,12 +15,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f5f5f7",
+  themeColor: "#1e3a8a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full`}>
+    <html lang="en" className={`${noto.variable} ${manrope.variable} ${geistMono.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         {children}
         <AssistantWidget />

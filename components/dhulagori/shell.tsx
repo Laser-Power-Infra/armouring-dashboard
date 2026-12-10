@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { AccountMenu } from "@/components/dash/account-menu";
 import { MainNav, type MainPath } from "@/components/dash/main-nav";
 import type { PlantId } from "@/lib/plants";
 
@@ -8,10 +7,7 @@ export function Shell({ plant, active, title, subtitle, children }: { plant: Pla
   return (
     <>
       <header className="sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface print:hidden">
-        <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
-          <MainNav plant={plant} active={active} />
-          <AccountMenu />
-        </div>
+        <MainNav plant={plant} active={active} />
       </header>
       <main className="mx-auto w-full max-w-[1400px] flex-1 space-y-5 px-4 py-6 sm:px-6">
         <div>

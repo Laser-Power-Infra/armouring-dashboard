@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel, Stat } from "@/components/ui/panel";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerTable } from "@/components/table/server-table";
 import { dbFor } from "@/lib/db";
 import { dateTime, int } from "@/lib/format";
 import { loadMcGap } from "@/lib/mail/mc-data";
@@ -41,11 +42,6 @@ export default async function McPage({ params, searchParams }: PageProps<"/[plan
     days: r.daysWaiting,
     subject: r.subject,
   }));
-  const gapColumns: SortColumn[] = [
-    { key: "mcNo", label: "MC no.", kind: "text" },
-    { key: "contractNo", label: "Contract", kind: "text" },
-    { key: "items", label: "Items", kind: "text" },
-  ];
   return (
     <FactoryShell plant={plant} page="/mc" title="MC to production order" subtitle={`MC requests read from the order mailbox (${int(mailsRead)} MC mails, newest ${lastMailAt ? dateTime(lastMailAt) : "–"} IST), followed through the ERP to the production order.`}>
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
@@ -58,7 +54,7 @@ export default async function McPage({ params, searchParams }: PageProps<"/[plan
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="MC requests" columns={reqColumns} rows={reqRows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "days", dir: "desc" }} empty="No MC mail read yet. The order-mail job reads them once the mailbox can be read." />
       </Panel>
       <Panel id="no-prod-order" title="MCs with no production order" subtitle="Open MCs in the ERP with no production order raised against them yet." glyph="list">
-        <SortTable label="MCs with no production order" columns={gapColumns} rows={noProdOrder.map((m) => ({ key: m.mcNo, ...m, contractNo: m.contractNo ?? "" }))} rowKey="key" defaultSort={{ key: "mcNo", dir: "asc" }} empty="Every open MC has a production order." />
+        <ServerTable name="factory-mc-no-prod-order" machineCode={plant.toUpperCase()} />
       </Panel>
     </FactoryShell>
   );

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { MainNav } from "@/components/dash/main-nav";
-import { AccountMenu } from "@/components/dash/account-menu";
 import { inboxCount } from "@/lib/cached";
 import type { PlantId } from "@/lib/plants";
 
@@ -16,12 +15,7 @@ export async function ClubRunHeader({ plant, active }: { plant: PlantId; active:
   const waiting = await inboxCount(plant);
   return (
     <header className="sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface print:static">
-      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
-        <MainNav plant={plant} active="/club-run" />
-        <div className="flex items-center gap-2">
-          <AccountMenu />
-        </div>
-      </div>
+      <MainNav plant={plant} active="/club-run" />
       <nav aria-label="Club & Run" className="flex gap-1 overflow-x-auto px-4 pb-2 sm:px-6 print:hidden">
         {TABS.map((t) => (
           <Link

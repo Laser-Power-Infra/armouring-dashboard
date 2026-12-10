@@ -26,12 +26,14 @@
     "@vercel/blob": "^2.9.0",
     "googleapis": "^190.0.0",
     "lucide-react": "^1.89.0",
+    "motion": "^14.14.0",
     "next": "16.4.6",
     "next-auth": "^5.0.0-beta.32",
     "prisma": "7.10.1",
     "puppeteer-core": "25.11.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "sonner": "^2.0.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {

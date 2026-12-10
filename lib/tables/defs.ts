@@ -1,6 +1,10 @@
 import { Prisma } from "../generated/prisma/client.ts";
 import { SUPPLY_FROM } from "../club/club.ts";
 import type { PageSize, Row, Tone } from "./shared.ts";
+import { FACTORY_A_TABLES } from "./defs-factory-a.ts";
+import { FACTORY_B_TABLES } from "./defs-factory-b.ts";
+import { PRODUCTION_TABLES } from "./defs-production.ts";
+import { OTHER_TABLES } from "./defs-other.ts";
 
 // The whitelist. Table names, column names and SQL sources reach the database only from this file;
 // request input is only ever matched against it and bound as values.
@@ -264,6 +268,10 @@ export const TABLES = {
     tiebreak: Prisma.sql`"prodOrder" ASC`,
     defaultSize: 10,
   },
+  ...FACTORY_A_TABLES,
+  ...FACTORY_B_TABLES,
+  ...PRODUCTION_TABLES,
+  ...OTHER_TABLES,
 } satisfies Record<string, TableDef>;
 
 export type TableName = keyof typeof TABLES;

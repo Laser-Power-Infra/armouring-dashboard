@@ -1,30 +1,24 @@
 @import "tailwindcss";
+@import "./v3.css";
 
-/* Light only. Colour carries meaning (action, state, status) or nothing. */
+/* Light only. This app's token names, given the v3 design system's values (app/v3.css). */
 :root {
-  --ground: #f5f5f7;
-  --surface: #ffffff;
-  --ink: #1d1d1f;
-  --ink-2: #6e6e73;
-  --ink-3: #75757a;
-  --line: #d2d2d7;
-  --line-2: #e8e8ed;
+  --ground: var(--canvas);
+  --line-2: var(--line);
 
-  --primary: #0066cc;
-  --primary-tint: #e8f1fb;
-  --secondary: #5856d6;
-  --secondary-tint: #eeeefb;
+  --primary: var(--accent);
+  --primary-tint: var(--accent-soft);
+  --secondary: #4f46e5;
+  --secondary-tint: #ecebfc;
   /* chart series only: lighter than the primary, so the two series still differ on a washed-out projector or in grey */
-  --secondary-soft: #908ee8;
+  --secondary-soft: #8b93c9;
 
   /* status: always paired with a text label, never colour alone */
-  --critical: #d70015;
-  --critical-bg: #ffe9eb;
-  --warning: #b25000;
-  --warning-bg: #fff2e2;
-  --good: #248a3d;
-  --good-bg: #e6f6ea;
-
+  --critical: var(--bad);
+  --critical-bg: var(--bad-soft);
+  --warning: var(--warn);
+  --warning-bg: var(--warn-soft);
+  --good-bg: var(--good-soft);
 }
 
 @theme inline {
@@ -46,10 +40,10 @@
   --color-warning-bg: var(--warning-bg);
   --color-good: var(--good);
   --color-good-bg: var(--good-bg);
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-noto), system-ui, sans-serif;
 
-  --radius-control: 6px;
-  --radius-panel: 10px;
+  --radius-control: 0.25rem;
+  --radius-panel: 0.25rem;
 
   /* Type roles: fixed rem scale, about 1.2 between steps. */
   --text-caption: 0.75rem;
@@ -119,7 +113,7 @@ h3 {
 :focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 /* Disclosure rows: hide the default marker, rotate our chevron. */

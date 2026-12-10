@@ -1,0 +1,556 @@
+/*
+ * Design system v3 of the tender executive dashboard (D:/tender-executive-dashboard, app/(v2)/v2.css then
+ * app/(v3)/v3.css), copied as given so the v2 table and v3 shell render the same here. Light theme only.
+ * globals.css maps this app's own token names (ground, primary, critical…) onto these.
+ */
+
+/* ---- v2.css ---- */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-rail: var(--rail);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-hover: var(--hover);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+
+  /* Companion palettes: Pip (apricot) and notifications. Never page chrome. */
+  --color-apricot-surface: var(--apricot-surface);
+  --color-apricot-line: var(--apricot-line);
+  --color-apricot-soft: var(--apricot-soft);
+  --color-apricot-ink: var(--apricot-ink);
+  --color-butter-surface: var(--butter-surface);
+  --color-butter-line: var(--butter-line);
+  --color-butter-soft: var(--butter-soft);
+  --color-butter-ink: var(--butter-ink);
+  --color-mint-surface: var(--mint-surface);
+  --color-mint-line: var(--mint-line);
+  --color-mint-soft: var(--mint-soft);
+  --color-mint-ink: var(--mint-ink);
+  --color-rose-surface: var(--rose-surface);
+  --color-rose-line: var(--rose-line);
+  --color-rose-soft: var(--rose-soft);
+  --color-rose-ink: var(--rose-ink);
+
+  /* Bare sizes between Tailwind's steps. T-shirt names, so tailwind-merge
+     still reads them as font sizes. text-md is the body size. */
+  --text-3xs: 0.625rem;
+  --text-md: 0.8125rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --animate-spin: spin 0.6s linear infinite;
+  --animate-pulse: pulse 1.4s ease-in-out infinite;
+  /* Constant motion, so linear; only shown while a page is loading. */
+  --animate-progress: progress 1.1s linear infinite;
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(350%);
+    }
+  }
+}
+
+:root {
+  --canvas: #f5f5f7;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #f0f0f3;
+  --rail: #ebebef;
+  --ink: #1d1d1f;
+  --ink-2: #55555a;
+  --ink-3: #8a8a8f;
+  --line: rgb(0 0 0 / 0.08);
+  --line-strong: rgb(0 0 0 / 0.16);
+  --hover: rgb(0 0 0 / 0.045);
+  --accent: #0068d6;
+  --accent-ink: #0058b8;
+  --accent-soft: rgb(0 104 214 / 0.1);
+  --on-accent: #ffffff;
+  --good: #1f7a36;
+  --good-soft: rgb(36 138 61 / 0.12);
+  --bad: #c4001a;
+  --bad-soft: rgb(215 0 21 / 0.1);
+  --warn: #9a4a00;
+  --warn-soft: rgb(178 80 0 / 0.12);
+
+  /* Companion palettes: tinted surface, its outline, a stronger fill, and text. */
+  --apricot-surface: #ffead6;
+  --apricot-line: #f5b47a;
+  --apricot-soft: #ffd9b5;
+  --apricot-ink: #8a4310;
+  --butter-surface: #fff3c4;
+  --butter-line: #f0cf5c;
+  --butter-soft: #ffe792;
+  --butter-ink: #6b4d00;
+  --mint-surface: #dcf5ed;
+  --mint-line: #9fdcc9;
+  --mint-soft: #c3ecdf;
+  --mint-ink: #0b5e4e;
+  --rose-surface: #ffe3e8;
+  --rose-line: #ffa3b3;
+  --rose-soft: #ffccd6;
+  --rose-ink: #a3112e;
+
+  /* Translucent chrome: sticky table header, popups. */
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-blur: blur(20px) saturate(180%);
+  --shadow-pop: 0 0 0 1px var(--line), 0 8px 28px rgb(0 0 0 / 0.14);
+  --shadow-sheet: 0 0 0 1px var(--line), 0 24px 64px rgb(0 0 0 / 0.22);
+  --scrim: rgb(0 0 0 / 0.28);
+
+  --sidebar-w: 14.5rem;
+  --sidebar-rail-w: 3.5rem;
+
+  --dur-press: 120ms;
+  --dur-pop: 150ms;
+  --dur-dialog: 220ms;
+
+  /* Stacking order, lowest first. Use as z-(--z-popup). */
+  --z-pinned: 10;
+  --z-header: 20;
+  --z-header-pinned: 30;
+  --z-rail: 30;
+  --z-progress: 40;
+  --z-assistant: 45;
+  --z-modal: 50;
+  --z-popup: 60;
+  --z-tip: 70;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #111113;
+  --surface: #1a1a1d;
+  --raised: #242428;
+  --sunken: #151517;
+  --rail: #0c0c0e;
+  --ink: #f5f5f7;
+  --ink-2: #b4b4ba;
+  --ink-3: #7c7c84;
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.2);
+  --hover: rgb(255 255 255 / 0.06);
+  --accent: #2f8fff;
+  --accent-ink: #6ab0ff;
+  --accent-soft: rgb(47 143 255 / 0.16);
+  --on-accent: #ffffff;
+  --good: #4cd471;
+  --good-soft: rgb(48 209 88 / 0.15);
+  --bad: #ff6961;
+  --bad-soft: rgb(255 69 58 / 0.16);
+  --warn: #ffb340;
+  --warn-soft: rgb(255 159 10 / 0.16);
+  --apricot-surface: #36220f;
+  --apricot-line: #7a4a1f;
+  --apricot-soft: #4a2e14;
+  --apricot-ink: #ffc48f;
+  --butter-surface: #332b0d;
+  --butter-line: #6b5a1f;
+  --butter-soft: #463a12;
+  --butter-ink: #ffe08a;
+  --mint-surface: #10332a;
+  --mint-line: #2f6b5a;
+  --mint-soft: #174a3d;
+  --mint-ink: #8fe8d1;
+  --rose-surface: #3a1820;
+  --rose-line: #7a2e3f;
+  --rose-soft: #4d1f2a;
+  --rose-ink: #ff9fb2;
+  --glass: rgb(30 30 34 / 0.72);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 10px 32px rgb(0 0 0 / 0.5);
+  --shadow-sheet: 0 0 0 1px var(--line-strong), 0 24px 64px rgb(0 0 0 / 0.6);
+  --scrim: rgb(0 0 0 / 0.5);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  ::selection {
+    /* --accent-soft (10-16%) is too faint to read as a selection. */
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Anchored popups scale from their trigger; exit is quicker than enter. */
+.pop {
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  transform-origin: var(--transform-origin);
+  transition:
+    transform var(--dur-pop) var(--ease-out),
+    opacity var(--dur-pop) var(--ease-out);
+}
+.pop[data-starting-style],
+.pop[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.pop[data-ending-style] {
+  transition-duration: 100ms;
+}
+.pop[data-instant] {
+  transition: none;
+}
+
+/* Modals are not anchored to a trigger, so they stay centre-origin. */
+.dlg {
+  background: var(--raised);
+  box-shadow: var(--shadow-sheet);
+  transition:
+    transform var(--dur-dialog) var(--ease-out),
+    opacity var(--dur-dialog) var(--ease-out);
+}
+.dlg[data-starting-style],
+.dlg[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.dlg[data-ending-style] {
+  transition-duration: 140ms;
+}
+.scrim {
+  background: var(--scrim);
+  transition: opacity var(--dur-dialog) var(--ease-out);
+}
+.scrim[data-starting-style],
+.scrim[data-ending-style] {
+  opacity: 0;
+}
+
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.md h1 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  margin: 1.25rem 0 0.5rem;
+}
+.md h2 {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 1.25rem 0 0.375rem;
+}
+.md h3 {
+  font-weight: 650;
+  margin: 1rem 0 0.25rem;
+}
+.md p {
+  margin: 0 0 0.625rem;
+  line-height: 1.6;
+}
+.md ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0 0 0.625rem;
+}
+.md ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  margin: 0 0 0.625rem;
+}
+.md li {
+  margin-bottom: 0.25rem;
+}
+.md table {
+  border-collapse: collapse;
+  margin: 0 0 0.625rem;
+}
+.md th,
+.md td {
+  border: 1px solid var(--line);
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+
+/*
+ * Named so tailwind-merge leaves them alone: a custom `text-*` or `shadow-*`
+ * key would be read as a colour and dropped next to `text-ink`.
+ */
+
+/* Every pressable element. */
+@utility press {
+  transition-property: transform, translate, scale, rotate;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled) {
+      scale: 0.97;
+    }
+  }
+}
+
+/* Outline of a control, drawn inside so it adds no size. */
+@utility edge {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+/* Outline of a resting surface. */
+@utility hairline {
+  box-shadow: 0 0 0 1px var(--line);
+}
+@utility card {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 3px rgb(0 0 0 / 0.05);
+}
+
+/* Type roles. font-size stays first so tracking-*, leading-* and font-* still override. */
+@utility type-display {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+@utility type-stat {
+  font-size: 1.125rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+@utility type-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility type-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* A bare thumb: no arrow buttons, no track. For scrollers too small for a full scrollbar. */
+@utility thumb-scrollbar {
+  scrollbar-gutter: stable;
+  /* Chrome ignores the ::-webkit-scrollbar rules while an inherited scrollbar-color is set. */
+  scrollbar-color: auto;
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background-color: var(--ink-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop[data-starting-style],
+  .pop[data-ending-style],
+  .dlg[data-starting-style],
+  .dlg[data-ending-style] {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  .dark {
+    --line: var(--line-strong);
+  }
+  .glass {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---- v3.css ---- */
+/*
+ * v3 design system. Token and utility names are v2's, so every v2 primitive
+ * (button, field, overlay, sheet, data table) renders under v3 unchanged; this
+ * file only gives those names the new design's values. Light theme only.
+ */
+@theme inline {
+  --font-sans: var(--font-noto), system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-noto), system-ui, sans-serif;
+}
+
+@theme {
+  /* Nothing is rounder than sm. Circles (avatar, spinner, switch) stay round. */
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.25rem;
+  --radius-3xl: 0.25rem;
+  --radius-4xl: 0.25rem;
+
+  /* Under-damped spring (damping 0.55, response 0.32s) for a release after a press. */
+  --ease-spring: linear(
+    0, 0.066, 0.225, 0.423, 0.624, 0.8, 0.94, 1.038, 1.096, 1.123, 1.125, 1.111, 1.088, 1.062,
+    1.038, 1.017, 1.002, 0.992, 0.986, 0.984, 0.985, 0.987, 0.99, 0.994, 0.996, 0.999, 1, 1.001,
+    1.002, 1.002, 1
+  );
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f3f5f9;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #f7f8fb;
+  --rail: #eceef2;
+  --ink: #18202f;
+  --ink-2: #5d6779;
+  --ink-3: #8c95a6;
+  --line: #e1e5ee;
+  --line-strong: #c9cfdb;
+  --hover: rgb(20 30 60 / 0.05);
+  --accent: #1e3a8a;
+  --accent-ink: #172c6b;
+  --accent-soft: #e6ecfa;
+  --on-accent: #ffffff;
+  --good: #15803d;
+  --good-soft: #e3f4e8;
+  --bad: #b91c1c;
+  --bad-soft: #fbe4e4;
+  --warn: #b45309;
+  --warn-soft: #fcf0dc;
+
+  --shadow-pop: 0 0 0 1px var(--line), 0 8px 28px rgb(24 32 47 / 0.14);
+  --shadow-sheet: 0 0 0 1px var(--line), 0 24px 64px rgb(24 32 47 / 0.22);
+  --scrim: rgb(24 32 47 / 0.32);
+
+  --dur-press: 90ms;
+  --dur-spring: 600ms;
+  --dur-move: 240ms;
+}
+
+/* Arbitrary radii written into v2 components (badges, bubbles) obey the cap too. */
+[class*="rounded-["] {
+  border-radius: var(--radius-sm);
+}
+
+/* Headings and figures are set in the display face. */
+.type-display,
+.type-stat,
+.type-title {
+  font-family: var(--font-display);
+}
+.type-display,
+.type-stat {
+  font-weight: 800;
+}
+
+/*
+ * Press: down at once on pointer-down, back up on a spring. The resting rule
+ * carries the release curve, :active the press curve, so each direction gets
+ * its own. v2's `press` supplies the properties and the reduced-motion guard.
+ */
+.press {
+  transition-duration: var(--dur-spring);
+  transition-timing-function: var(--ease-spring);
+}
+.press:active:not(:disabled) {
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .press:active:not(:disabled) {
+    scale: 0.96;
+  }
+}
+
+/*
+ * Colour moving between two states of the same control. Lists `scale` too, so
+ * it can sit beside `press` without dropping the press spring.
+ */
+.ease-move {
+  transition-property: color, background-color, box-shadow, scale;
+  transition-duration: var(--dur-move), var(--dur-move), var(--dur-move), var(--dur-spring);
+  transition-timing-function:
+    var(--ease-in-out), var(--ease-in-out), var(--ease-in-out), var(--ease-spring);
+}
+
+/* A page arriving after a stage change. Opacity only under reduced motion. */
+@keyframes v3-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+.v3-enter {
+  animation: v3-enter 280ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes v3-enter {
+    from {
+      opacity: 0;
+    }
+  }
+}

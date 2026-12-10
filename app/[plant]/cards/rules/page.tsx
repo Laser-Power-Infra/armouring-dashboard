@@ -7,6 +7,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { editCard1Rules } from "./actions";
 import { plantOf } from "@/lib/plant-request";
+import { ServerTable } from "@/components/table/server-table";
 
 // The MD's Card 1 rules (guide v4): read by everyone, changed by the MD only. Every change is a new version with
 // who, when and why; old values stay in the history. The same edits are MCP tools (lib/mcp/server.ts).
@@ -16,7 +17,7 @@ export default async function Card1RulesPage({ params, searchParams }: PageProps
   await connection();
   const plant = await plantOf(params);
   const db = dbFor(plant);
-  const [sp, session, cur, history] = await Promise.all([searchParams, auth(), latestRules(db), db.card1Rules.findMany({ orderBy: { version: "desc" }, take: 30, select: { version: true, by: true, why: true, at: true, changes: true } })]);
+  const [sp, session, cur] = await Promise.all([searchParams, auth(), latestRules(db)]);
   const isMd = session?.user?.role === "admin";
   const machines = cur.rules.machines.map((m) => m.machine);
   const why = <Field label="Why (MD's reason)"><Input name="why" required maxLength={1000} /></Field>;
@@ -67,20 +68,7 @@ export default async function Card1RulesPage({ params, searchParams }: PageProps
         <p className="text-label text-ink-2">Only the MD can change these rules.</p>
       )}
       <h2 className="text-body font-semibold">Changes</h2>
-      <table className="w-full text-label">
-        <thead><tr className="text-left text-ink-2"><th className="p-1">Version</th><th className="p-1">When (UTC)</th><th className="p-1">By</th><th className="p-1">Why</th><th className="p-1">What changed</th></tr></thead>
-        <tbody>
-          {history.map((h) => (
-            <tr key={h.version} className="border-t border-line align-top">
-              <td className="p-1">{h.version}</td>
-              <td className="p-1 whitespace-nowrap">{h.at.toISOString().slice(0, 16).replace("T", " ")}</td>
-              <td className="p-1">{h.by}</td>
-              <td className="p-1">{h.why}</td>
-              <td className="p-1 font-mono text-caption">{(h.changes as { path: string; old: unknown; new: unknown }[]).map((c) => `${c.path}: ${JSON.stringify(c.old)} → ${JSON.stringify(c.new)}`).join("\n") || "–"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ServerTable name="cards-rules" machineCode={plant.toUpperCase()} />
       <h2 className="text-body font-semibold">Rules in force (version {cur.version})</h2>
       <pre className="overflow-x-auto rounded-control border border-line bg-surface p-3 text-caption">{JSON.stringify(cur.rules, null, 1)}</pre>
     </main>

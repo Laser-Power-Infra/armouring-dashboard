@@ -11,6 +11,7 @@ import { addToLot, holdOrder, newLotFor, removeOrder } from "../actions";
 import { Panel, Badge } from "@/components/ui/panel";
 import { Empty } from "@/components/ui/feedback";
 import { plantOf } from "@/lib/plant-request";
+import { ServerTable } from "@/components/table/server-table";
 import type { PlantId } from "@/lib/plants";
 
 // New-order inbox (plan of 23-Nov, Part 4): every Kharagpur order without a decision, with stock, lot proposals and
@@ -24,22 +25,21 @@ async function inboxData(plant: PlantId) {
   "use cache: remote";
   life();
   const db = dbFor(plant);
-  const [master, unapprovedSetting, finishLines, stockCount, changes] = await Promise.all([
+  const [master, unapprovedSetting, finishLines, stockCount] = await Promise.all([
     db.setting.findUnique({ where: { key: CLUB_MASTER } }),
     db.setting.findUnique({ where: { key: CLUB_UNAPPROVED } }),
     db.kgpOrderLine.findMany({ where: { stage: "FINISH" }, select: { prodOrder: true, sfgCode: true } }),
     db.stock.count(),
-    db.clubChange.findMany({ where: { tbl: "order", field: { in: ["added", "lotNo", "supplyFrom", "onHold", "finished"] } }, orderBy: { at: "asc" } }),
   ]);
   const codes = [...new Set(finishLines.map((l) => l.sfgCode))];
   const stock = stockCount ? await db.stock.findMany({ where: { itemCode: { in: codes } } }) : [];
-  return { master, unapprovedSetting, finishLines, stockCount, changes, stock };
+  return { master, unapprovedSetting, finishLines, stockCount, stock };
 }
 
 export default async function ClubRunInboxPage({ params }: { params: Promise<{ plant: string }> }) {
   await connection();
   const plant = await plantOf(params);
-  const [session, data, { master, unapprovedSetting, finishLines, stockCount, changes, stock }] = await Promise.all([auth(), clubData(plant), inboxData(plant)]);
+  const [session, data, { master, unapprovedSetting, finishLines, stockCount, stock }] = await Promise.all([auth(), clubData(plant), inboxData(plant)]);
   const isMd = session?.user?.role === "admin";
   const { orders, profiles, views, etas, lines, today } = data;
   const unapproved = (unapprovedSetting?.value ?? []) as { prodOrder: string; party: string | null; cable: string | null; orderDate: string | null }[];
@@ -184,13 +184,7 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
 
         <Panel id="unapproved" title={`ERP approval pending (${unapproved.length})`} subtitle="Kharagpur orders in SFG not yet approved in ERP. Not for a lot until approved (CR-B-05)." glyph="clock">
           {unapproved.length ? (
-            <ul className="space-y-1 text-label">
-              {unapproved.map((u) => (
-                <li key={u.prodOrder}>
-                  <span className="num font-medium">{u.prodOrder}</span> · {u.party} · <span className="text-ink-2">{u.cable}</span> · {d(u.orderDate)}
-                </li>
-              ))}
-            </ul>
+            <ServerTable name="club-unapproved" machineCode={plant.toUpperCase()} />
           ) : (
             <Empty>None (filled in at each sync once Club &amp; Run is kept in the dashboard).</Empty>
           )}
@@ -226,41 +220,7 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
 
         <Panel id="record" title="New-order record" subtitle="When each order came, what was proposed, what the MD chose and when, and the promised FG date against the actual one." glyph="list">
           {record.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-label">
-                <thead className="text-caption text-ink-2">
-                  <tr>
-                    {["Order", "Came", "Proposed", "MD chose", "Decided", "Promised FG", "Actual FG", "Off by"].map((h) => (
-                      <th key={h} className="whitespace-nowrap border-b border-line-2 px-2 py-1.5 font-normal">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.map((o) => {
-                    const mine = changes.filter((c) => c.key === o.prodOrder);
-                    const decided = mine.filter((c) => c.field !== "added" && c.field !== "finished").at(-1);
-                    const finished = mine.find((c) => c.field === "finished");
-                    const promised = o.promisedOn?.toISOString().slice(0, 10) ?? null;
-                    const actual = finished ? finished.at.toISOString().slice(0, 10) : null;
-                    const off = promised && actual ? Math.round((Date.parse(actual) - Date.parse(promised)) / 86_400_000) : null;
-                    return (
-                      <tr key={o.prodOrder} className="border-b border-line-2">
-                        <td className="num px-2 py-1.5">{o.prodOrder}</td>
-                        <td className="num px-2">{o.addedAt ? dateTime(o.addedAt) : "from sheet"}</td>
-                        <td className="px-2">{o.suggestedLot ?? "–"}</td>
-                        <td className="px-2">{o.lotNo ?? (isStock(o) ? o.supplyFrom : o.onHold ? "Hold" : "–")}</td>
-                        <td className="num px-2">{decided ? `${dateTime(decided.at)} · ${decided.by}` : "–"}</td>
-                        <td className="num px-2">{d(promised)}</td>
-                        <td className="num px-2">{d(actual)}</td>
-                        <td className="num px-2">{off === null ? "–" : off > 0 ? `${off}d late` : `${-off}d early`}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <ServerTable name="club-record" machineCode={plant.toUpperCase()} />
           ) : (
             <Empty>No new orders recorded yet.</Empty>
           )}

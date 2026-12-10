@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AccountMenu } from "@/components/dash/account-menu";
 import { MainNav } from "@/components/dash/main-nav";
 import type { PlantId } from "@/lib/plants";
 
@@ -26,22 +25,7 @@ export function FactoryShell({ plant, page, title, subtitle, back, wide = false,
   return (
     <>
       <header className="sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface print:hidden">
-        <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
-          <MainNav plant={plant} active="/factory" />
-          <AccountMenu />
-        </div>
-        <nav aria-label="Factory pages" className="flex gap-1 overflow-x-auto border-t border-line-2 px-4 py-1.5 sm:px-6">
-          {FACTORY_PAGES.map((p) => (
-            <Link
-              key={p.path}
-              href={`/${plant}/factory${p.path}`}
-              aria-current={p.path === page ? "page" : undefined}
-              className={`inline-flex h-8 shrink-0 items-center rounded-control px-2.5 text-label ${p.path === page ? "bg-primary-tint font-medium text-primary" : "text-ink-2 hover:bg-ground hover:text-ink"}`}
-            >
-              {p.label}
-            </Link>
-          ))}
-        </nav>
+        <MainNav plant={plant} active="/factory" />
       </header>
       <main className={`mx-auto w-full ${wide ? "" : "max-w-[1400px] "}flex-1 space-y-5 px-4 py-6 sm:px-6`}>
         <div>

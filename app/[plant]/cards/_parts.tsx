@@ -7,7 +7,6 @@ import { addDays, type CalCell } from "@/lib/cards/calendar";
 import { issueName, versionLabel, type Issue } from "@/lib/cards/data";
 import { MainNav } from "@/components/dash/main-nav";
 import { buttonClass } from "@/components/ui/button";
-import { AccountMenu } from "@/components/dash/account-menu";
 import { ConfirmButton, IssuePicker, RegenerateButton } from "./_controls";
 import { DEMO_LABEL, PLANTS, type PlantId } from "@/lib/plants";
 
@@ -52,10 +51,7 @@ export function CardShell({ plant, active, picked, variant = "", children }: { p
     <>
       {footer && <style>{`@page card { @bottom-right { content: ${JSON.stringify(footer)} counter(page) " of " counter(pages); font: 7pt Arial, sans-serif; color: #555; } }`}</style>}
       <header className="no-print sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface">
-        <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
-          <MainNav plant={plant} active="/cards" query={query} />
-          <AccountMenu />
-        </div>
+        <MainNav plant={plant} active="/cards" query={query} />
         {/* Second row: the four cards, then what can be done with the card shown. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 sm:px-6">
           <nav aria-label="Cards" className="flex min-w-0 gap-1 overflow-x-auto">

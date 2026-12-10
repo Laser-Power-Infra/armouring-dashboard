@@ -1,12 +1,13 @@
 import { connection } from "next/server";
 import { plantData } from "@/lib/dhulagori/data";
 import { dateTime, shortDay } from "@/lib/format";
+import { ServerTable } from "@/components/table/server-table";
 import { auth } from "@/auth";
 import { plantWithTab } from "@/lib/plant-request";
 import { Button } from "@/components/ui/button";
 import { syncNow } from "../_dhulagori-actions";
 import { Shell } from "@/components/dhulagori/shell";
-import { Panel, Badge, Src, Table } from "@/components/dhulagori/ui";
+import { Panel, Src } from "@/components/dhulagori/ui";
 import { ConductorRules } from "./_conductor";
 
 export const metadata = { title: "Series & machines" };
@@ -77,57 +78,17 @@ export default async function MachinesPage({ params }: { params: Promise<{ plant
       </Panel>
 
       <Panel title={`Series (${series.size})`} subtitle="Assumed from data">
-        <Table head={["Series", "Machines", "Plant codes", "Status"]}>
-          {[...series].map(([s, ms]) => (
-            <tr key={s}>
-              <td className="font-medium">{s}</td>
-              <td className="num">{ms.length}</td>
-              <td className="num">{[...new Set(ms.map((m) => m.plant))].sort().join(", ")}</td>
-              <td>
-                <Badge tone="warning">Assumed from data</Badge>
-              </td>
-            </tr>
-          ))}
-        </Table>
+        <ServerTable name="dg-series" machineCode={plant.toUpperCase()} />
       </Panel>
 
       <Panel title={`Machines (${d.machines.length})`} subtitle="Assumed from data. Source: ERP">
-        <Table head={["Machine", "Series", "ERP godown", "Plant", "Days of production", "First – last day", "Makes (item group)", "Status"]}>
-          {d.machines.map((m) => (
-            <tr key={m.code}>
-              <td className="font-medium">{m.name}</td>
-              <td>{m.series}</td>
-              <td>
-                <span className="num">{m.code}</span> <span className="text-ink-2">{m.godown}</span>
-              </td>
-              <td className="num">{m.plant}</td>
-              <td className="num">{m.daysAll}</td>
-              <td className="num whitespace-nowrap">
-                {shortDay(m.firstDay)} – {shortDay(m.lastDay)}
-              </td>
-              <td className="text-ink-2">{m.groups.slice(0, 3).join(", ")}</td>
-              <td>
-                <Badge tone="warning">Assumed from data</Badge>
-              </td>
-            </tr>
-          ))}
-        </Table>
+        <ServerTable name="dg-machines" machineCode={plant.toUpperCase()} />
       </Panel>
 
       <ConductorRules />
 
       <Panel title={`Unclear (${d.unclear.length})`} subtitle="Left out of capacity and cards until the MD decides.">
-        <Table head={["ERP godown", "Why unclear", "Days with production"]}>
-          {d.unclear.map((u) => (
-            <tr key={u.code}>
-              <td>
-                <span className="num">{u.code}</span> {u.godown}
-              </td>
-              <td>{u.reason}</td>
-              <td className="num">{u.days}</td>
-            </tr>
-          ))}
-        </Table>
+        <ServerTable name="dg-unclear" machineCode={plant.toUpperCase()} />
       </Panel>
     </Shell>
   );

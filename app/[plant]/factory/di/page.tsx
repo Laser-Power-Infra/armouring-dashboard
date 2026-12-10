@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel, Stat } from "@/components/ui/panel";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerTable } from "@/components/table/server-table";
 import { dbFor } from "@/lib/db";
 import { dateTime, int } from "@/lib/format";
 import { loadDiGap } from "@/lib/mail/mc-data";
@@ -39,16 +40,6 @@ export default async function DiPage({ params, searchParams }: PageProps<"/[plan
     days: r.daysWaiting,
     subject: r.subject,
   }));
-  const gapColumns: SortColumn[] = [
-    { key: "inspectionNo", label: "Inspection", kind: "text" },
-    { key: "date", label: "Inspected", kind: "date" },
-    { key: "offerNo", label: "Offer", kind: "text" },
-    { key: "mcNo", label: "MC no.", kind: "text" },
-    { key: "contractNo", label: "Contract", kind: "text" },
-    { key: "itemCode", label: "Item", kind: "text" },
-    { key: "qty", label: "Qty awaiting DI", kind: "number", format: "num" },
-  ];
-  const gapRows = notRequested.map((p) => ({ key: p.inspectionNo + p.itemCode, inspectionNo: p.inspectionNo, date: ymd(p.inspectionDate), offerNo: p.offerNo ?? "", mcNo: p.mcNo ?? "", contractNo: p.contractNo ?? "", itemCode: p.itemCode, qty: p.qtyDiPending }));
   return (
     <FactoryShell plant={plant} page="/di" title="Inspection to DI" subtitle={`DI requests read from the order mailbox (${int(mailsRead)} DI mails, newest ${lastMailAt ? dateTime(lastMailAt) : "–"} IST). A DI needs finance and marketing approval before it is entered.`}>
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
@@ -58,7 +49,7 @@ export default async function DiPage({ params, searchParams }: PageProps<"/[plan
         <Stat label="Approved, DI not entered" value={int(waiting.filter((r) => r.status === "Approved").length)} />
       </div>
       <Panel id="not-requested" title="Inspected, DI not requested" subtitle="Inspections with DI pending in the ERP and no DI mail naming their inspection, offer, MC or contract." glyph="list">
-        <SortTable label="Inspected, DI not requested" columns={gapColumns} rows={gapRows} rowKey="key" defaultSort={{ key: "date", dir: "asc" }} empty="Every inspection with DI pending has a DI request mail." />
+        <ServerTable name="factory-di-not-requested" machineCode={plant.toUpperCase()} />
       </Panel>
       <Panel id="requests" title="DI requests" subtitle="One row per mail thread: Requested → finance and marketing approval → DI entered (the ERP shows no DI pending on its inspections)." glyph="list">
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="DI requests" columns={reqColumns} rows={reqRows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "days", dir: "desc" }} empty="No DI mail read yet. The order-mail job reads them once the mailbox can be read." />

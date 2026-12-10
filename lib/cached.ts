@@ -9,6 +9,7 @@ import { getCards5 } from "@/lib/cards/v5/data";
 import { loadSupplyInput } from "@/lib/cards/v5/supply3";
 import { isStock } from "@/lib/club/insight";
 import { loadClub, plantToday, prevEtas } from "@/lib/club/load";
+import { loadDiGap } from "@/lib/mail/mc-data";
 
 const TAG = "db";
 
@@ -94,4 +95,36 @@ export async function cachedSupply(plant: PlantId, issueId: number) {
   life();
   const db = dbFor(plant);
   return loadSupplyInput(db, issueId);
+}
+
+/** Inspections with DI pending that no DI mail asked for, as rows of the factory-di-not-requested table. */
+export async function cachedDiNotRequested(plant: PlantId) {
+  "use cache: remote";
+  life();
+  const { notRequested } = await loadDiGap(dbFor(plant));
+  return notRequested.map((p) => ({
+    inspectionNo: p.inspectionNo,
+    date: p.inspectionDate ? p.inspectionDate.toISOString().slice(0, 10) : null,
+    offerNo: p.offerNo,
+    mcNo: p.mcNo,
+    contractNo: p.contractNo,
+    itemCode: p.itemCode,
+    qty: p.qtyDiPending,
+  }));
+}
+
+/** Poly Park wire / strip count per armoured cable item (the dg-strip-wire table). */
+export async function cachedPpCounts(plant: PlantId) {
+  "use cache: remote";
+  life();
+  const { ppCounts } = await import("@/lib/club/load");
+  return ppCounts(dbFor(plant));
+}
+
+/** Dhulagori capacity change log: every machine confirmation and rule-input change (the dg-capacity-log table). */
+export async function cachedDgCapacityLog() {
+  "use cache: remote";
+  life();
+  const { db } = await import("@/lib/db");
+  return Promise.all([db.dgMachineConfirm.findMany({ orderBy: { at: "desc" } }), db.dgCapacitySetting.findMany({ orderBy: { at: "desc" } })]);
 }

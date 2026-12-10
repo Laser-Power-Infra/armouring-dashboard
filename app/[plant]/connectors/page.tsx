@@ -12,7 +12,6 @@ import { MasterButton, SyncButton } from "./sync-button";
 import { CLUB_MASTER } from "@/lib/club/club";
 import { noSources, PLANTS } from "@/lib/plants";
 import { Empty } from "@/components/ui/feedback";
-import { AccountMenu } from "@/components/dash/account-menu";
 import { plantOf } from "@/lib/plant-request";
 
 // Every Google Sheet the sync reads, and when each was last read without error (sync_runs). Admins can sync now.
@@ -55,12 +54,7 @@ export default async function ConnectorsPage({ params }: { params: Promise<{ pla
   return (
     <>
       <header className="sticky top-(--bar,0px) z-20 border-b border-line-2 bg-surface">
-        <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
-          <MainNav plant={plant} active="/connectors" />
-          <div className="flex items-center gap-2">
-            <AccountMenu />
-          </div>
-        </div>
+        <MainNav plant={plant} active="/connectors" />
       </header>
       <main className="w-full flex-1 space-y-6 px-4 pb-16 pt-8 sm:px-6">
         {PLANTS[plant].sources ? (

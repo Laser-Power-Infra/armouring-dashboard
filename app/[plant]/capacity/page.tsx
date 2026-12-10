@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { plantWithTab } from "@/lib/plant-request";
 import { plantData } from "@/lib/dhulagori/data";
 import { BASES, BASIS_LABEL, MD_BADGE, SHUTDOWN_DAYS } from "@/lib/dhulagori/capacity";
+import { qu } from "@/lib/tables/defs-other";
+import { ServerTable } from "@/components/table/server-table";
 import { dateTime, km, shortDay } from "@/lib/format";
 import { Shell } from "@/components/dhulagori/shell";
 import { Panel, Badge, Src, Table } from "@/components/dhulagori/ui";
@@ -14,38 +16,13 @@ import { confirmMachine, saveSettings } from "../_dhulagori-actions";
 export const metadata = { title: "Capacity" };
 export const instant = false;
 
-/** A figure with its unit, as ERP gives it: "2,723.50 kg", "14.20 km". */
-const qu = (v: number | null | undefined, um: string) => (v === null || v === undefined ? "–" : `${km(v, 2)} ${um === "Unit not known" ? "(unit not known)" : um.toLowerCase()}`);
-
 export default async function CapacityPage({ params }: { params: Promise<{ plant: string }> }) {
   await connection();
-  const [plant, d, session, confirms, settings] = await Promise.all([
-    plantWithTab(params, "/capacity"),
-    plantData(),
-    auth(),
-    db.dgMachineConfirm.findMany({ orderBy: { at: "desc" } }),
-    db.dgCapacitySetting.findMany({ orderBy: { at: "desc" } }),
-  ]);
+  const [plant, d, session, last] = await Promise.all([plantWithTab(params, "/capacity"), plantData(), auth(), db.dgCapacitySetting.findFirst({ orderBy: { at: "desc" } })]);
   const isMd = session?.user?.role === "admin";
   const set = d.settings;
   const rows = d.machines.flatMap((m) => m.caps.map((c) => ({ m, ...c })));
-  const shutdowns = rows.flatMap((r) => r.cap.shutdowns.map((s) => ({ ...s, m: r.m, um: r.um })));
   const head = (b: (typeof BASES)[number], label: string) => (b === set.basis ? `${label} (normal)` : label);
-  const nameOf = new Map(d.machines.map((m) => [m.code, m.name]));
-
-  // Change log: every confirmation and rule-input change, newest first.
-  const log = [
-    ...confirms.map((c) => ({
-      at: c.at,
-      by: c.by,
-      what: nameOf.get(c.machine) ?? c.machine,
-      change: c.confirmed
-        ? `${MD_BADGE[c.basis ?? ""] ?? "Confirmed"}: ${qu(c.value, c.um)} per working day. ERP estimate then: ${qu((c.figures as { normal?: number | null } | null)?.normal, c.um)}`
-        : "Confirmation withdrawn: back to the ERP estimate, not confirmed",
-      reason: c.note,
-    })),
-    ...settings.map((s) => ({ at: s.at, by: s.by, what: "Rule inputs", change: `Window ${s.months} months, minimum ${s.minDays} working days, normal = ${BASIS_LABEL[s.basis as (typeof BASES)[number]] ?? s.basis}`, reason: s.reason })),
-  ].sort((a, b) => +b.at - +a.at);
 
   return (
     <Shell
@@ -58,7 +35,7 @@ export default async function CapacityPage({ params }: { params: Promise<{ plant
           : "No ERP data loaded yet."
       }
     >
-      <Panel title="Rule inputs" subtitle={settings[0] ? `Last changed by ${settings[0].by}, ${dateTime(settings[0].at)}: ${settings[0].reason}` : "Starting values. The MD can change them here; each change is kept in the change log."}>
+      <Panel title="Rule inputs" subtitle={last ? `Last changed by ${last.by}, ${dateTime(last.at)}: ${last.reason}` : "Starting values. The MD can change them here; each change is kept in the change log."}>
         <dl className="flex flex-wrap gap-x-10 gap-y-2 text-body">
           <div>
             <dt className="text-caption text-ink-2">Window</dt>
@@ -195,34 +172,12 @@ export default async function CapacityPage({ params }: { params: Promise<{ plant
         </Table>
       </Panel>
 
-      <Panel title={`Long shutdowns (${shutdowns.length})`} subtitle={`More than ${SHUTDOWN_DAYS} days in a row with no production. Kept out of the figures above, which use working days only.`}>
-        <Table head={["Machine", "Unit", "From", "To", "Days"]}>
-          {shutdowns
-            .sort((a, b) => b.days - a.days)
-            .map((s) => (
-              <tr key={`${s.m.code}|${s.um}|${s.from}`}>
-                <td className="font-medium">{s.m.name}</td>
-                <td>{s.um}</td>
-                <td className="num">{shortDay(s.from)}</td>
-                <td className="num">{shortDay(s.to)}</td>
-                <td className="num">{s.days}</td>
-              </tr>
-            ))}
-        </Table>
+      <Panel title="Long shutdowns" subtitle={`More than ${SHUTDOWN_DAYS} days in a row with no production. Kept out of the figures above, which use working days only.`}>
+        <ServerTable name="dg-shutdowns" machineCode={plant.toUpperCase()} />
       </Panel>
 
-      <Panel title={`Change log (${log.length})`} subtitle="Who changed what and when. Nothing is edited or removed: an old value stays here after it is replaced.">
-        <Table head={["When", "Who", "What", "Change", "Reason"]} empty="No changes yet.">
-          {log.map((l, i) => (
-            <tr key={i} className="align-top">
-              <td className="num whitespace-nowrap">{dateTime(l.at)}</td>
-              <td>{l.by}</td>
-              <td className="font-medium">{l.what}</td>
-              <td>{l.change}</td>
-              <td>{l.reason ?? "–"}</td>
-            </tr>
-          ))}
-        </Table>
+      <Panel title="Change log" subtitle="Who changed what and when. Nothing is edited or removed: an old value stays here after it is replaced.">
+        <ServerTable name="dg-capacity-log" machineCode={plant.toUpperCase()} />
       </Panel>
     </Shell>
   );

@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel, Stat } from "@/components/ui/panel";
 import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerTable } from "@/components/table/server-table";
 import { bomFlags } from "@/lib/factory/bom-check";
 import { loadBomChecks } from "@/lib/factory/bom-data";
 import { dbFor } from "@/lib/db";
@@ -54,21 +55,7 @@ export default async function BomPage({ params, searchParams }: PageProps<"/[pla
         <SortTable key={JSON.stringify(initialFilters ?? {})} label="BOM checks" columns={columns} rows={rows} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "flag", dir: "asc" }} empty="No production order to check." />
       </Panel>
       <Panel id="changes" title="Changes in the MC-stage BOM" subtitle="Seen between two copies of the BOM sheet: BOM, drum or packing length." glyph="list">
-        <SortTable
-          label="MC BOM changes"
-          columns={[
-            { key: "at", label: "Seen", kind: "date" },
-            { key: "contractNo", label: "Contract", kind: "text" },
-            { key: "itemCode", label: "Item", kind: "text" },
-            { key: "field", label: "What", kind: "text", filter: true },
-            { key: "oldValue", label: "Was", kind: "text" },
-            { key: "newValue", label: "Now", kind: "text" },
-          ]}
-          rows={changes.map((c) => ({ key: String(c.id), at: c.at.toISOString().slice(0, 10), contractNo: c.contractNo, itemCode: c.itemCode, field: c.field, oldValue: c.oldValue ?? "", newValue: c.newValue ?? "" }))}
-          rowKey="key"
-          defaultSort={{ key: "at", dir: "desc" }}
-          empty="No change seen yet. Changes are logged from the next copy on."
-        />
+        <ServerTable name="factory-bom-changes" machineCode={plant.toUpperCase()} />
       </Panel>
     </FactoryShell>
   );
