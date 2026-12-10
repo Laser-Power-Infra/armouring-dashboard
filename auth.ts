@@ -4,6 +4,8 @@ import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
+import { adminPermission, can } from "@/lib/access/roles";
+import { logUsage } from "@/lib/access/usage-log";
 
 const credentialsSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
@@ -38,6 +40,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
+  // Every sign-in goes to the usage log (/admin/usage), with the account as the users table has it.
+  events: {
+    async signIn({ user, account }) {
+      const email = user.email?.toLowerCase();
+      const row = email ? await db.user.findUnique({ where: { email }, select: { id: true, email: true, name: true } }).catch(() => null) : null;
+      await logUsage(row ?? { email, name: user.name }, { kind: "login", screen: "/login", what: account?.provider ?? null });
+    },
+  },
   callbacks: {
     // Google accounts are linked by email, so only accept Google-verified emails.
     signIn({ account, profile }) {
@@ -69,10 +79,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
     // Used by proxy.ts, which only guards /admin: the dashboard is readable by everyone.
-    // Signed out -> login page. Signed in but not admin -> back to the dashboard, not a login loop.
+    // Signed out -> login page. Signed in without the page's permission (lib/access/roles.ts) -> back to the dashboard, not a login loop.
     authorized({ auth, request }) {
       if (!auth?.user) return false;
-      if (auth.user.role === "admin") return true;
+      if (can(auth.user, adminPermission(request.nextUrl.pathname))) return true;
       return Response.redirect(new URL("/club-run", request.nextUrl));
     },
   },

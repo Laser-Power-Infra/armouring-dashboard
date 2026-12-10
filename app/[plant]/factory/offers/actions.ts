@@ -1,17 +1,23 @@
 "use server";
 
 import { changed } from "@/lib/cached";
-import { factoryMe } from "@/lib/factory/me";
+import { NO_PERMISSION } from "@/lib/access/roles";
+import { logUsage } from "@/lib/access/usage-log";
+import { factoryMe, type FactoryMe } from "@/lib/factory/me";
 import { NO_RIGHT } from "@/lib/factory/rights";
-import { actionDb } from "@/lib/plant-request";
+import { actionDb, actionPlant } from "@/lib/plant-request";
 import { isInspectionChoice, isPartChoice, OFFER_RULES_KEY, offerRulesFrom, OWNER_WHATSAPP_KEY, PART_CHOICE_LABEL, whatsappFrom } from "@/lib/sales/offer-plan";
 import { plantToday } from "@/lib/club/load";
 
-/** Saves the offer rules (needs the "rules" right). Lakh are entered; ₹ are stored. Logged with the old and new values. */
+/** One change made on this page, for the usage log (/admin/usage). */
+const logEdit = async (me: FactoryMe, what: string, field: string, old: unknown, value: unknown) =>
+  logUsage(me, { kind: "edit", screen: `/${await actionPlant()}/factory/offers`, what, field, old, new: value });
+
+/** Saves the offer rules (settings: the admin only, edit.settings). Lakh are entered; ₹ are stored. Logged with the old and new values. */
 export async function saveOfferRules(f: { callLeadDays: string; partOfferMinLakh: string; mondayToSaturday: boolean }): Promise<string | null> {
   const me = await factoryMe();
   if (!me) return "Sign in to change the offer rules.";
-  if (!me.can("rules")) return NO_RIGHT("rules");
+  if (!me.may("edit.settings")) return NO_PERMISSION("edit.settings");
   const days = Number(f.callLeadDays);
   const lakh = Number(f.partOfferMinLakh);
   if (!Number.isInteger(days) || days < 0 || days > 60) return "Days ahead must be a whole number from 0 to 60.";
@@ -27,6 +33,7 @@ export async function saveOfferRules(f: { callLeadDays: string; partOfferMinLakh
     }),
     db.factoryChange.create({ data: { by: me.email, tbl: "setting", key: OFFER_RULES_KEY, action: "edit", detail: { old, new: value } } }),
   ]);
+  await logEdit(me, `setting:${OFFER_RULES_KEY}`, "value", old, value);
   changed();
   return null;
 }
@@ -52,6 +59,7 @@ export async function setPartChoice(contractNo: string, slno: number, choice: st
       ? [db.offerPartChoice.delete({ where: key }), log]
       : [db.offerPartChoice.upsert({ where: key, create: { contractNo, slno, choice, setBy: me.email }, update: { choice, setBy: me.email, setAt: new Date() } }), log],
   );
+  await logEdit(me, `offer_part_choice:${contractNo}_${slno}`, "choice", old, choice);
   changed();
   return null;
 }
@@ -75,6 +83,7 @@ export async function setInspection(contractNo: string, slno: number, choice: st
   if (old === choice) return null;
   const log = db.factoryChange.create({ data: { by: me.email, tbl: "offer_line_inspection", key: `${contractNo}_${slno}`, action: choice === "waived" ? "add" : "remove", detail: { old, new: choice } } });
   await db.$transaction(choice === "waived" ? [db.offerLineInspection.create({ data: { contractNo, slno, inspection: "waived", setBy: me.email } }), log] : [db.offerLineInspection.delete({ where: key }), log]);
+  await logEdit(me, `offer_line_inspection:${contractNo}_${slno}`, "inspection", old, choice);
   changed();
   return null;
 }
@@ -98,10 +107,13 @@ export async function raiseOffer(f: { contractNo: string; slno: number; mcNo: st
   const note = String(f.note ?? "").trim().slice(0, 300) || null;
   const line = (await db.salesContractLine.findUnique({ where: { contractNo_slno: { contractNo: f.contractNo, slno: Number(f.slno) } }, select: { itemCode: true, qtyOrdered: true } }))!;
   if (qty > line.qtyOrdered + 0.001) return `The qty is more than the ${line.qtyOrdered} ordered on this line.`;
-  await db.$transaction(async (tx) => {
+  const detail = { contractNo: f.contractNo, slno: Number(f.slno), mcNo: f.mcNo, qty, offerDate: f.offerDate, stockFrom: f.stockFrom, note };
+  const id = await db.$transaction(async (tx) => {
     const e = await tx.offerEntry.create({ data: { contractNo: f.contractNo, slno: Number(f.slno), mcNo: String(f.mcNo ?? "").trim() || null, itemCode: line.itemCode, qty, offerDate: new Date(`${f.offerDate}T00:00:00Z`), stockFrom: f.stockFrom, note, raisedBy: me.email } });
-    await tx.factoryChange.create({ data: { by: me.email, tbl: "offer_entry", key: String(e.id), action: "add", detail: { contractNo: f.contractNo, slno: Number(f.slno), mcNo: f.mcNo, qty, offerDate: f.offerDate, stockFrom: f.stockFrom, note } } });
+    await tx.factoryChange.create({ data: { by: me.email, tbl: "offer_entry", key: String(e.id), action: "add", detail } });
+    return e.id;
   });
+  await logEdit(me, `offer_entry:${id}`, "raised", null, detail);
   changed();
   return null;
 }
@@ -119,6 +131,7 @@ export async function cancelOffer(id: number): Promise<string | null> {
     db.offerEntry.update({ where: { id }, data: { cancelledAt: new Date(), cancelledBy: me.email } }),
     db.factoryChange.create({ data: { by: me.email, tbl: "offer_entry", key: String(id), action: "remove", detail: { contractNo: e.contractNo, slno: e.slno, qty: e.qty } } }),
   ]);
+  await logEdit(me, `offer_entry:${id}`, "cancelled", { contractNo: e.contractNo, slno: e.slno, qty: e.qty }, "cancelled");
   changed();
   return null;
 }
@@ -133,11 +146,11 @@ export async function setContractPartChoice(contractNo: string, slnos: number[],
   return null;
 }
 
-/** Account holders' WhatsApp nos. (needs the "rules" right). Digits with the country code, e.g. 919800000000; blank clears. Logged. */
+/** Account holders' WhatsApp nos. (settings: the admin only, edit.settings). Digits with the country code, e.g. 919800000000; blank clears. Logged. */
 export async function saveWhatsAppNumbers(numbers: Record<string, string>): Promise<string | null> {
   const me = await factoryMe();
   if (!me) return "Sign in to change this.";
-  if (!me.can("rules")) return NO_RIGHT("rules");
+  if (!me.may("edit.settings")) return NO_PERMISSION("edit.settings");
   if (!numbers || typeof numbers !== "object") return "Nothing to save.";
   const value: Record<string, string> = {};
   for (const [owner, raw] of Object.entries(numbers)) {
@@ -156,6 +169,7 @@ export async function saveWhatsAppNumbers(numbers: Record<string, string>): Prom
     }),
     db.factoryChange.create({ data: { by: me.email, tbl: "setting", key: OWNER_WHATSAPP_KEY, action: "edit", detail: { old, new: value } } }),
   ]);
+  await logEdit(me, `setting:${OWNER_WHATSAPP_KEY}`, "value", old, value);
   changed();
   return null;
 }

@@ -8,6 +8,7 @@ import { MD_BADGE } from "../dhulagori/capacity.ts";
 import { CODES, routeJobs } from "../dhulagori/conductor-rules.ts";
 import { isStock, lateness, suggestLots } from "../club/insight.ts";
 import { SFG_ROLES } from "./sfg.ts";
+import { rolesWith } from "../access/roles.ts";
 
 // Tables of the Dhulagori, Club & Run, connectors and admin pages (10-Dec-26 conversion to the server-side table). Registered in TABLES (defs.ts) by one spread.
 // dg-* tables are Dhulagori's own pages: any other plant gets no rows, so Kharagpur and Dhulagori never mix. club-* and
@@ -466,5 +467,33 @@ export const MISC_TABLES = {
     defaultSort: { key: "at", dir: "desc" },
     tiebreak: Prisma.sql`"id" ASC`,
     defaultSize: 25,
+  }),
+  // The usage log (lib/access/usage.ts), newest first: filters by user, kind, screen and day.
+  "admin-usage": sqlDef({
+    name: "admin-usage",
+    title: "Usage log",
+    roles: rolesWith("view.usage"),
+    source: () => Prisma.sql`(
+      SELECT id::text AS id, to_char(at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day, at, who, email,
+             CASE kind WHEN 'login' THEN 'Sign-in' WHEN 'view' THEN 'Page view' ELSE 'Change' END AS kind,
+             screen, what, field, old_value AS "oldValue", new_value AS "newValue"
+      FROM usage_log) t`,
+    columns: [
+      { key: "id", label: "Id", kind: "text", hidden: true },
+      { key: "day", label: "Day", kind: "day" },
+      { key: "at", label: "When", kind: "time" },
+      { key: "who", label: "Who", kind: "text", search: true },
+      { key: "email", label: "Email", kind: "text", search: true },
+      { key: "kind", label: "Kind", kind: "text", tones: { "Sign-in": "accent", "Page view": "neutral", Change: "warning" } },
+      { key: "screen", label: "Screen", kind: "text", search: true },
+      { key: "what", label: "What", kind: "text", search: true },
+      { key: "field", label: "Field", kind: "text" },
+      { key: "oldValue", label: "Old value", kind: "text", search: true },
+      { key: "newValue", label: "New value", kind: "text", search: true },
+    ],
+    defaultOrder: Prisma.sql`"at" DESC`,
+    defaultSort: { key: "at", dir: "desc" },
+    tiebreak: Prisma.sql`"id" DESC`,
+    defaultSize: 50,
   }),
 } satisfies Record<string, TableDef>;

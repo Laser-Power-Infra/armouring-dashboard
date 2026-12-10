@@ -45,7 +45,8 @@ export default async function OffersPage({ params, searchParams }: PageProps<"/[
   const raise = contracts.filter((c) => c.verdict === "Raise full offer" || c.verdict === "Raise part offer");
   const waiting = contracts.filter((c) => c.verdict === "Wait: full qty needed");
   const held = contracts.filter((c) => c.verdict === "Hold: PV better later");
-  const canRules = !!me?.can("rules");
+  // Settings and thresholds: the admin only (edit.settings, lib/access/roles.ts).
+  const canRules = !!me?.may("edit.settings");
 
   const notes: Record<ViewKey, string> = {
     contracts: `A contract of ${limit} or more is offered under the part inspection scheme with whatever is ready; a smaller one only when every open line can be offered in full. Variable-price lines are offered on their favourable PV date (highest PV up to the schedule end).`,

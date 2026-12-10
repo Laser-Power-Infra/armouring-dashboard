@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/auth";
+import { can } from "@/lib/access/roles";
 import { ServerTable } from "@/components/table/server-table";
 import { MISC_TABLES } from "@/lib/tables/defs-misc";
 import { AdminPage } from "../_page";
@@ -14,7 +15,7 @@ export const instant = false;
 
 export default async function AssistantQuestionsPage() {
   await connection();
-  if ((await auth())?.user?.role !== "admin") notFound();
+  if (!can((await auth())?.user, "edit.users")) notFound();
   return (
     <AdminPage title="Unanswered questions" subtitle="Questions the assistant could not answer, newest first.">
       {/* def, not name: read per request, so a new question shows at once. */}

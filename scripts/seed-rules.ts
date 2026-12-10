@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { type Prisma, PrismaClient } from "../lib/generated/prisma/client.ts";
 import { isPlant, PLANTS } from "../lib/plants.ts";
+import { CLAUDE_WHO, usageRow } from "../lib/access/usage.ts";
 
 for (const f of [".env.local", ".env"]) {
   try {
@@ -46,6 +47,13 @@ try {
       details: details as Prisma.InputJsonObject,
     })),
   });
+  // A script's change goes to the usage log (/admin/usage) as Claude (draft). The log is company-wide: the default schema.
+  if (fresh.length) {
+    const log = schema ? new PrismaClient({ adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL }) }) : db;
+    const row = usageRow(CLAUDE_WHO, { kind: "edit", screen: "scripts/seed-rules.ts", what: `md_rules:${plantId}:${header.ruleset}`, field: "rules added", new: fresh.map((r) => r.rule_id).join(", ") });
+    await log.usageLog.create({ data: row }).catch((e: Error) => console.error(`Usage log not written: ${e.message}`));
+    if (log !== db) await log.$disconnect();
+  }
   console.log(`${header.ruleset}: ${fresh.length} of ${rules.length} rules added, ${rules.length - fresh.length} already there.`);
 } catch (e) {
   console.error((e as Error).message);

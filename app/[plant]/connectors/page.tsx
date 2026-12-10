@@ -5,6 +5,7 @@ import { SettingsSheet } from "@/components/ui/sheet";
 import { dbFor } from "@/lib/db";
 import { LAST_SYNC_MS } from "@/lib/cards/load";
 import { auth } from "@/auth";
+import { can } from "@/lib/access/roles";
 import { MasterButton, SyncButton } from "./sync-button";
 import { CLUB_MASTER } from "@/lib/club/club";
 import { noSources, PLANTS } from "@/lib/plants";
@@ -31,7 +32,8 @@ export default async function ConnectorsPage({ params }: { params: Promise<{ pla
   ]);
   const isMaster = master?.value === "dashboard";
   const estimateMs = typeof took?.value === "number" ? took.value : null;
-  const isAdmin = session?.user?.role === "admin";
+  const canSync = can(session?.user, "edit.connections");
+  const canMaster = can(session?.user, "edit.settings");
   const sources = !!PLANTS[plant].sources;
 
   return (
@@ -42,13 +44,13 @@ export default async function ConnectorsPage({ params }: { params: Promise<{ pla
       <main className="w-full flex-1 space-y-6 px-4 pb-16 pt-6 sm:px-6">
         <PageHeader
           title="Connected sheets"
-          subtitle={`Google Sheets the sync reads. Last refreshed is the last time a sheet was read without error (IST). The sheets also sync on a schedule${isAdmin ? "" : "; sign in as an admin to sync now"}.`}
+          subtitle={`Google Sheets the sync reads. Last refreshed is the last time a sheet was read without error (IST). The sheets also sync on a schedule${canSync ? "" : "; sign in as the admin or IT to sync now"}.`}
           actions={
             sources &&
-            isAdmin && (
+            canSync && (
               <>
                 <SyncButton estimateMs={estimateMs} />
-                {!isMaster && (
+                {!isMaster && canMaster && (
                   <SettingsSheet title="Club & Run master">
                     <MasterButton />
                   </SettingsSheet>

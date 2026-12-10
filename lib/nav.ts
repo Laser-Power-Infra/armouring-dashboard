@@ -7,7 +7,7 @@ import { PLANTS, type PlantId } from "./plants.ts";
 /** Icon names the sidebar knows (components/dash/sidebar.tsx maps them to lucide icons). */
 export type IconName =
   | "factory" | "users" | "cylinder" | "wrench" | "book" | "calendar" | "inbox" | "layers" | "home" | "trophy"
-  | "timer" | "user-check" | "file-text" | "mail" | "file-signature" | "message" | "help" | "user-cog" | "card";
+  | "timer" | "user-check" | "file-text" | "mail" | "file-signature" | "message" | "help" | "user-cog" | "card" | "history";
 
 /**
  * A sidebar entry. `path` as SubTab's; with `query` it is active only with those search params. `href` replaces the
@@ -59,6 +59,7 @@ const ADMIN_SIDE: SideItem[] = [
   { label: "Feedback", path: "/admin/feedback", icon: "message", abs: true },
   { label: "Unanswered questions", path: "/admin/assistant", icon: "help", abs: true },
   { label: "Users", path: "/admin/users", icon: "user-cog", abs: true },
+  { label: "Usage log", path: "/admin/usage", icon: "history", abs: true },
 ];
 
 const flow = (label: string, path: string): SubTab => ({ label, path, abs: true, side: FLOW_SIDE });

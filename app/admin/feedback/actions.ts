@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { can } from "@/lib/access/roles";
 import { decide } from "@/lib/assistant/feedback";
 import { db } from "@/lib/db";
 
@@ -9,7 +10,7 @@ import { db } from "@/lib/db";
 export async function decideFeedback(form: FormData) {
   const user = (await auth())?.user;
   const back = (err?: string) => redirect(`/admin/feedback${err ? `?err=${encodeURIComponent(err)}` : ""}`);
-  if (user?.role !== "admin") return back("Only the admin can decide feedback.");
+  if (!user || !can(user, "edit.users")) return back("Only the admin can decide feedback.");
   const id = Number(form.get("id"));
   const item = Number.isInteger(id) ? await db.feedback.findUnique({ where: { id }, select: { id: true, status: true } }) : null;
   if (!item) return back(`No report ${form.get("id")}.`);

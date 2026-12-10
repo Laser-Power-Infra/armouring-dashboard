@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
-  BookOpen, CalendarDays, ChevronRight, CircleHelp, CreditCard, Cylinder, Factory, FileSignature, FileText, House, Inbox, Layers,
+  BookOpen, CalendarDays, ChevronRight, CircleHelp, CreditCard, Cylinder, Factory, FileSignature, FileText, History, House, Inbox, Layers,
   Mail, MessageSquare, PanelLeftClose, PanelLeftOpen, Timer, Trophy, UserCheck, UserCog, Users, Wrench, type LucideIcon,
 } from "lucide-react";
 import { pathOf, sideActive, sideFor, type IconName, type SideItem } from "@/lib/nav";
@@ -14,7 +14,7 @@ import { cn } from "@/components/table/ui";
 const ICONS: Record<IconName, LucideIcon> = {
   factory: Factory, users: Users, cylinder: Cylinder, wrench: Wrench, book: BookOpen, calendar: CalendarDays, inbox: Inbox,
   layers: Layers, home: House, trophy: Trophy, timer: Timer, "user-check": UserCheck, "file-text": FileText, mail: Mail,
-  "file-signature": FileSignature, message: MessageSquare, help: CircleHelp, "user-cog": UserCog, card: CreditCard,
+  "file-signature": FileSignature, message: MessageSquare, help: CircleHelp, "user-cog": UserCog, card: CreditCard, history: History,
 };
 
 // Collapsed state lives on <html data-sidebar>, set before paint by the root layout's script (no flash), and in localStorage.

@@ -7,7 +7,7 @@ import { Checkbox, Field, Input } from "@/components/ui/field";
 import type { OfferRules } from "@/lib/sales/offer-plan";
 import { saveOfferRules } from "./actions";
 
-/** The two offer rules; read-only without the "rules" right. */
+/** The two offer rules; read-only without the edit.settings permission (admin). */
 export function OfferRulesForm({ rules, canEdit }: { plant: string; rules: OfferRules; canEdit: boolean }) {
   const router = useRouter();
   const [days, setDays] = useState(String(rules.callLeadDays));
@@ -35,7 +35,7 @@ export function OfferRulesForm({ rules, canEdit }: { plant: string; rules: Offer
           Save
         </Button>
       ) : (
-        <p className="text-caption text-ink-2">Changing these needs the IS rules right.</p>
+        <p className="text-caption text-ink-2">Settings and thresholds: only the admin can change these.</p>
       )}
       {error && <p className="w-full text-label text-critical">{error}</p>}
     </div>

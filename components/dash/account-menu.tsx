@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
+import { can, roleLabel } from "@/lib/access/roles";
 import { ADMIN_LINKS } from "./admin-links";
 
 /** Right end of every top bar: "Sign in", or the signed-in account with its role and Sign out. */
@@ -23,14 +24,13 @@ export async function AccountMenu() {
         <div className="px-2 py-1.5">
           <div className="truncate text-label font-medium">{session.user?.name ?? "Signed in"}</div>
           <div className="truncate text-caption font-normal text-ink-2">{session.user?.email}</div>
-          <div className="mt-1 text-caption font-normal capitalize text-ink-2">{session.user?.role}</div>
+          <div className="mt-1 text-caption font-normal text-ink-2">{roleLabel(session.user?.role)}</div>
         </div>
-        {session.user?.role === "admin" &&
-          ADMIN_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="flex h-8 w-full items-center rounded-control px-2 text-label hover:bg-ground">
-              {l.label}
-            </Link>
-          ))}
+        {ADMIN_LINKS.filter((l) => can(session.user, l.permission)).map((l) => (
+          <Link key={l.href} href={l.href} className="flex h-8 w-full items-center rounded-control px-2 text-label hover:bg-ground">
+            {l.label}
+          </Link>
+        ))}
         <form
           action={async () => {
             "use server";

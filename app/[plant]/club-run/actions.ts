@@ -2,7 +2,9 @@
 
 import { changed } from "@/lib/cached";
 import { auth } from "@/auth";
-import { actionDb } from "@/lib/plant-request";
+import { actionDb, actionPlant } from "@/lib/plant-request";
+import { can } from "@/lib/access/roles";
+import { logUsage } from "@/lib/access/usage-log";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { approveLot, changeClub, pendingFrom, SUPPLY_FROM } from "@/lib/club/club";
 import { failed, isStock, lotChecks, newLotDate, suggestLots } from "@/lib/club/insight";
@@ -220,11 +222,12 @@ export async function removeOrder(prodOrder: string): Promise<string | null> {
   return null;
 }
 
-/** Poly Park "Strip-Wire Count": the MD fills how many wires or strips an armoured cable item has (1–84; blank clears it). */
+/** Poly Park "Strip-Wire Count": the MD fills how many wires or strips an armoured cable item has (1–84; blank clears it). A setting: edit.settings. Logged. */
 export async function setStripWireCount(form: FormData): Promise<void> {
   const db = await actionDb();
-  const by = await md();
-  if (!by) throw new Error(NOT_MD);
+  const user = (await auth())?.user;
+  if (!user || !can(user, "edit.settings")) throw new Error(NOT_MD);
+  const by = user.email ?? "unknown";
   const item = String(form.get("item") ?? "");
   const count = Number(form.get("count"));
   if (!item || !(await db.kgpOrder.count({ where: { cable: item } }))) throw new Error("No such item.");
@@ -235,5 +238,6 @@ export async function setStripWireCount(form: FormData): Promise<void> {
   else counts[item] = count;
   await db.setting.upsert({ where: { key: PP_COUNTS }, create: { key: PP_COUNTS, value: counts, description: "Poly Park: wire / strip count per armoured cable item", updatedBy: by }, update: { value: counts, updatedBy: by } });
   await db.clubChange.create({ data: { by, tbl: "order", key: item.slice(0, 200), field: "stripWireCount", oldValue: old ? String(old) : null, newValue: counts[item] ? String(counts[item]) : null } });
+  await logUsage(user, { kind: "edit", screen: `/${await actionPlant()}/strip-wire`, what: `setting:${PP_COUNTS}:${item}`, field: "stripWireCount", old: old ?? null, new: counts[item] ?? null });
   changed();
 }

@@ -19,7 +19,7 @@ model User {
   email        String    @unique // stored lowercased
   name         String?
   passwordHash String?   @map("password_hash") // null for Google-only accounts
-  role         String    @default("viewer") // CHECK: viewer | plant | admin | planner | operator | inspection (admin = MD's rights on Club & Run)
+  role         String    @default("viewer") // CHECK: lib/access/roles.ts – admin | director | costing | quotation | technical | tender | enquiry | it | viewer, and plant | planner | operator | inspection (admin = MD's rights on Club & Run)
   machine      String? // operator / inspection: the one machine the assistant answers for (c5_machine.machine)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
@@ -1866,4 +1866,25 @@ model MasterSheetRow {
 
   @@id([key, rowNo])
   @@map("master_sheet_rows")
+}
+
+/// The usage log (lib/access/usage.ts): sign-ins, page views and changes – who, when, which screen, what, old and new value.
+/// who = the user's name (else email), or "Claude (draft)" for changes made by Claude or a script.
+model UsageLog {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now()) @db.Timestamptz
+  userId   String?  @map("user_id")
+  email    String?
+  who      String
+  kind     String // CHECK: login | view | edit
+  screen   String // the page's path, e.g. /kgp/factory/offers
+  what     String? // the entity and key changed, e.g. setting:offer_rules
+  field    String?
+  oldValue String?  @map("old_value")
+  newValue String?  @map("new_value")
+
+  @@index([at])
+  @@index([email, at])
+  @@index([kind, at])
+  @@map("usage_log")
 }

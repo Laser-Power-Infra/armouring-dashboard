@@ -5,6 +5,7 @@
 // so the last good rows stay. Node-runnable (relative .ts imports): the LAN script imports it directly.
 import { Prisma, type PrismaClient } from "../generated/prisma/client.ts";
 import type { PlanCost } from "./profit.ts";
+import { usageRow } from "../access/usage.ts";
 import { FLOW_SOURCES, type ContractLine, type EnquiryRow, type FlowSource, type QuotationLine, type SyncStatus, type TenderRow } from "./types.ts";
 
 /** One mail mapped to an order document (Mail Documents – Mapping Guideline). */
@@ -312,16 +313,27 @@ export async function lastSynced(db: PrismaClient): Promise<SyncStatus[]> {
 
 export type StageLimitPatch = Partial<{ standardDays: number | null; owner: string | null; backupOwner: string | null; hod: string | null; escalateTo: string | null }>;
 
-/** Set a stage's standard time / owners (the MD's decision); every changed field is logged with who and why. */
+/**
+ * Set a stage's standard time / owners (the MD's decision); every changed field is logged with who and why, in the flow
+ * change log and the usage log (/admin/usage). `by`: the user's email, or CLAUDE_WHO (lib/access/usage.ts) from Claude or a script.
+ */
 export async function setStageLimit(db: PrismaClient, stageNo: number, patch: StageLimitPatch, by: string, why: string) {
   if (patch.standardDays != null && !(patch.standardDays > 0)) throw new Error("Standard days must be more than 0");
-  return db.$transaction(async (tx) => {
+  let logged: Diff[] = [];
+  const row = await db.$transaction(async (tx) => {
     const old = await tx.flowStageLimit.findUnique({ where: { stageNo } });
     if (!old) throw new Error(`No stage ${stageNo}`);
     const diffs = diffRow(old as unknown as Rec, patch as Rec, Object.keys(patch));
     if (!diffs.length) return old;
     const now = new Date();
     await tx.flowChangeLog.createMany({ data: diffs.map((d) => ({ who: by, at: now, tableName: "flow_stage_limits", rowKey: String(stageNo), field: d.field, oldValue: d.old, newValue: d.new, why })) });
+    logged = diffs;
     return tx.flowStageLimit.update({ where: { stageNo }, data: { ...patch, setBy: by, setOn: now } });
   });
+  // After the change is in: a usage-log line that cannot be written never undoes it.
+  if (logged.length)
+    await db.usageLog
+      .createMany({ data: logged.map((d) => usageRow(by, { kind: "edit", screen: "/flow/response", what: `flow_stage_limits:${stageNo}`, field: d.field, old: d.old, new: d.new })) })
+      .catch((e) => console.error("[usage] could not log stage limit", e));
+  return row;
 }

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/auth";
+import { can } from "@/lib/access/roles";
 import { buttonClass } from "@/components/ui/button";
 import { STATUS_LABEL } from "@/lib/assistant/feedback";
 import { db } from "@/lib/db";
@@ -22,7 +23,7 @@ export const instant = false;
 
 export default async function FeedbackPage({ searchParams }: PageProps<"/admin/feedback">) {
   await connection();
-  if ((await auth())?.user?.role !== "admin") notFound();
+  if (!can((await auth())?.user, "edit.users")) notFound();
   const { err, view: asked } = await searchParams;
   const rows = await db.feedback.findMany({ orderBy: { at: "desc" }, take: 300 });
   const users = new Map((await db.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.userId))] } }, select: { id: true, email: true } })).map((u) => [u.id, u.email]));
