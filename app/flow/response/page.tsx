@@ -4,6 +4,7 @@ import { FlowPage, LinkSwitch } from "@/components/flow/page";
 import { one } from "@/components/flow/period";
 import { syncHeader } from "@/components/flow/sync-strip";
 import { Panel, Stat } from "@/components/ui/panel";
+import { flowNotConnected } from "@/lib/not-connected";
 import { flowClocks } from "@/lib/flow/data";
 import { days, int } from "@/lib/format";
 import { BALL, ballOf, responseStats } from "@/lib/tables/defs-flow";
@@ -32,6 +33,8 @@ export default async function FlowResponsePage({ searchParams }: { searchParams:
 
   const sync = syncHeader(["erpTenders", "tenderDashboard", "enquiries", "erpQuotations", "erpContracts"], data.lastSynced, { erpContracts: "SFG (live ERP) – contract lines" });
 
+  const enquiriesMissing = flowNotConnected("enquiries", data.lastSynced);
+
   return (
     <FlowFrame>
       <FlowPage
@@ -41,6 +44,7 @@ export default async function FlowResponsePage({ searchParams }: { searchParams:
         actions={<FlowViewSwitch />}
       >
 
+        {enquiriesMissing && <p className="text-label font-medium text-warning">Enquiry → quotation clocks need the enquiries: {enquiriesMissing}. The figures below cover the connected stages only.</p>}
         <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-panel border border-line-2 bg-surface p-5 sm:grid-cols-4">
           <Stat label="Enquiry → quotation, median (this month)" value={fmt(all.median)} unit="days" />
           <Stat label="Enquiry → quotation, 90% within" value={fmt(all.p90)} unit="days" note={`${int(all.n)} quotations sent this month`} />

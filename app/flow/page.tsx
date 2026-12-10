@@ -11,6 +11,8 @@ import { flowHome, flowProfit, flowTenders } from "@/lib/flow/data";
 import type { TenderRow } from "@/lib/flow/types";
 import { int, km } from "@/lib/format";
 import { rupees } from "@/lib/sales/offer-plan";
+import { flowNotConnected } from "@/lib/not-connected";
+import type { FlowSource } from "@/lib/flow/types";
 import { requireFlowUser } from "./_auth";
 import { FlowFrame, FlowViewSwitch } from "./_frame";
 
@@ -18,6 +20,8 @@ export const metadata = { title: "Business Flow" };
 export const instant = false;
 
 const STAGE_PAGE = ["/flow/tenders", "/flow/enquiries", "/flow/quotations", "/flow/contracts"] as const;
+/** The source each stage's count comes from: a stage whose source is not connected says so instead of 0. */
+const STAGE_SOURCE: readonly FlowSource[] = ["erpTenders", "enquiries", "erpQuotations", "erpContracts"];
 
 /** Flow Home, Phase A: the line of stages 0–3, then the year's profit, win/loss, and what is stuck. */
 export default async function FlowHomePage() {
@@ -45,13 +49,19 @@ export default async function FlowHomePage() {
         {/* The stage line */}
         <section aria-label="Stages 0 to 3">
           <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {home.stages.map((s, i) => (
+            {home.stages.map((s, i) => {
+              const missing = STAGE_SOURCE[s.stage] ? flowNotConnected(STAGE_SOURCE[s.stage], statuses) : null;
+              return (
               <li key={s.stage} className="relative">
                 <Link href={STAGE_PAGE[s.stage] ?? "/flow"} className="flex h-full flex-col gap-2 rounded-panel border border-line-2 bg-surface p-4 hover:border-(--brand-blue)">
                   <div className="flex items-center gap-2">
                     <span className="num inline-flex size-7 items-center justify-center rounded-full bg-(--brand-blue) text-caption font-semibold text-white">{s.stage}</span>
                     <span className="text-title">{s.label}</span>
                   </div>
+                  {missing ? (
+                    <p className="text-label font-medium text-warning">{missing}</p>
+                  ) : (
+                  <>
                   <div className="num text-figure">{int(s.count)}</div>
                   <div className="num flex flex-wrap gap-x-3 text-label text-ink-2">
                     {s.km !== null && <span>{km(s.km, 1)} km</span>}
@@ -63,6 +73,8 @@ export default async function FlowHomePage() {
                     <Badge tone="neutral">{int(s.ballWithUs)} with us</Badge>
                   </div>
                   {s.redWhy && <p className="text-caption text-ink-2">Red: {s.redWhy}</p>}
+                  </>
+                  )}
                 </Link>
                 {i < home.stages.length - 1 && (
                   <span aria-hidden className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-ink-3 xl:block">
@@ -70,7 +82,8 @@ export default async function FlowHomePage() {
                   </span>
                 )}
               </li>
-            ))}
+              );
+            })}
           </ol>
           {home.stages.length === 0 && <p className="text-label text-ink-2">No stage figures yet: the first sync fills them.</p>}
         </section>
@@ -109,6 +122,7 @@ export default async function FlowHomePage() {
           <Tile href="/flow/response" title="Response time">
             <span className="num text-figure">{int(home.stages.reduce((a, s) => a + s.late, 0))}</span>
             <span className="text-label text-ink-2">late across stages 0–3</span>
+            {flowNotConnected("enquiries", statuses) && <span className="text-caption text-warning">Enquiry stage not counted: {flowNotConnected("enquiries", statuses)}</span>}
           </Tile>
           <Tile title="Unlinked items">
             <span className="num text-figure">{int(home.unlinked)}</span>

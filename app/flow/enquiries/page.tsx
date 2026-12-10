@@ -6,6 +6,8 @@ import { inPeriod, one, periodOf, periodOptions, periodStart } from "@/component
 import { syncHeader } from "@/components/flow/sync-strip";
 import { Empty } from "@/components/ui/feedback";
 import { Panel } from "@/components/ui/panel";
+import { NotConnected } from "@/components/ui/not-connected";
+import { flowNotConnected } from "@/lib/not-connected";
 import { flowEnquiries } from "@/lib/flow/data";
 import type { EnquiryRow } from "@/lib/flow/types";
 import { int } from "@/lib/format";
@@ -71,6 +73,7 @@ export default async function FlowEnquiriesPage({ searchParams }: { searchParams
   const [table, waitingTable] = await Promise.all([flowProps("flow-enquiries", { period }, initialFilters), flowProps("flow-enquiries-waiting", { period })]);
   const lan = { app: "terminal", numberKey: "docketNo" } as const;
   const sync = syncHeader(["enquiries"], data.lastSynced);
+  const missing = flowNotConnected("enquiries", data.lastSynced);
 
   return (
     <FlowFrame side={{ [PATH]: { children: views } }}>
@@ -86,6 +89,12 @@ export default async function FlowEnquiriesPage({ searchParams }: { searchParams
           </>
         }
       >
+        {missing ? (
+          <NotConnected message={missing}>
+            Enquiries come from the terminal / office-app database and the enquiry mailbox (enquiry@laserpowerinfra.com). Read access is with IT (request of 10-Dec-26); until then no enquiry is counted.
+          </NotConnected>
+        ) : (
+        <>
         <Panel
           id="enquiries"
           title={initialFilters.allocatedTo && initialFilters.allocatedTo !== UNALLOCATED ? `Allocated to ${shown}` : shown}
@@ -102,6 +111,8 @@ export default async function FlowEnquiriesPage({ searchParams }: { searchParams
         >
           {waiting.length ? <FlowTable props={waitingTable} lan={lan} /> : <Empty>No enquiry mails are waiting for a person.</Empty>}
         </Panel>
+        </>
+        )}
       </FlowPage>
     </FlowFrame>
   );
