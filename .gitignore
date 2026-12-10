@@ -62,3 +62,6 @@ tools/server-map/refs/
 
 # Tech master (tools/techdocs): outputs and caches stay on the office side
 __pycache__/
+
+# Business Flow hourly sync logs
+tools/flow-sync-task/logs/
