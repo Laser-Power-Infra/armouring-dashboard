@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
-import type { MailRow } from "@/lib/mail/data";
+import { ServerDataTable, type ServerDataTableProps } from "@/components/table/server-data-table";
+import type { Row } from "@/lib/tables/shared";
 import { linkMail, readAgain, readMailsNow, unlinkMail } from "./actions";
 
 export function ReadNow() {
@@ -25,33 +25,13 @@ export function ReadNow() {
   );
 }
 
-const COLUMNS: SortColumn[] = [
-  { key: "received", label: "Received (IST)", kind: "text" },
-  { key: "sender", label: "From", kind: "text", filter: true },
-  { key: "subject", label: "Subject", kind: "text" },
-  { key: "party", label: "Customer", kind: "text", filter: true },
-  { key: "poNo", label: "PO no.", kind: "text" },
-  { key: "contractNo", label: "Contract no.", kind: "text" },
-  { key: "status", label: "Status", kind: "text", filter: true, tones: { Read: "good", "Not an order copy": "neutral", Waiting: "warning", "Could not read": "critical" } },
-  { key: "orders", label: "Orders", kind: "text" },
-  { key: "match", label: "Matched on", kind: "text", filter: true, tones: { Unmatched: "warning", "Contract / PO no.": "good", "Party + size (weaker)": "warning", "Linked by hand": "neutral" } },
-];
+/** What a row's actions need; `links` arrives as JSON (a table cell holds plain values only). */
+type MailRow = { id: number; status: string; url: string; error: string; links: { id: number; prodOrder: string; by: string }[] };
+const mailRow = (r: Row): MailRow => ({ id: Number(r.id), status: String(r.status), url: String(r.url ?? ""), error: String(r.error ?? ""), links: JSON.parse(String(r.links ?? "[]")) });
 
-/** Every order mail. With the "mails" right one can link an unmatched one to an order, remove a hand link, or have a failed one read again. */
-export function MailList({ rows, plant, mayEdit, initialFilters }: { rows: MailRow[]; plant: string; mayEdit: boolean; initialFilters?: Record<string, string> }) {
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  return (
-    <SortTable
-      label="order mails"
-      columns={COLUMNS}
-      rows={rows.map((r) => ({ id: r.id, received: r.received, sender: r.sender, subject: r.subject, party: r.party, poNo: r.poNo, contractNo: r.contractNo, status: r.status, orders: r.orders, match: r.match }))}
-      rowKey="id"
-      initialFilters={initialFilters}
-      defaultSort={{ key: "received", dir: "desc" }}
-      empty="No order mails read yet."
-      action={{ label: "", render: (r) => <MailActions row={byId.get(Number(r.id))!} plant={plant} mayEdit={mayEdit} /> }}
-    />
-  );
+/** Every order mail (the factory-mails table). With the "mails" right one can link an unmatched one to an order, remove a hand link, or have a failed one read again. */
+export function MailList({ table, plant, mayEdit }: { table: ServerDataTableProps; plant: string; mayEdit: boolean }) {
+  return <ServerDataTable {...table} rowActions={{ header: "", width: 320, cell: (r) => <MailActions row={mailRow(r)} plant={plant} mayEdit={mayEdit} /> }} />;
 }
 
 function Err({ text }: { text: string | null }) {

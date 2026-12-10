@@ -79,7 +79,7 @@ export default async function StageLotPage({ params }: PageProps<"/[plant]/facto
 
       {lot.stage === "insulation" && lot.standard === "IS 7098-1" && (
         <Panel id="curing" title="Curing and hot set" subtitle="Sioplas core drums of this lot's orders, from the Curing dashboard. The hot set test is entered there." glyph="list">
-          <CuringPanel rows={await curingForOrders(orders.map((o) => o.prodOrder))} />
+          <CuringPanel rows={await curingForOrders(orders.map((o) => o.prodOrder))} prodOrders={orders.map((o) => o.prodOrder)} plant={plant} />
         </Panel>
       )}
 

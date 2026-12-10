@@ -3,27 +3,14 @@ import { auth } from "@/auth";
 import { FactoryShell } from "@/components/factory/shell";
 import { Empty } from "@/components/ui/feedback";
 import { Panel, Stat } from "@/components/ui/panel";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerTable } from "@/components/table/server-table";
 import { dbFor } from "@/lib/db";
 import { dateTime, int } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
 import { loadItems } from "@/lib/sales/data";
-import { READY_TONE } from "@/lib/sales/status";
 
 export const metadata = { title: "Factory · Ordered items" };
 export const instant = false;
-
-const STATUS_TONES = {
-  Supplied: "good",
-  "Inspected, DI pending": "warning",
-  "Offered for inspection": "good",
-  "Call requested": "neutral",
-  "In production": "neutral",
-  "In stock": "good",
-  "Produced, not offered": "warning",
-  "Production order, no stage": "neutral",
-  "No production order": "critical",
-} as const;
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, "");
 
@@ -53,27 +40,6 @@ export default async function FactoryItemsPage({ params, searchParams }: PagePro
   const late = open.filter((i) => i.ready === "Late" || i.ready === "Stock short");
   const pvCheck = open.filter((i) => i.pvCheck);
 
-  const columns: SortColumn[] = [
-    { key: "contract", label: "Contract item", kind: "text", href: `/${plant}/factory/items`, hrefKey: "id" },
-    { key: "owner", label: "Marketing", kind: "text", filter: true },
-    { key: "party", label: "Party", kind: "text", filter: true },
-    { key: "poNo", label: "Party PO", kind: "text" },
-    { key: "item", label: "Item", kind: "text" },
-    { key: "ordered", label: "Ordered", kind: "number", format: "num" },
-    { key: "toSupply", label: "Left to bill", kind: "number", format: "num" },
-    { key: "status", label: "Status", kind: "text", filter: true, tones: STATUS_TONES },
-    { key: "stage", label: "Stage at plant", kind: "text", filter: true },
-    { key: "kmLeft", label: "km left at plant", kind: "number", format: "km" },
-    { key: "nextCall", label: "Inspection call", kind: "date" },
-    { key: "callFrom", label: "Call from", kind: "text" },
-    { key: "ready", label: "Ready by call?", kind: "text", filter: true, tones: READY_TONE },
-    { key: "pv", label: "PV", kind: "text", filter: true },
-    { key: "scheduleEnd", label: "Schedule end", kind: "date" },
-  ];
-  const rows = items.map((i) => ({
-    id: i.id, contract: i.contract, owner: i.owner, party: i.party, poNo: i.poNo, item: i.item, ordered: round(i.ordered), toSupply: round(i.toSupply),
-    status: i.status, stage: i.stage, kmLeft: i.kmLeft, nextCall: i.nextCall, callFrom: i.callFrom, ready: i.ready, pv: i.pv, scheduleEnd: i.scheduleEnd,
-  }));
 
   return (
     <FactoryShell plant={plant} page="/items" title="Ordered items" subtitle={`Each open contract line, from the ERP through SFG (copied ${pulledAt ? dateTime(pulledAt) : "–"} IST). Open one for its whole chain, enquiry to dispatch.`}>
@@ -86,7 +52,7 @@ export default async function FactoryItemsPage({ params, searchParams }: PagePro
             <Stat label="PV to check on the contract" value={int(pvCheck.length)} tone={pvCheck.length ? "warning" : undefined} />
           </div>
           <Panel id="items" title="Items" subtitle="Quantities in the item's unit (mostly km). Ready by call? uses the stock on its MCs, then Club & Run's expected FG date." glyph="list">
-            <SortTable key={JSON.stringify(initialFilters)} label="ordered items" columns={columns} rows={rows} rowKey="id" initialFilters={initialFilters} defaultSort={{ key: "nextCall", dir: "asc" }} />
+            <ServerTable name="factory-items" machineCode={plant.toUpperCase()} initialFilters={Object.fromEntries(Object.entries(initialFilters).map(([k, v]) => [k, [v]]))} />
           </Panel>
         </>
       ) : (
@@ -97,5 +63,3 @@ export default async function FactoryItemsPage({ params, searchParams }: PagePro
     </FactoryShell>
   );
 }
-
-const round = (v: number) => Math.round(v * 1000) / 1000;

@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerDataTable, type ServerDataTableProps } from "@/components/table/server-data-table";
 import { OfferLinesTable } from "./lines-table";
 import { RaisedTable } from "./raised-table";
 import { ContractsTable } from "./contracts-table";
 import { ReadinessTable } from "./readiness-table";
 
-type Row = Record<string, string | number | null>;
-type View = { key: "contracts" | "lines" | "prod-orders" | "raised" | "readiness"; label: string; note: string; columns: SortColumn[]; rows: Row[] };
+export type ViewKey = "contracts" | "lines" | "prod-orders" | "raised" | "readiness";
+type View = { key: ViewKey; label: string; note: string; count: number; table: ServerDataTableProps };
 
-/** The lists of the Offers page, picked from a left panel; the list shown fits the page width (no sideways scroll). */
-export function OffersViews({ views, initialFilters, canEditLines, today, start = "contracts" }: { views: View[]; initialFilters?: Record<string, string>; canEditLines: boolean; today: string; start?: View["key"] }) {
-  const [on, setOn] = useState<View["key"]>(start);
+/** The lists of the Offers page, picked from a left panel. */
+export function OffersViews({ views, canEditLines, today, start = "contracts" }: { views: View[]; canEditLines: boolean; today: string; start?: ViewKey }) {
+  const [on, setOn] = useState<ViewKey>(start);
   const [open, setOpen] = useState(true);
   const v = views.find((x) => x.key === on) ?? views[0];
   return (
@@ -31,7 +31,7 @@ export function OffersViews({ views, initialFilters, canEditLines, today, start 
             className={`flex flex-1 items-center justify-between gap-2 rounded-control border px-3 py-2.5 text-left text-label md:flex-none ${open ? "" : "md:hidden"} ${x.key === on ? "border-primary bg-primary-tint font-medium text-primary" : "border-line-2 bg-surface text-ink hover:border-ink-3 hover:bg-ground"}`}
           >
             <span>{x.label}</span>
-            <span className="num text-caption text-ink-2">{x.rows.length}</span>
+            <span className="num text-caption text-ink-2">{x.count}</span>
           </button>
         ))}
       </nav>
@@ -41,15 +41,15 @@ export function OffersViews({ views, initialFilters, canEditLines, today, start 
           <p className="text-caption text-ink-2">{v.note}</p>
         </div>
         {v.key === "lines" ? (
-          <OfferLinesTable columns={v.columns} rows={v.rows} canEdit={canEditLines} today={today} />
+          <OfferLinesTable table={v.table} canEdit={canEditLines} today={today} />
         ) : v.key === "raised" ? (
-          <RaisedTable columns={v.columns} rows={v.rows} canEdit={canEditLines} />
+          <RaisedTable table={v.table} canEdit={canEditLines} />
         ) : v.key === "readiness" ? (
-          <ReadinessTable columns={v.columns} rows={v.rows} />
+          <ReadinessTable table={v.table} />
         ) : v.key === "contracts" ? (
-          <ContractsTable columns={v.columns} rows={v.rows} canEdit={canEditLines} initialFilters={initialFilters} />
+          <ContractsTable table={v.table} canEdit={canEditLines} />
         ) : (
-          <SortTable fit label={v.label} columns={v.columns} rows={v.rows} rowKey="key" defaultSort={{ key: "readyOn", dir: "asc" }} empty="No production order recorded against today's proposals." />
+          <ServerDataTable {...v.table} />
         )}
       </section>
     </div>

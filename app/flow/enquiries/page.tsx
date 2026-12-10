@@ -1,59 +1,24 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import type { FlowList } from "@/components/flow/data-shapes";
-import { FlowTable } from "@/components/flow/flow-table";
 import { LanLink } from "@/components/flow/lan-link";
 import { FlowPage, LinkSwitch } from "@/components/flow/page";
 import { inPeriod, one, periodOf, periodOptions, periodStart } from "@/components/flow/period";
 import { SyncStrip } from "@/components/flow/sync-strip";
 import { Empty } from "@/components/ui/feedback";
 import { Panel } from "@/components/ui/panel";
-import type { SortColumn } from "@/components/ui/sort-table";
 import { flowEnquiries } from "@/lib/flow/data";
 import type { EnquiryRow } from "@/lib/flow/types";
 import { int } from "@/lib/format";
+import { UNALLOCATED } from "@/lib/tables/defs-flow";
 import { requireFlowUser } from "../_auth";
+import { FlowTable } from "../_table";
+import { flowProps } from "../_tables";
 
 export const metadata = { title: "Enquiries (Business Flow)" };
 export const instant = false;
 
-const UNALLOCATED = "Unallocated";
 const TYPES = ["Tender", "Laser Tender", "Purchase", "Budgetary"] as const;
-
-const columns: SortColumn[] = [
-  { key: "docketNo", label: "Docket", kind: "text", href: "/flow/chain" },
-  { key: "heldBy", label: "Held by", kind: "text", filter: true },
-  { key: "enquiryDate", label: "Date", kind: "date" },
-  { key: "party", label: "Party", kind: "text", filter: true },
-  { key: "utility", label: "Utility", kind: "text", filter: true },
-  { key: "type", label: "Type", kind: "text", filter: true },
-  { key: "item", label: "Item", kind: "text" },
-  { key: "tenderQty", label: "Qty", kind: "number", format: "num" },
-  { key: "priceBasis", label: "Price basis", kind: "text", filter: true },
-  { key: "alRate", label: "AL rate (₹/kg)", kind: "number", format: "num" },
-  { key: "cuRate", label: "CU rate (₹/kg)", kind: "number", format: "num" },
-  { key: "quotationNo", label: "Quotation no.", kind: "text", href: "/flow/chain" },
-  { key: "quotationDate", label: "Quotation date", kind: "date" },
-  { key: "contractNo", label: "Contract no.", kind: "text", href: "/flow/chain" },
-  { key: "lostOrScope", label: "Lost / Still Scope", kind: "text", filter: true, tones: { Lost: "warning", "Still Scope": "neutral" } },
-  { key: "accountHolder", label: "Account holder", kind: "text", filter: true },
-  { key: "allocatedTo", label: "Allocated to", kind: "text", filter: true, tones: { [UNALLOCATED]: "warning" } },
-  { key: "status", label: "Status", kind: "text", filter: true },
-  { key: "reverseAuction", label: "Reverse auction", kind: "text", filter: true },
-  { key: "cvaValue", label: "CVA value", kind: "number", format: "num" },
-  { key: "tenderRefNo", label: "Tender ref. no.", kind: "text" },
-  { key: "source", label: "Came from", kind: "text", filter: true },
-];
-
-const waitingColumns: SortColumn[] = [
-  { key: "docketNo", label: "Docket", kind: "text" },
-  { key: "enquiryDate", label: "Date", kind: "date" },
-  { key: "why", label: "Why it waits", kind: "text", filter: true },
-  { key: "emailSubject", label: "Mail subject", kind: "text" },
-  { key: "emailId", label: "From", kind: "text" },
-  { key: "party", label: "Party", kind: "text" },
-  { key: "item", label: "Item", kind: "text" },
-];
 
 /** Stage 1 – Enquiry: the terminal's enquiries with its fields, its left-panel totals, and the mails waiting for a person. */
 export default async function FlowEnquiriesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -84,16 +49,9 @@ export default async function FlowEnquiriesPage({ searchParams }: { searchParams
     return q.size ? `/flow/enquiries?${q}` : "/flow/enquiries";
   };
 
-  const rows = enquiries.map((e) => ({
-    docketNo: e.docketNo, heldBy: e.heldBy ?? null, enquiryDate: e.enquiryDate, party: e.party, utility: e.utility, type: e.type, item: e.item, tenderQty: e.tenderQty,
-    priceBasis: e.priceBasis, alRate: e.alRate, cuRate: e.cuRate, quotationNo: e.quotationNo, quotationDate: e.quotationDate, contractNo: e.contractNo,
-    lostOrScope: e.lostOrScope, accountHolder: e.accountHolder, allocatedTo: e.allocatedTo ?? UNALLOCATED, status: e.status,
-    reverseAuction: e.reverseAuction === null ? null : e.reverseAuction ? "Yes" : "No", cvaValue: e.cvaValue, tenderRefNo: e.tenderRefNo,
-    source: e.source === "mail" ? "Enquiry mail" : "Terminal",
-  }));
-  const waitingRows = waiting.map((e) => ({
-    docketNo: e.docketNo, enquiryDate: e.enquiryDate, why: e.needsHumanWhy ?? "Not said", emailSubject: e.emailSubject, emailId: e.emailId, party: e.party, item: e.item,
-  }));
+  const view = { period };
+  const [table, waitingTable] = await Promise.all([flowProps("flow-enquiries", view, initialFilters), flowProps("flow-enquiries-waiting", view)]);
+  const lan = { app: "terminal", numberKey: "docketNo" } as const;
 
   const totals: { label: string; n: number; href: string; tone?: "warning" }[] = [
     { label: "Total", n: enquiries.length, href: link() },
@@ -145,16 +103,7 @@ export default async function FlowEnquiriesPage({ searchParams }: { searchParams
         </aside>
 
         <Panel id="enquiries" title="Enquiries" subtitle="Doubtful enquiry mails are not counted here; they wait for a person below." glyph="list">
-          <FlowTable
-            label="enquiries"
-            columns={columns}
-            rows={rows}
-            rowKey="docketNo"
-            lan={{ app: "terminal", numberKey: "docketNo" }}
-            defaultSort={{ key: "enquiryDate", dir: "desc" }}
-            initialFilters={initialFilters}
-            empty="No enquiries in this period."
-          />
+          <FlowTable props={table} chain={{ docketNo: "docketNo", quotationNo: "quotationNo", contractNo: "contractNo" }} lan={lan} />
         </Panel>
       </div>
 
@@ -165,7 +114,7 @@ export default async function FlowEnquiriesPage({ searchParams }: { searchParams
         glyph="people"
       >
         {waiting.length ? (
-          <FlowTable label="mails waiting for a person" columns={waitingColumns} rows={waitingRows} rowKey="docketNo" lan={{ app: "terminal", numberKey: "docketNo" }} defaultSort={{ key: "enquiryDate", dir: "asc" }} />
+          <FlowTable props={waitingTable} lan={lan} />
         ) : (
           <Empty>No enquiry mails are waiting for a person.</Empty>
         )}

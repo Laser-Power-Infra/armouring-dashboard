@@ -78,3 +78,17 @@ describe("tables outside TABLES (extra)", () => {
     expect(d.fetchRows).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("tables with roles", () => {
+  it("serves a restricted table only to a reader the roles allow", async () => {
+    const d = deps();
+    const work = (await import("../../lib/tables/defs")).TABLES["work-left"];
+    const extra = vi.fn(async (t: string) => (t === "x.signed" ? { ...work, roles: [] } : t === "x.admin" ? { ...work, roles: ["admin"] } : null));
+    const as = (r: string | null) => ({ ...d, extra, role: async () => r });
+    expect((await handleRows("x.signed", sp("machine=KGP"), { ...d, extra })).status).toBe(404);
+    expect((await handleRows("x.signed", sp("machine=KGP"), as(null))).status).toBe(404);
+    expect((await handleRows("x.signed", sp("machine=KGP"), as(""))).status).toBe(200);
+    expect((await handleFacets("x.admin", sp("machine=KGP&column=customer"), as("viewer"))).status).toBe(404);
+    expect((await handleRows("x.admin", sp("machine=KGP"), as("admin"))).status).toBe(200);
+  });
+});

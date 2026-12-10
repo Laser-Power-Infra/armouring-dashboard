@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerDataTable, type ServerDataTableProps } from "@/components/table/server-data-table";
 import { MATCH_KINDS, MATCH_LABEL, type MatchKind } from "@/lib/factory/stages";
 import { addDrawing, removeDrawing } from "./actions";
 
@@ -75,39 +75,25 @@ export function AddDrawing({ values, signedIn }: { values: Record<MatchKind, str
   );
 }
 
-export type DrawingRow = { id: number; title: string; url: string; matchOn: string; matchValue: string; orders: number; addedBy: string; addedAt: string; canRemove: boolean };
+/** Who may remove a drawing: an admin, or whoever added it while holding the "drawings" right. */
+export type DrawingRemover = { email: string; admin: boolean; drawings: boolean } | null;
 
-const COLUMNS: SortColumn[] = [
-  { key: "title", label: "Drawing", kind: "text" },
-  { key: "matchOn", label: "Matches on", kind: "text", filter: true },
-  { key: "matchValue", label: "Value", kind: "text" },
-  { key: "orders", label: "Orders linked", kind: "number", format: "num" },
-  { key: "addedBy", label: "Added by", kind: "text", filter: true },
-  { key: "addedAt", label: "Added (IST)", kind: "text" },
-];
-
-export function DrawingList({ rows }: { rows: DrawingRow[] }) {
+/** The factory-drawings table with Open and Remove per row. */
+export function DrawingList({ table, me }: { table: ServerDataTableProps; me: DrawingRemover }) {
   return (
-    <SortTable
-      label="drawings"
-      columns={COLUMNS}
-      rows={rows.map((r) => ({ id: r.id, title: r.title, matchOn: r.matchOn, matchValue: r.matchValue, orders: r.orders, addedBy: r.addedBy, addedAt: r.addedAt }))}
-      rowKey="id"
-      defaultSort={{ key: "title", dir: "asc" }}
-      empty="No drawings yet. Add the first one above."
-      action={{
-        label: "",
-        render: (r) => {
-          const row = rows.find((x) => x.id === r.id)!;
-          return (
-            <span className="flex items-center gap-3">
-              <a href={row.url} target="_blank" rel="noreferrer noopener" className="text-label font-medium text-primary hover:underline">
-                Open
-              </a>
-              {row.canRemove && <RemoveButton id={row.id} title={row.title} />}
-            </span>
-          );
-        },
+    <ServerDataTable
+      {...table}
+      rowActions={{
+        header: "",
+        width: 220,
+        cell: (r) => (
+          <span className="flex items-center gap-3">
+            <a href={String(r.url)} target="_blank" rel="noreferrer noopener" className="text-label font-medium text-primary hover:underline">
+              Open
+            </a>
+            {me && (me.admin || (me.email === r.addedBy && me.drawings)) && <RemoveButton id={Number(r.id)} title={String(r.title)} />}
+          </span>
+        ),
       }}
     />
   );

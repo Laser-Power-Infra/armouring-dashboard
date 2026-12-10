@@ -9,6 +9,7 @@ import { int } from "@/lib/format";
 import { loadMails, MAIL_STATUS } from "@/lib/mail/data";
 import { mailConfig } from "@/lib/mail/gmail";
 import { plantOf } from "@/lib/plant-request";
+import { tableProps } from "@/components/table/server-table";
 import { MailList, ReadNow } from "./_parts";
 
 export const metadata = { title: "Factory · Order mails" };
@@ -31,7 +32,7 @@ export default async function FactoryMailsPage({ params, searchParams }: PagePro
   const mayEdit = !!me?.can("mails");
   const { mailbox } = mailConfig();
   const sp = await searchParams;
-  const initialFilters = Object.fromEntries((["match", "status"] as const).flatMap((k) => (typeof sp[k] === "string" ? [[k, sp[k]]] : [])));
+  const initialFilters = Object.fromEntries((["match", "status"] as const).flatMap((k) => (typeof sp[k] === "string" ? [[k, [sp[k]]]] : [])));
   const orderCopies = rows.filter((r) => r.status === MAIL_STATUS.read);
   const unmatched = orderCopies.filter((r) => r.match === "Unmatched");
   const weak = orderCopies.filter((r) => r.match.includes("weaker"));
@@ -48,7 +49,7 @@ export default async function FactoryMailsPage({ params, searchParams }: PagePro
         <div className="space-y-4">
           {mayEdit && mailbox && <ReadNow />}
           {me && !mayEdit && <p className="text-label text-ink-2">{NO_RIGHT("mails")}</p>}
-          <MailList key={JSON.stringify(initialFilters)} rows={rows} plant={plant} mayEdit={mayEdit} initialFilters={initialFilters} />
+          <MailList key={JSON.stringify(initialFilters)} table={await tableProps({ name: "factory-mails", machineCode: plant.toUpperCase(), initialFilters })} plant={plant} mayEdit={mayEdit} />
         </div>
       </Panel>
     </FactoryShell>

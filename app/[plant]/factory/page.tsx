@@ -2,6 +2,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel, Stat } from "@/components/ui/panel";
+import { LinkTable } from "@/components/factory/link-table";
+import { tableProps } from "@/components/table/server-table";
 import { dbFor } from "@/lib/db";
 import { loadOrders } from "@/lib/factory/data";
 import { notLinked } from "@/lib/factory/entry-data";
@@ -156,39 +158,7 @@ export default async function FactoryHomePage({ params }: PageProps<"/[plant]/fa
 
       <Panel id="not-linked" title="Not linked" subtitle="Entries that did not link by themselves. Open one to link it; nothing is guessed." glyph="list">
         {loose.lines.length || loose.bobbins.length || loose.drums.length ? (
-          <ul className="space-y-2 text-label">
-            {loose.lines.slice(0, 10).map((l) => (
-              <li key={`l${l.id}`}>
-                <Link href={`/${plant}/factory/material/${l.receipt.id}`} className="font-medium text-primary hover:underline">
-                  {l.itemText}
-                </Link>{" "}
-                <span className="text-ink-2">no ERP item · {l.receipt.party}, {l.receipt.docNo}</span>
-              </li>
-            ))}
-            {loose.lines.length > 10 && (
-              <li>
-                <Link href={`/${plant}/factory/material?erpItem=${encodeURIComponent("Not linked")}`} className="text-primary hover:underline">
-                  All {int(loose.lines.length)} lines with no ERP item
-                </Link>
-              </li>
-            )}
-            {loose.bobbins.slice(0, 10).map((b) => (
-              <li key={`b${b.id}`}>
-                <Link href={`/${plant}/factory/steel/${b.coil.id}`} className="font-medium text-primary hover:underline">
-                  Bobbin {b.bobbinNo}
-                </Link>{" "}
-                <span className="text-ink-2">not in the Bobbin Log yet · coil {b.coil.coilNo}</span>
-              </li>
-            ))}
-            {loose.drums.slice(0, 10).map((d) => (
-              <li key={`d${d.id}`}>
-                <Link href={`/${plant}/factory/material/${d.receipt.id}`} className="font-medium text-primary hover:underline">
-                  Drum {d.drumCode}
-                </Link>{" "}
-                <span className="text-ink-2">not a drum code Cards 3 and 4 know · {d.receipt.party}, {d.receipt.docNo}</span>
-              </li>
-            ))}
-          </ul>
+          <LinkTable {...await tableProps({ name: "factory-not-linked", machineCode: plant.toUpperCase() })} links={{ entry: "path" }} />
         ) : (
           <p className="text-label text-ink-2">Everything entered is linked.</p>
         )}

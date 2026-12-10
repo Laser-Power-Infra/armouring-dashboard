@@ -128,3 +128,21 @@ export async function cachedDgCapacityLog() {
   const { db } = await import("@/lib/db");
   return Promise.all([db.dgMachineConfirm.findMany({ orderBy: { at: "desc" } }), db.dgCapacitySetting.findMany({ orderBy: { at: "desc" } })]);
 }
+
+// --- offers (factory/offers tables) ---
+/** The five offer lists of /factory/offers, from one offer plan; `live` = ready dates from the current Club & Run plan. */
+export async function cachedOfferRows(plant: PlantId, live: boolean) {
+  "use cache: remote";
+  life();
+  const [{ loadOfferPlan }, { offerRows }] = await Promise.all([import("@/lib/sales/data"), import("@/lib/tables/defs-offers")]);
+  return offerRows(await loadOfferPlan(dbFor(plant), live));
+}
+
+// factory-b tables (anchor: cachedFactoryB)
+/** Rows of one factory-b build group (lib/tables/defs-factory-b.ts) for a plant and scope key, by table name. */
+export async function cachedFactoryB(plant: PlantId, group: string, key: string) {
+  "use cache: remote";
+  life();
+  const { FACTORY_B_BUILD } = await import("@/lib/tables/defs-factory-b");
+  return FACTORY_B_BUILD[group]?.(plant, key) ?? {};
+}

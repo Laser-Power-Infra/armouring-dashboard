@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { MainNav } from "@/components/dash/main-nav";
-import { ServerTable } from "@/components/table/server-table";
+import { ServerTable, tableProps } from "@/components/table/server-table";
+import { MISC_TABLES } from "@/lib/tables/defs-misc";
+import { SourcesTable } from "./_sources-table";
 import { Empty } from "@/components/ui/feedback";
 import { Panel } from "@/components/ui/panel";
 import { getTableEnv } from "@/lib/dashboard/data";
@@ -26,8 +28,6 @@ export default async function SfgPage({ params, searchParams }: PageProps<"/[pla
     ? await db.$queryRaw<Source[]>`SELECT name, title, rows, file_at AS "fileAt" FROM sfg._sources ORDER BY coalesce(title, name)`.catch(() => [] as Source[])
     : [];
   const picked = typeof t === "string" ? sources.find((s) => s.name === t) : undefined;
-  const cell = "h-11 border-b border-r border-line-2 px-3";
-  const head = "h-9 whitespace-nowrap border-b border-r border-line-2 bg-ground px-3 text-caption font-normal text-ink-2";
 
   return (
     <>
@@ -44,32 +44,8 @@ export default async function SfgPage({ params, searchParams }: PageProps<"/[pla
         ) : (
           <Panel id="sfg" title="SFG tables" subtitle="Copied from the SFG Data API by the SFG sync. Loaded in SFG is when SFG last filled the table (IST)." glyph="list">
             {sources.length ? (
-              <div className="overflow-x-auto border-l border-t border-line-2">
-                <table className="w-full border-separate border-spacing-0 text-left text-label">
-                  <thead>
-                    <tr>
-                      <th className={head}>Table</th>
-                      <th className={head}>Name in SFG</th>
-                      <th className={`${head} text-right`}>Rows</th>
-                      <th className={`${head} text-right`}>Loaded in SFG</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sources.map((s) => (
-                      <tr key={s.name} className="hover:bg-ground">
-                        <td className={cell}>
-                          <Link href={`/${plant}/sfg?t=${encodeURIComponent(s.name)}`} className="font-medium text-primary hover:underline">
-                            {s.title ?? s.name}
-                          </Link>
-                        </td>
-                        <td className={`${cell} text-ink-2`}>{s.name}</td>
-                        <td className={`${cell} num text-right`}>{int(s.rows)}</td>
-                        <td className={`${cell} num whitespace-nowrap text-right`}>{dateTime(s.fileAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              // Read per request (def, not name): admin only, and a sync shows at once.
+              <SourcesTable plant={plant} props={await tableProps({ def: MISC_TABLES["sfg-sources"], machineCode: plant.toUpperCase() })} />
             ) : (
               <Empty>No SFG table has been copied yet. Run the SFG sync (scripts/sfg-sync.ts).</Empty>
             )}

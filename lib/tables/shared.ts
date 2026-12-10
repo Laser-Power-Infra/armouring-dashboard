@@ -13,5 +13,5 @@ export const FACET_PAGE = 50;
 export type Row = Record<string, string | number | boolean | null>;
 export type FacetOption = { value: string; count: number };
 
-/** Badge tones a status column may use (as components/ui/sort-table.tsx), plus accent. */
+/** Badge tones a status column may use, plus accent. */
 export type Tone = "critical" | "warning" | "good" | "neutral" | "accent";

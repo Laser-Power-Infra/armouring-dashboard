@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Select } from "@/components/ui/field";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerDataTable, type ServerDataTableProps } from "@/components/table/server-data-table";
+import type { Row } from "@/lib/tables/shared";
 import { setContractPartChoice } from "./actions";
-
-type Row = Record<string, string | number | null>;
+import { dayOr, NOT_COVERED } from "./cells";
 
 const CHOICES: [string, string][] = [
   ["auto", "As per order value"],
@@ -14,22 +14,15 @@ const CHOICES: [string, string][] = [
   ["no", "Part qty not allowed"],
 ];
 
+const CELLS = {
+  offerOn: dayOr("offerOn", NOT_COVERED),
+  readyBy: dayOr("readyBy", NOT_COVERED),
+  items: (r: Row) => <span className="whitespace-pre-line">{String(r.items ?? "")}</span>,
+};
+
 /** By contract, with a part qty allowed / not allowed choice per order that sets each of its open lines. */
-export function ContractsTable({ columns, rows, canEdit, initialFilters }: { columns: SortColumn[]; rows: Row[]; canEdit: boolean; initialFilters?: Record<string, string> }) {
-  return (
-    <SortTable
-      key={JSON.stringify(initialFilters ?? {})}
-      fit
-      label="By contract"
-      columns={columns}
-      rows={rows}
-      rowKey="key"
-      initialFilters={initialFilters}
-      defaultSort={{ key: "priority", dir: "asc" }}
-      empty="No contract has anything left to offer."
-      action={{ label: "Part qty", render: (r) => <PartPick row={r} canEdit={canEdit} /> }}
-    />
-  );
+export function ContractsTable({ table, canEdit }: { table: ServerDataTableProps; canEdit: boolean }) {
+  return <ServerDataTable {...table} cells={CELLS} rowActions={{ header: "Part qty", width: 190, cell: (r) => <PartPick key={String(r.key)} row={r} canEdit={canEdit} /> }} />;
 }
 
 function PartPick({ row, canEdit }: { row: Row; canEdit: boolean }) {

@@ -5,6 +5,9 @@ import { FACTORY_A_TABLES } from "./defs-factory-a.ts";
 import { FACTORY_B_TABLES } from "./defs-factory-b.ts";
 import { PRODUCTION_TABLES } from "./defs-production.ts";
 import { OTHER_TABLES } from "./defs-other.ts";
+import { OFFERS_TABLES } from "./defs-offers.ts";
+import { FLOW_TABLES } from "./defs-flow.ts";
+import { MISC_TABLES } from "./defs-misc.ts";
 
 // The whitelist. Table names, column names and SQL sources reach the database only from this file;
 // request input is only ever matched against it and bound as values.
@@ -34,6 +37,8 @@ import { OTHER_TABLES } from "./defs-other.ts";
 //             always bound: source: ({ key }) => Prisma.sql`(... WHERE prod_order = ${key}) t`. `machine` stays the plant.
 //   - Start:  <ServerTable ... initialFilters={{ status: ["Open"] }} initialSearch={q} initialSort={{ key: "km", dir: "desc" }} />
 //             e.g. from ?status=; checked against the whitelist like a request (an invalid start is dropped).
+//   - Access: roles: [] = signed-in readers only (e.g. Business Flow), roles: ["admin"] = those roles only; absent = public
+//             like the rest of the dashboard. Anyone else gets "Unknown table" from /api/tables (lib/tables/handlers.ts mayRead).
 //   - Custom cells / row actions: write a small "use client" wrapper and render
 //             <ServerDataTable {...props} cells={{ status: (row) => <MyBadge .../> }} rowActions={{ header: "", cell: (row) => <form action={act}>...</form> }} />
 //             with props = await tableProps({ name, machineCode, ... }) from components/table/server-table (server side).
@@ -88,6 +93,8 @@ type BaseDef = {
   /** The default order as the table header shows it; null when it is not a single visible column. */
   defaultSort: { key: string; dir: "asc" | "desc" } | null;
   defaultSize: PageSize;
+  /** Who may read it through /api/tables. Absent: anyone (the dashboard is public). [] = any signed-in user; a list = only these roles. */
+  roles?: readonly string[];
 };
 
 export type SqlTableDef = BaseDef & {
@@ -272,6 +279,9 @@ export const TABLES = {
   ...FACTORY_B_TABLES,
   ...PRODUCTION_TABLES,
   ...OTHER_TABLES,
+  ...OFFERS_TABLES,
+  ...FLOW_TABLES,
+  ...MISC_TABLES,
 } satisfies Record<string, TableDef>;
 
 export type TableName = keyof typeof TABLES;

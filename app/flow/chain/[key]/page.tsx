@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
-import type { ContractRow, FlowChainData, FlowMail } from "@/components/flow/data-shapes";
+import type { FlowChainData } from "@/components/flow/data-shapes";
 import { DocsLink, LanLink } from "@/components/flow/lan-link";
 import { FlowPage } from "@/components/flow/page";
 import { SyncStrip } from "@/components/flow/sync-strip";
@@ -11,8 +11,9 @@ import { Badge, Panel } from "@/components/ui/panel";
 import { flowChain } from "@/lib/flow/data";
 import { int } from "@/lib/format";
 import { rupees } from "@/lib/sales/offer-plan";
-import { itemId } from "@/lib/sales/status";
 import { requireFlowUser } from "../../_auth";
+import { FlowTable } from "../../_table";
+import { flowProps } from "../../_tables";
 
 export const metadata = { title: "Item chain (Business Flow)" };
 export const instant = false;
@@ -40,7 +41,11 @@ export default async function FlowChainPage({ params }: { params: Promise<{ key:
   const { tender, enquiries, quotations, contracts, mails } = chain;
   const byQuotation = groupBy(quotations, (l) => l.quotationNo);
   const byContract = groupBy(contracts, (l) => l.contractNo);
-  const newestFirst = [...mails].sort((a, b) => (b.mailDate ?? "").localeCompare(a.mailDate ?? ""));
+  const [mailTable, ...lineTables] = await Promise.all([
+    flowProps("flow-chain-mails", { chain: key }),
+    ...[...byContract.keys()].map((contract) => flowProps("flow-chain-lines", { chain: key, contract })),
+  ]);
+  const quoteTables = await Promise.all([...byQuotation.keys()].map((quotation) => flowProps("flow-chain-quote-lines", { chain: key, quotation })));
 
   return (
     <FlowPage title={`Item chain: ${key}`} subtitle="Each stage's document, carrying the number of the stage before it. A stage with nothing linked says so." back={{ href: "/flow", label: "Flow Home" }}>
@@ -100,7 +105,9 @@ export default async function FlowChainPage({ params }: { params: Promise<{ key:
                 ["Tender (ERP)", t(lines[0].tenderVrno)],
               ]}
             >
-              <LineList lines={lines.map((l) => `${l.slno}. ${t(l.itemName)} · ${q(l.qty)} ${l.um ?? ""}${l.contractNo ? ` → ${l.contractNo}` : ""}`)} />
+              <div className="mt-2">
+                <FlowTable props={quoteTables[[...byQuotation.keys()].indexOf(no)]} chain={{ contractNo: "contractNo" }} />
+              </div>
             </Doc>
           ))}
         </Stage>
@@ -119,7 +126,9 @@ export default async function FlowChainPage({ params }: { params: Promise<{ key:
                 ["Customer", t(lines[0].customerCode)],
               ]}
             >
-              <ContractLines lines={lines} />
+              <div className="mt-2">
+                <FlowTable props={lineTables[[...byContract.keys()].indexOf(no)]} />
+              </div>
             </Doc>
           ))}
         </Stage>
@@ -133,7 +142,7 @@ export default async function FlowChainPage({ params }: { params: Promise<{ key:
       </ol>
 
       <Panel id="mails" title={`Mail trail (${int(mails.length)})`} subtitle="Mails mapped to this order, newest first." glyph="chat">
-        {newestFirst.length ? <MailTable mails={newestFirst} /> : <Empty>No mails mapped to this order yet.</Empty>}
+        {mails.length ? <FlowTable props={mailTable} external={["link"]} /> : <Empty>No mails mapped to this order yet.</Empty>}
       </Panel>
     </FlowPage>
   );
@@ -180,100 +189,6 @@ function Doc({ title, lan, facts, children }: { title: string; lan: ReactNode; f
         ))}
       </dl>
       {children}
-    </div>
-  );
-}
-
-function LineList({ lines }: { lines: string[] }) {
-  return (
-    <ul className="mt-2 space-y-0.5 border-t border-line-2 pt-2 text-label text-ink-2">
-      {lines.map((l, i) => (
-        <li key={i}>{l}</li>
-      ))}
-    </ul>
-  );
-}
-
-const cell = "border-b border-line-2 px-2 py-1.5";
-const head = "border-b border-line-2 bg-ground px-2 py-1.5 text-caption font-normal text-ink-2";
-
-function ContractLines({ lines }: { lines: ContractRow[] }) {
-  const cols = ["Line", "Item", "Contract", "MC", "Offered", "Inspected", "DI", "Billed", "Cancelled", "Balance", "Plant chain"];
-  return (
-    <div className="mt-2 overflow-x-auto">
-      <table className="w-full border-separate border-spacing-0 text-left text-label">
-        <thead>
-          <tr>
-            {cols.map((c) => (
-              <th key={c} className={head}>
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l) => (
-            <tr key={l.slno}>
-              <td className={`${cell} num`}>{l.slno}</td>
-              <td className={cell}>{t(l.itemName)}</td>
-              {[l.contractQty, l.mcQty, l.offeredQty, l.inspectedQty, l.diQty, l.billedQty ?? l.invoiceQty, l.cancelledQty, l.balance].map((v, i) => (
-                <td key={i} className={`${cell} num text-right`}>
-                  {q(v)}
-                </td>
-              ))}
-              <td className={cell}>
-                {(l.balance ?? 0) > 0 ? (
-                  <Link href={`/kgp/factory/items/${encodeURIComponent(itemId(l.contractNo, l.slno))}`} className="whitespace-nowrap font-medium text-primary hover:underline">
-                    MC → production order
-                  </Link>
-                ) : (
-                  <span className="text-ink-2">Closed line</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function MailTable({ mails }: { mails: FlowMail[] }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-0 text-left text-label">
-        <thead>
-          <tr>
-            {["Date", "Subject", "Sender", "Document", "Order", "Mail"].map((c) => (
-              <th key={c} className={head}>
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {mails.map((m, i) => (
-            <tr key={`${m.link ?? ""}${i}`}>
-              <td className={`${cell} num whitespace-nowrap`}>{t(m.mailDate)}</td>
-              <td className={cell}>{t(m.subject)}</td>
-              <td className={cell}>{t(m.sender)}</td>
-              <td className={cell}>{m.docType ? <Badge tone="neutral">{m.docType}</Badge> : "–"}</td>
-              <td className={`${cell} num whitespace-nowrap`}>
-                {m.orderKey} <span className="text-caption text-ink-2">({m.keyType})</span>
-              </td>
-              <td className={cell}>
-                {m.link && /^https?:\/\//i.test(m.link) ? (
-                  <a href={m.link} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-medium text-primary hover:underline">
-                    Open mail ↗
-                  </a>
-                ) : (
-                  "–"
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

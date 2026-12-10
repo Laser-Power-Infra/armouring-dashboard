@@ -1,15 +1,19 @@
+import { Fragment } from "react";
 import { after, connection } from "next/server";
 import { auth } from "@/auth";
 import { dbFor } from "@/lib/db";
 import { clubData } from "@/lib/cached";
 import { dateTime, shortDay } from "@/lib/format";
 import { BOTTLENECK, MACHINE_ORDER } from "@/lib/cards/machines";
-import { addDays, isStock, lateness, stageOfJob, type LotState, type LotView, type PlanIn } from "@/lib/club/insight";
+import { addDays, stageOfJob, type LotState, type LotView, type PlanIn } from "@/lib/club/insight";
+import { deliveryRows, ON_TIME } from "@/lib/tables/defs-misc";
+import { tableProps } from "@/components/table/server-table";
+import { DeliveryTable } from "./_delivery-table";
 import { storeEtas } from "@/lib/club/load";
 import { ClubRunHeader } from "./_header";
-import { ActionButton, CsvButton, CustomerDate, PrintButton } from "./_controls";
+import { ActionButton, CsvButton, PrintButton } from "./_controls";
 import { moveLot } from "./actions";
-import { Panel, Stat, Badge } from "@/components/ui/panel";
+import { Panel, Stat } from "@/components/ui/panel";
 import { Empty } from "@/components/ui/feedback";
 import { plantOf } from "@/lib/plant-request";
 
@@ -39,7 +43,7 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
   const db = dbFor(plant);
   const [sp, session, data] = await Promise.all([searchParams, auth(), clubData(plant)]);
   const isMd = session?.user?.role === "admin";
-  const { today, orders, views, etas, profiles, plan, issue, drums, prev } = data;
+  const { today, views, etas, plan, issue } = data;
   // The day's snapshot is written after the page is sent, so no one waits on it.
   after(() => storeEtas(db, today, etas));
 
@@ -49,34 +53,22 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
   const waiting = views.filter((v) => v.state === "WAITING");
 
   // Delivery plan: every order still to make (not given from stock), one line each.
-  const rows = orders
-    .filter((o) => !isStock(o) && etas.has(o.prodOrder))
-    .map((o) => {
-      const p = profiles.get(o.prodOrder)!;
-      const e = etas.get(o.prodOrder)!;
-      const cust = o.customerDate?.toISOString().slice(0, 10) ?? null;
-      const late = lateness(e.fgReady, cust);
-      const was = prev.get(o.prodOrder);
-      const moved = was && e.fgReady ? Math.round((Date.parse(e.fgReady) - Date.parse(was)) / 86_400_000) : 0;
-      const dn = drums.filter((x) => x.prodOrder === o.prodOrder);
-      const drum = !dn.length ? "–" : dn.some((x) => /not known/i.test(x.drumSize)) ? "Size not known" : dn.some((x) => x.late) ? "Late" : "Yes";
-      const lotRank = views.find((v) => v.lotNo === o.lotNo)?.runOrder ?? 1e9;
-      return { o, p, e, cust, late, moved, drum, lotRank };
-    })
-    .sort((a, b) => a.lotRank - b.lotRank || (a.o.runOrderInLot ?? 0) - (b.o.runOrderInLot ?? 0));
+  const rows = deliveryRows(data);
+  // Old links (?party=, ?lot=, ?late=1) open the table filtered.
   const party = one(sp.party);
   const lotF = one(sp.lot);
   const lateOnly = one(sp.late) === "1";
-  const shown = rows.filter((r) => (!party || r.o.party === party) && (!lotF || (r.o.lotNo ?? "No lot") === lotF) && (!lateOnly || (r.late.days ?? 0) > 0));
-  const lateCount = rows.filter((r) => (r.late.days ?? 0) > 0).length;
-  const cableLeft = rows.filter((r) => r.p.product === "Cable").reduce((a, r) => a + r.p.leftKm, 0);
+  const start = { ...(party ? { party: [party] } : {}), ...(lotF ? { lot: [lotF] } : {}), ...(lateOnly ? { onTime: [ON_TIME.warn, ON_TIME.late] } : {}) };
+  const lateCount = rows.filter((r) => Number(r.gap ?? 0) > 0).length;
+  const cable = rows.filter((r) => r.product === "Cable");
+  const cableLeft = cable.reduce((a, r) => a + Number(r.km), 0);
   const weekEnd = addDays(today, 6);
-  const thisWeek = rows.filter((r) => r.p.product === "Cable" && r.e.fgReady && r.e.fgReady <= weekEnd).reduce((a, r) => a + r.p.leftKm, 0);
+  const thisWeek = cable.filter((r) => r.fgReady && String(r.fgReady) <= weekEnd).reduce((a, r) => a + Number(r.km), 0);
 
   const asOf = `Data as of ${issue?.s8PulledAt ?? "–"} · Cards ${issue?.version ?? "not built yet"}`;
   const csv: (string | number | null)[][] = [
     ["Party", "Order", "Cable", "km", "Lot", "Status", "Conductor ends", "Armouring ends", "FG ready", "Estimated", "Moved (days)", "Customer date", "Gap (days)", "Drums"],
-    ...shown.map((r) => [r.o.party, r.o.prodOrder, r.o.cable, r.p.leftKm, r.o.lotNo ?? "No lot", r.p.pending, r.e.conductorEnd, r.e.armouringEnd, r.e.fgReady, r.e.estimated ? "yes" : "", r.moved || "", r.cust, r.late.days, r.drum]),
+    ...rows.map((r) => [r.party, r.prodOrder, r.cable, r.km, r.lot, r.status, r.conductorEnd, r.armouringEnd, r.fgReady, r.estimated ? "yes" : "", r.moved || "", r.customerDate, r.gap, r.drums ?? "–"]),
   ];
 
   return (
@@ -97,7 +89,7 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
           <Stat label="Next lot" value={next?.lotNo ?? "–"} note={next?.whatClubbed ? <span className="line-clamp-2" title={next.whatClubbed}>{next.whatClubbed}</span> : undefined} />
           <Stat label="Cable km left" value={cableLeft.toFixed(1)} unit="km" />
           <Stat label="FG ready this week" value={thisWeek.toFixed(1)} unit="km" note={`to ${shortDay(weekEnd)}`} />
-          <Stat label="Late orders" value={String(lateCount)} tone={lateCount ? "critical" : undefined} note={rows.some((r) => r.cust) ? undefined : "No customer dates yet"} />
+          <Stat label="Late orders" value={String(lateCount)} tone={lateCount ? "critical" : undefined} note={rows.some((r) => r.customerDate) ? undefined : "No customer dates yet"} />
           <Stat label="Waiting (feed / drum / RM)" value={String(waiting.length)} tone={waiting.length ? "warning" : undefined} />
           <Stat label="Bottleneck" value={BOTTLENECK} note={`~7 km a day`} />
         </section>
@@ -173,74 +165,9 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
 
         {/* 4. Expected delivery plan */}
         <Panel id="delivery" title="Expected delivery plan" subtitle="One line per order. FG ready = last outer-sheath day on the cards; beyond them, estimated at ~7 km a day on Armouring 5." glyph="list">
-          <form className="mb-4 flex flex-wrap items-end gap-3 print:hidden" method="get">
-            <label className="text-label">
-              <span className="mb-1 block text-ink-2">Party</span>
-              <select name="party" defaultValue={party} className="h-9 rounded-control border border-line bg-surface px-2">
-                <option value="">All</option>
-                {[...new Set(rows.map((r) => r.o.party).filter(Boolean))].sort().map((p) => (
-                  <option key={p!}>{p}</option>
-                ))}
-              </select>
-            </label>
-            <label className="text-label">
-              <span className="mb-1 block text-ink-2">Lot</span>
-              <select name="lot" defaultValue={lotF} className="h-9 rounded-control border border-line bg-surface px-2">
-                <option value="">All</option>
-                {[...new Set(rows.map((r) => r.o.lotNo ?? "No lot"))].map((l) => (
-                  <option key={l}>{l}</option>
-                ))}
-              </select>
-            </label>
-            <label className="flex h-9 items-center gap-2 text-label">
-              <input type="checkbox" name="late" value="1" defaultChecked={lateOnly} /> Late only
-            </label>
-            <button className="h-9 rounded-control border border-line bg-surface px-3 text-label hover:bg-ground">Show</button>
-          </form>
-          <div className="overflow-x-auto border-l border-t border-line-2">
-            <table className="w-full border-separate border-spacing-0 text-left text-label">
-              <thead>
-                <tr>
-                  {["Party", "Order", "Cable", "km left", "Lot", "Status", "Conductor ends", "Armouring ends", "FG ready", "Customer date", "Gap", "Drums"].map((h) => (
-                    <th key={h} className="h-9 whitespace-nowrap border-b border-r border-line-2 bg-ground px-3 text-caption font-normal text-ink-2">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((r) => (
-                  <tr key={r.o.prodOrder} className={r.late.tone === "late" ? "bg-critical-bg" : r.late.tone === "warn" ? "bg-warning-bg" : r.late.tone === "ok" ? "bg-good-bg" : ""}>
-                    <td className="border-b border-r border-line-2 px-3 py-2">{r.o.party}</td>
-                    <td className="num whitespace-nowrap border-b border-r border-line-2 px-3">{r.o.prodOrder}</td>
-                    <td className="max-w-64 border-b border-r border-line-2 px-3 text-caption">{r.o.cable}</td>
-                    <td className="num border-b border-r border-line-2 px-3 text-right">{r.p.leftKm}</td>
-                    <td className="whitespace-nowrap border-b border-r border-line-2 px-3">{r.o.lotNo ?? <span className="text-ink-3">No lot</span>}</td>
-                    <td className="whitespace-nowrap border-b border-r border-line-2 px-3">{r.e.note ?? r.p.pending}</td>
-                    <td className="num whitespace-nowrap border-b border-r border-line-2 px-3">{d(r.e.conductorEnd)}</td>
-                    <td className="num whitespace-nowrap border-b border-r border-line-2 px-3">{d(r.e.armouringEnd)}</td>
-                    <td className="num whitespace-nowrap border-b border-r border-line-2 px-3">
-                      {d(r.e.fgReady)}
-                      {r.e.estimated && <span className="text-ink-3"> est.</span>}
-                      {r.moved !== 0 && (
-                        <span className={`ml-1 ${r.moved > 0 ? "text-critical" : "text-good"}`} title="Since yesterday">
-                          {r.moved > 0 ? `↓ ${r.moved}d later` : `↑ ${-r.moved}d earlier`}
-                        </span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap border-b border-r border-line-2 px-3">{isMd ? <CustomerDate prodOrder={r.o.prodOrder} value={r.cust} /> : d(r.cust)}</td>
-                    <td className="num whitespace-nowrap border-b border-r border-line-2 px-3">
-                      {r.late.days === null ? "–" : r.late.days <= 0 ? <Badge tone="good">{-r.late.days}d early</Badge> : <Badge tone={r.late.tone === "late" ? "critical" : "warning"}>{r.late.days}d late</Badge>}
-                    </td>
-                    <td className="whitespace-nowrap border-b border-r border-line-2 px-3">{r.drum === "Yes" ? "Yes" : r.drum === "–" ? <span className="text-ink-3">–</span> : <Badge tone="warning">{r.drum}</Badge>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!shown.length && <Empty>No orders match.</Empty>}
+          <DeliveryTable props={await tableProps({ name: "club-delivery", machineCode: plant.toUpperCase(), initialFilters: start })} isMd={isMd} />
           <p className="mt-3 text-caption text-ink-2">
-            Green: before the customer&apos;s date · amber: up to 5 days late · red: more than 5 days late. Customer dates are typed by the MD here (not in ERP data yet). ↑ / ↓ = moved since the day before. Last refresh {issue ? dateTime(issue.loadedAt) : "–"}.
+            On time: green before the customer&apos;s date · amber up to 5 days late · red more than 5 days late. Customer dates are typed by the MD here (not in ERP data yet). ↑ / ↓ = moved since the day before. Last refresh {issue ? dateTime(issue.loadedAt) : "–"}.
           </p>
         </Panel>
       </main>
@@ -302,63 +229,58 @@ function Gantt({ plan, today, views }: { plan: PlanIn[]; today: string; views: L
           </span>
         ))}
       </div>
+      {/* A chart, not a data table: machines down, days across, one CSS grid. */}
       <div className="overflow-x-auto">
-        <table className="border-separate border-spacing-0 text-caption">
-          <thead>
-            <tr>
-              <th className="sticky left-0 z-10 bg-surface px-2 text-left font-normal text-ink-2">Machine</th>
-              {days.map((day) => (
-                <th key={day} className={`num min-w-14 px-1 font-normal ${day === today ? "text-critical" : "text-ink-2"}`}>
-                  {shortDay(day)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {machines.map((m) => (
-              <tr key={m} className={m === BOTTLENECK ? "bg-critical-bg" : ""}>
-                <th className={`sticky left-0 z-10 whitespace-nowrap px-2 py-1 text-left font-medium ${m === BOTTLENECK ? "bg-critical-bg text-critical" : "bg-surface"}`}>
-                  {m}
-                  {m === BOTTLENECK && <span className="block font-normal">bottleneck</span>}
-                </th>
-                {days.map((day) => {
-                  const jobs = plan.filter((r) => r.machine === m && r.day === day && r.qty > 0);
-                  const lots = [...new Set(jobs.map((r) => r.lot))];
-                  return (
-                    <td key={day} className={`border-t border-line-2 px-0.5 py-1 align-top ${day === today ? "border-l-2 border-l-critical" : ""}`}>
-                      {jobs.length > 0 && (
-                        <details className="group relative">
-                          <summary className="flex cursor-pointer list-none flex-col gap-0.5" title={jobs.map((j) => `${j.lot} ${j.prodOrder} ${j.qty} ${j.unit}`).join("\n")}>
-                            {lots.map((l) => (
-                              <span key={l} className="block">
-                                <span className="block h-2 rounded-sm" style={{ background: colour(l) }} aria-hidden />
-                                <span className="text-[10px] leading-tight">{l}</span>
-                              </span>
-                            ))}
-                          </summary>
-                          <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-control border border-line bg-surface p-2 shadow-lg">
-                            <div className="mb-1 font-medium">
-                              {m} · {shortDay(day)}
-                            </div>
-                            <ul className="space-y-1.5">
-                              {jobs.map((j, i) => (
-                                <li key={i}>
-                                  <span className="num font-medium">{j.prodOrder}</span> · {j.lot} · <span className="num">{j.qty} {j.unit}</span>
-                                  <div className="text-ink-2">{stageName(j)} – {j.job}</div>
-                                  <div className="text-ink-3">Feed: {j.feed}</div>
-                                </li>
-                              ))}
-                            </ul>
+        <div className="grid w-max text-caption" style={{ gridTemplateColumns: `auto repeat(${days.length}, minmax(3.5rem, 1fr))` }}>
+          <div className="sticky left-0 z-10 bg-surface px-2 text-left text-ink-2">Machine</div>
+          {days.map((day) => (
+            <div key={day} className={`num px-1 text-center ${day === today ? "text-critical" : "text-ink-2"}`}>
+              {shortDay(day)}
+            </div>
+          ))}
+          {machines.map((m) => (
+            <Fragment key={m}>
+              <div className={`sticky left-0 z-10 whitespace-nowrap border-t border-line-2 px-2 py-1 text-left font-medium ${m === BOTTLENECK ? "bg-critical-bg text-critical" : "bg-surface"}`}>
+                {m}
+                {m === BOTTLENECK && <span className="block font-normal">bottleneck</span>}
+              </div>
+              {days.map((day) => {
+                const jobs = plan.filter((r) => r.machine === m && r.day === day && r.qty > 0);
+                const lots = [...new Set(jobs.map((r) => r.lot))];
+                return (
+                  <div key={day} className={`border-t border-line-2 px-0.5 py-1 align-top ${m === BOTTLENECK ? "bg-critical-bg" : ""} ${day === today ? "border-l-2 border-l-critical" : ""}`}>
+                    {jobs.length > 0 && (
+                      <details className="group relative">
+                        <summary className="flex cursor-pointer list-none flex-col gap-0.5" title={jobs.map((j) => `${j.lot} ${j.prodOrder} ${j.qty} ${j.unit}`).join("\n")}>
+                          {lots.map((l) => (
+                            <span key={l} className="block">
+                              <span className="block h-2 rounded-sm" style={{ background: colour(l) }} aria-hidden />
+                              <span className="text-[10px] leading-tight">{l}</span>
+                            </span>
+                          ))}
+                        </summary>
+                        <div className="absolute left-0 top-full z-20 mt-1 w-72 rounded-control border border-line bg-surface p-2 shadow-lg">
+                          <div className="mb-1 font-medium">
+                            {m} · {shortDay(day)}
                           </div>
-                        </details>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                          <ul className="space-y-1.5">
+                            {jobs.map((j, i) => (
+                              <li key={i}>
+                                <span className="num font-medium">{j.prodOrder}</span> · {j.lot} · <span className="num">{j.qty} {j.unit}</span>
+                                <div className="text-ink-2">{stageName(j)} – {j.job}</div>
+                                <div className="text-ink-3">Feed: {j.feed}</div>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                );
+              })}
+            </Fragment>
+          ))}
+        </div>
       </div>
     </>
   );

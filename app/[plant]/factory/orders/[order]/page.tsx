@@ -6,21 +6,21 @@ import { FactoryShell } from "@/components/factory/shell";
 import { curingForOrders } from "@/lib/curing/source";
 import { Empty } from "@/components/ui/feedback";
 import { Badge, Panel, Stat } from "@/components/ui/panel";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerTable, tableProps } from "@/components/table/server-table";
+import { LinkTable } from "@/components/factory/link-table";
 import { dbFor } from "@/lib/db";
-import { loadOrder, type Material } from "@/lib/factory/data";
+import { loadOrder } from "@/lib/factory/data";
 import { mailsForOrder } from "@/lib/mail/data";
 import { mcMailsForOrder } from "@/lib/mail/mc-data";
 import { bomFlags } from "@/lib/factory/bom-check";
 import { orderCosts } from "@/lib/factory/cost-data";
 import { bomChangesFor, loadBomChecks } from "@/lib/factory/bom-data";
 import { itemsForOrder } from "@/lib/sales/data";
-import { coilsForOrder } from "@/lib/factory/entry-data";
 import { samplingForOrder } from "@/lib/factory/sampling-data";
-import { itemId } from "@/lib/sales/status";
 import { NOT_TRACKED, openStage, TONE, type StageView } from "@/lib/factory/stages";
 import { dateTime, km } from "@/lib/format";
 import { plantOf } from "@/lib/plant-request";
+import type { TableName } from "@/lib/tables/defs";
 
 export const metadata = { title: "Factory · Order" };
 export const instant = false;
@@ -46,17 +46,20 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
     kgp ? itemsForOrder(dbFor(plant), prodOrder) : Promise.resolve([]),
   ]);
   if (!data) notFound();
-  const { order, bar, current, drawings, materials, pulledAt } = data;
+  const { order, bar, current, drawings, pulledAt } = data;
   const mcMails = kgp ? await mcMailsForOrder(dbFor(plant), order.prodOrder) : [];
   const cost = kgp ? ((await orderCosts(dbFor(plant), [order.prodOrder]))[0] ?? null) : null;
   const bomCheck = kgp ? ((await loadBomChecks(dbFor(plant), order.prodOrder))[0] ?? null) : null;
   const bomFlagsHere = bomCheck ? bomFlags(bomCheck, bomCheck.contractNo && bomCheck.fgItemCode ? await bomChangesFor(dbFor(plant), [{ contractNo: bomCheck.contractNo, itemCode: bomCheck.fgItemCode }]) : []) : [];
-  const [coils, sampling] = await Promise.all([coilsForOrder(dbFor(plant), order.prodOrder, order.lotNo), samplingForOrder(dbFor(plant), order.lotNo)]);
+  const sampling = await samplingForOrder(dbFor(plant), order.lotNo);
   const open = openStage(bar, typeof asked === "string" ? asked : undefined);
   const sampled = sampling.find((x) => x.stage === open);
   const sampleStage = ["conductor", "insulation", "inner", "armouring", "outer", "testing"].includes(open);
   const stage = bar.find((s) => s.key === open)!;
   const base = `/${plant}/factory/orders/${encodeURIComponent(order.prodOrder)}`;
+  // Every list below is a table scoped to this order (lib/tables/defs-factory-b.ts).
+  const scoped = { machineCode: plant.toUpperCase(), scopeKey: order.prodOrder };
+  const linked = async (name: TableName, links: Record<string, string>) => <LinkTable {...await tableProps({ name, ...scoped })} links={links} />;
 
   return (
     <FactoryShell
@@ -78,7 +81,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
       <StageBar bar={bar} open={open} base={base} />
 
       <Panel id="stage" title={stage.label} subtitle={stageSubtitle(stage, pulledAt)} glyph="layers">
-        <StageDetail stage={stage} materials={materials} />
+        <StageDetail stage={stage} scoped={scoped} />
         {sampleStage && (
           <p className="mt-4 flex flex-wrap items-center gap-2 text-label">
             <span className="font-medium text-ink">Cut-section sampling:</span>
@@ -107,13 +110,13 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
         {stage.key === "insulation" && /XLPE/i.test(order.insulation ?? "") && (
           <div className="mt-4 space-y-2">
             <p className="text-label font-medium text-ink">Curing and hot set (Curing dashboard)</p>
-            <CuringPanel rows={await curingForOrders([order.prodOrder])} />
+            <CuringPanel rows={await curingForOrders([order.prodOrder])} prodOrders={[order.prodOrder]} plant={plant} />
           </div>
         )}
         {stage.key === "armouring" && (
           <div className="mt-4 space-y-2">
             <p className="text-label font-medium text-ink">Steel coils on this lot&apos;s bobbins</p>
-            <SortTable label="steel coils" columns={COIL_COLUMNS(plant)} rows={coils} rowKey="key" defaultSort={{ key: "bobbinNo", dir: "asc" }} empty="No coil entered yet for bobbins wound for this order (Steel to bobbin)." />
+            <ServerTable name="factory-order-coils" {...scoped} />
           </div>
         )}
       </Panel>
@@ -121,19 +124,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
       {kgp && (
         <Panel id="ordered-for" title="Ordered for" subtitle="The contract items this order is made for, traced back to the enquiry. From the ERP, read-only." glyph="layers">
           {items.length ? (
-            <ul className="divide-y divide-line-2">
-              {items.map((l) => (
-                <li key={`${l.contractNo}|${l.slno}`} className="flex flex-col gap-1 py-2.5">
-                  <Link href={`/${plant}/factory/items/${encodeURIComponent(itemId(l.contractNo, l.slno))}`} className="font-medium text-primary hover:underline">
-                    {`${l.contractNo} / ${l.slno}`}
-                  </Link>
-                  <span className="text-label text-ink-2">
-                    {[l.enquiryNo && `Enquiry ${l.enquiryNo}`, l.quotationNo && `Quotation ${l.quotationNo}`, l.poNo && `PO ${l.poNo}`, `MC ${l.mcNos.join(", ")}`].filter(Boolean).join(" → ")}
-                  </span>
-                  <span className="text-caption text-ink-2">{[l.party, l.owner && `Marketing: ${l.owner}`].filter(Boolean).join(" · ")}</span>
-                </li>
-              ))}
-            </ul>
+            <ServerTable name="factory-order-items" {...scoped} />
           ) : (
             <Empty>No open contract line in the ERP copy is linked to this order.</Empty>
           )}
@@ -142,22 +133,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
 
       <Panel id="order-copy" title="Order copy" subtitle="The customer's order mail this order was traced back to. Read-only from the order mailbox." glyph="list">
         {mails.length ? (
-          <ul className="divide-y divide-line-2">
-            {mails.map((m) => (
-              <li key={m.id} className="flex flex-col gap-1 py-2.5">
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <a href={m.url} target="_blank" rel="noreferrer noopener" className="font-medium text-primary hover:underline">
-                    {m.subject}
-                  </a>
-                  {m.weak && <Badge tone="warning">Weaker match: check</Badge>}
-                </span>
-                <span className="text-label text-ink-2">
-                  {[m.received + " IST", m.sender, m.poNo ? `PO ${m.poNo}` : null, m.files.length ? `Attachments: ${m.files.join(", ")}` : null].filter(Boolean).join(" · ")}
-                </span>
-                <span className="text-caption text-ink-2">Matched on {m.how}</span>
-              </li>
-            ))}
-          </ul>
+          await linked("factory-order-mails", { subject: "url" })
         ) : (
           <Empty
             action={
@@ -175,21 +151,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
 
       {cost && (
         <Panel id="cost" title="Stage cost" subtitle={`RM at FIFO stock prices: fixed on each stage's start day, provisional until then. So far Rs ${cost.soFar.toLocaleString("en-IN")}, in full Rs ${cost.full.toLocaleString("en-IN")}${cost.saleValue ? ` against a contract value of Rs ${cost.saleValue.toLocaleString("en-IN")} (${cost.rmShare} %)` : ""}.`} glyph="list">
-          <SortTable
-            label="Stage cost"
-            columns={[
-              { key: "stage", label: "Stage", kind: "text" },
-              { key: "status", label: "Cost", kind: "text", tones: { Fixed: "good", Provisional: "warning" } },
-              { key: "started", label: "Started", kind: "text" },
-              { key: "perUnit", label: "Per unit (Rs)", kind: "number", format: "num" },
-              { key: "done", label: "Done / qty", kind: "text" },
-              { key: "soFar", label: "So far (Rs)", kind: "number", format: "num" },
-              { key: "full", label: "In full (Rs)", kind: "number", format: "num" },
-              { key: "unpriced", label: "No FIFO price", kind: "text" },
-            ]}
-            rows={cost.stages.map((s) => ({ key: s.sfgCode, stage: `${s.stage} · ${s.sfgCode}`, status: s.status, started: s.startedOn ? `${s.startedOn.toISOString().slice(0, 10)} (${s.startedFrom === "done_change" ? "first done" : "commitment"})` : "", perUnit: s.perUnit, done: `${s.doneQty} / ${s.netQty}`, soFar: s.soFar, full: s.full, unpriced: s.unpriced.join(", ") }))}
-            rowKey="key"
-          />
+          <ServerTable name="factory-order-cost" {...scoped} />
         </Panel>
       )}
 
@@ -208,18 +170,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
             <p className="mb-3 text-label text-ink-2">Matches the BOM fixed at MC stage.</p>
           )}
           {bomCheck.changed.length > 0 && (
-            <SortTable
-              label="Materials that moved"
-              columns={[
-                { key: "material", label: "Material", kind: "text" },
-                { key: "mc", label: "MC BOM", kind: "number", format: "num" },
-                { key: "prod", label: "Production", kind: "number", format: "num" },
-                { key: "diff", label: "Change", kind: "number", format: "num" },
-              ]}
-              rows={bomCheck.changed.map((m) => ({ key: m.materialCode, material: `${m.materialCode} ${m.material}`, mc: m.mc, prod: m.prod, diff: m.diff }))}
-              rowKey="key"
-              defaultSort={{ key: "diff", dir: "desc" }}
-            />
+            <ServerTable name="factory-order-bom-moved" {...scoped} />
           )}
         </Panel>
       )}
@@ -227,18 +178,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
       {kgp && (
         <Panel id="mc-mails" title="MC mails" subtitle="MC request, approval and MC-no. mails of this order's MCs and contracts (ERP links), from the order mailbox." glyph="list">
           {mcMails.length ? (
-            <ul className="divide-y divide-line-2">
-              {mcMails.map((m) => (
-                <li key={m.id} className="flex flex-wrap items-center gap-3 py-2 text-label">
-                  <Badge tone={m.kind === "mc_reply" ? "good" : m.kind === "approval" ? "good" : "warning"}>{m.kind === "mc_reply" ? "MC no. given" : m.kind === "approval" ? "Approved" : "Request"}</Badge>
-                  <span className="num text-ink-2">{dateTime(m.at)}</span>
-                  <a href={m.url} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
-                    {m.subject}
-                  </a>
-                  <span className="text-ink-2">{[...m.contractNos, ...m.mcNos].join(" · ")}</span>
-                </li>
-              ))}
-            </ul>
+            await linked("factory-order-mc-mails", { subject: "url" })
           ) : (
             <p className="text-label text-ink-2">No MC mail found for this order&apos;s MCs or contracts yet.</p>
           )}
@@ -247,16 +187,7 @@ export default async function FactoryOrderPage({ params, searchParams }: PagePro
 
       <Panel id="drawings" title="Drawings" subtitle="Linked automatically by FG item code or cable name. Nothing is linked by hand." glyph="list">
         {drawings.length ? (
-          <ul className="divide-y divide-line-2">
-            {drawings.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                <a href={d.url} target="_blank" rel="noreferrer noopener" className="font-medium text-primary hover:underline">
-                  {d.title}
-                </a>
-                <span className="text-label text-ink-2">Linked by {d.via}</span>
-              </li>
-            ))}
-          </ul>
+          await linked("factory-order-drawings", { title: "url" })
         ) : (
           <Empty
             action={
@@ -306,48 +237,16 @@ function StageBar({ bar, open, base }: { bar: StageView[]; open: string; base: s
   );
 }
 
-const LINE_COLUMNS: SortColumn[] = [
-  { key: "sfgItem", label: "SFG item", kind: "text" },
-  { key: "sfgCode", label: "SFG code", kind: "text" },
-  { key: "netQty", label: "Ordered km", kind: "number", format: "km" },
-  { key: "doneQty", label: "Made km", kind: "number", format: "km" },
-  { key: "balance", label: "Left km", kind: "number", format: "km" },
-];
+type Scoped = { machineCode: string; scopeKey: string };
 
-const COIL_COLUMNS = (plant: string): SortColumn[] => [
-  { key: "coil", label: "Entry", kind: "text", href: `/${plant}/factory/steel` },
-  { key: "coilNo", label: "Coil no.", kind: "text" },
-  { key: "heatNo", label: "Heat / lot", kind: "text" },
-  { key: "size", label: "Strip / wire", kind: "text", filter: true },
-  { key: "bobbinNo", label: "Bobbin", kind: "text" },
-  { key: "bobbinKg", label: "Bobbin kg", kind: "number", format: "num" },
-];
-
-const MATERIAL_COLUMNS: SortColumn[] = [
-  { key: "name", label: "Material", kind: "text" },
-  { key: "code", label: "Item code", kind: "text" },
-  { key: "kgPerKm", label: "kg per km", kind: "number", format: "num" },
-  { key: "needKg", label: "Still needed (kg)", kind: "number", format: "num" },
-  { key: "stockKg", label: "Plant stock (kg)", kind: "number", format: "num" },
-  { key: "receivedKg", label: "Received in 30 days (kg)", kind: "number", format: "num" },
-];
-
-function StageDetail({ stage, materials }: { stage: StageView; materials: Material[] }) {
+function StageDetail({ stage, scoped }: { stage: StageView; scoped: Scoped }) {
   if (stage.key === "rm")
     return (
       <div className="space-y-4">
         <p className="text-label text-ink-2">{NOT_TRACKED.rm} Below: what the order&apos;s BOM still needs for the work left, against plant stock.</p>
-        <SortTable label="materials" columns={MATERIAL_COLUMNS} rows={materials.map((m) => ({ ...m, kgPerKm: Math.round(m.kgPerKm * 100) / 100 }))} rowKey="code" defaultSort={{ key: "needKg", dir: "desc" }} empty="No BOM lines for the work left on this order." />
+        <ServerTable name="factory-order-materials" {...scoped} />
       </div>
     );
   if (stage.net === null) return <p className="text-body text-ink-2">{NOT_TRACKED[stage.key]}</p>;
-  return (
-    <SortTable
-      label={`${stage.label} lines`}
-      columns={LINE_COLUMNS}
-      rows={stage.lines.map((l) => ({ sfgItem: l.sfgItem, sfgCode: l.sfgCode, netQty: l.netQty, doneQty: l.doneQty, balance: l.balance }))}
-      rowKey="sfgCode"
-      defaultSort={{ key: "balance", dir: "desc" }}
-    />
-  );
+  return <ServerTable name="factory-order-lines" {...scoped} initialFilters={{ stage: [stage.label] }} />;
 }

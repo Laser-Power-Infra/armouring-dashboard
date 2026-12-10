@@ -4,14 +4,15 @@ import { dbFor } from "@/lib/db";
 import { clubData, life } from "@/lib/cached";
 import { dateTime, shortDay } from "@/lib/format";
 import { CLUB_MASTER, CLUB_UNAPPROVED } from "@/lib/club/club";
-import { failed, isStock, newLotDate, SMALL_KM, suggestLots, trafficJam, type Check } from "@/lib/club/insight";
+import { failed, isStock, newLotDate, SMALL_KM, suggestLots, trafficJam } from "@/lib/club/insight";
 import { ClubRunHeader } from "../_header";
 import { ActionButton, CustomerDate, ReadAloudButton, StockPicker } from "../_controls";
 import { addToLot, holdOrder, newLotFor, removeOrder } from "../actions";
 import { Panel, Badge } from "@/components/ui/panel";
 import { Empty } from "@/components/ui/feedback";
 import { plantOf } from "@/lib/plant-request";
-import { ServerTable } from "@/components/table/server-table";
+import { ServerTable, tableProps } from "@/components/table/server-table";
+import { DoneTable, HeldTable } from "./_order-tables";
 import type { PlantId } from "@/lib/plants";
 
 // New-order inbox (plan of 23-Nov, Part 4): every Kharagpur order without a decision, with stock, lot proposals and
@@ -117,7 +118,6 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
                           <h4 className="font-semibold">Put in {s.lotNo}</h4>
                           <Badge tone={s.fits ? "good" : "critical"}>{s.fits ? "All checks pass" : `${failed(s.checks).length} check(s) fail`}</Badge>
                         </div>
-                        <CheckTable checks={s.checks} />
                         <p className="mt-2 text-label">
                           FG ready ~<Badge tone={tone(s.fgReady)}>{d(s.fgReady)}</Badge>
                         </p>
@@ -159,6 +159,9 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
                       )}
                     </section>
                   </div>
+                  <div className="mt-3">
+                    <ServerTable name="club-inbox-checks" machineCode={plant.toUpperCase()} scopeKey={o.prodOrder} />
+                  </div>
 
                   <ul className="mt-3 space-y-0.5 text-caption">
                     {p.product !== "Cable" && <li className="text-ink-2">Traffic jam check: not on the cable line (laying, sheathing, armouring).</li>}
@@ -192,27 +195,13 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
 
         {held.length > 0 && (
           <Panel id="held" title={`Held (${held.length})`} subtitle="Orders the MD put on hold" glyph="list">
-            <ul className="space-y-2 text-label">
-              {held.map((o) => (
-                <li key={o.prodOrder} className="flex flex-wrap items-center gap-3">
-                  <span className="num font-medium">{o.prodOrder}</span> {o.party} <span className="text-ink-2">{o.cable}</span>
-                  {isMd && <ActionButton action={holdOrder.bind(null, o.prodOrder, false)}>Release</ActionButton>}
-                </li>
-              ))}
-            </ul>
+            <HeldTable props={await tableProps({ name: "club-held", machineCode: plant.toUpperCase() })} release={isMd ? holdOrder : undefined} />
           </Panel>
         )}
 
         <Panel id="done" title={`Nothing left at Kharagpur, in no lot (${doneNoLot.length})`} subtitle="Shown to the MD. Removed only on the MD's word; the row stays in the change log." glyph="list">
           {doneNoLot.length ? (
-            <ul className="space-y-2 text-label">
-              {doneNoLot.map((o) => (
-                <li key={o.prodOrder} className="flex flex-wrap items-center gap-3">
-                  <span className="num font-medium">{o.prodOrder}</span> {o.party} <span className="text-ink-2">{o.cable}</span>
-                  {isMd && <ActionButton action={removeOrder.bind(null, o.prodOrder)}>Remove</ActionButton>}
-                </li>
-              ))}
-            </ul>
+            <DoneTable props={await tableProps({ name: "club-done-no-lot", machineCode: plant.toUpperCase() })} remove={isMd ? removeOrder : undefined} />
           ) : (
             <Empty>None.</Empty>
           )}
@@ -229,28 +218,3 @@ export default async function ClubRunInboxPage({ params }: { params: Promise<{ p
     </>
   );
 }
-
-function CheckTable({ checks }: { checks: Check[] }) {
-  return (
-    <table className="mt-2 w-full text-caption">
-      <tbody>
-        {checks.map((c) => (
-          <tr key={c.code} className="border-b border-line-2 last:border-0">
-            <td className="w-5 py-1 align-top" aria-label={c.ok ? "pass" : "fail"}>
-              <span className={c.ok ? "text-good" : c.blocking ? "text-critical" : "text-warning"}>{c.ok ? "✓" : "✗"}</span>
-            </td>
-            <td className="py-1 pr-2 align-top">
-              {c.label}
-              {!c.blocking && <span className="text-ink-3"> (where possible)</span>}
-            </td>
-            <td className="num py-1 align-top text-ink-2">
-              {c.order} / {c.lot}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-

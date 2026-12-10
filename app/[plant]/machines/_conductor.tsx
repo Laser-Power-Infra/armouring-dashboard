@@ -2,10 +2,11 @@
 // every open conductor job. Read from the plant's own tables; Kharagpur conductor rules are not shown or changed here.
 import { dbFor } from "@/lib/db";
 import { conductorRuleVersions, latestConductorRules, loadConductorJobs, routeJobs, CODES } from "@/lib/dhulagori/conductor-rules";
-import { Panel, Badge, Table } from "@/components/dhulagori/ui";
+import { Panel, Badge } from "@/components/dhulagori/ui";
+import { ServerTable } from "@/components/table/server-table";
 
-const range = (lo: number | null, hi: number | null, unit: string) => (lo === null && hi === null ? "Any" : lo === null ? `≤ ${hi} ${unit}` : hi === null ? `≥ ${lo} ${unit}` : `${lo} – ${hi} ${unit}`);
-const type = (t: string) => (t === "ANY" ? "Any" : t.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()));
+/** Poly Park only: the tables give rows to the Dhulagori plant scope alone. */
+const DG = "DHULAGORI";
 
 export async function ConductorRules() {
   const db = dbFor("dhulagori");
@@ -20,18 +21,7 @@ export async function ConductorRules() {
         title={`Conductor machine rules · version ${set.version}`}
         subtitle={`Approved by ${set.approvedBy} on ${set.approvedOn}. ${set.note} A change is saved as a new version with its date and "approved by MD"; old versions are kept.`}
       >
-        <Table head={["Machine", "Priority", "Item type", "Strands", "Size", "When"]}>
-          {set.rules.map((r, i) => (
-            <tr key={i}>
-              <td className="font-medium">{r.machine}</td>
-              <td className="num">{r.priority}</td>
-              <td>{r.item_type.map(type).join(", ")}</td>
-              <td className="num">{range(r.strands_min, r.strands_max, "")}</td>
-              <td className="num">{range(r.sqmm_min, r.sqmm_max, "sq mm")}</td>
-              <td>{r.condition === "always" ? "Always" : "Only when MST-1 has no priority 1 job waiting"}</td>
-            </tr>
-          ))}
-        </Table>
+        <ServerTable name="dg-conductor-rules" machineCode={DG} />
         <div className="mt-4 grid gap-4 text-body sm:grid-cols-2">
           <div>
             <h3 className="text-label font-medium">Tie-breaks fixed by the MD</h3>
@@ -62,22 +52,7 @@ export async function ConductorRules() {
             ))}
           </p>
         )}
-        <Table head={["Order", "Conductor (ERP)", "Item type", "Strands", "Size", "Balance", "Allowed machines", "Machine / code"]}>
-          {routed.map((j) => (
-            <tr key={`${j.prodOrder}|${j.item}`}>
-              <td className="num whitespace-nowrap">{j.prodOrder}</td>
-              <td className="text-ink-2">{j.item}</td>
-              <td>{type(j.itemType)}</td>
-              <td className="num">{j.strands ?? "–"}</td>
-              <td className="num">{j.sqmm ?? "–"}</td>
-              <td className="num whitespace-nowrap">
-                {j.balance.toLocaleString("en-IN", { maximumFractionDigits: 2 })} {j.unit}
-              </td>
-              <td>{j.allowed.join(", ") || "–"}</td>
-              <td>{j.machine ? <span className="font-medium">{j.machine}</span> : <Badge tone="warning">{j.code}</Badge>}</td>
-            </tr>
-          ))}
-        </Table>
+        <ServerTable name="dg-conductor-jobs" machineCode={DG} />
       </Panel>
     </>
   );

@@ -4,26 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerDataTable, type ServerDataTableProps } from "@/components/table/server-data-table";
 import { INSPECTION_LABEL, PART_CHOICE_LABEL, type InspectionChoice, type PartChoice } from "@/lib/sales/offer-plan";
+import type { Row } from "@/lib/tables/shared";
 import { raiseOffer, setInspection, setPartChoice } from "./actions";
+import { dayOr, NOT_COVERED } from "./cells";
 
-type Row = Record<string, string | number | null>;
+const CELLS = { readyBy: dayOr("readyBy", NOT_COVERED), offerOn: dayOr("offerOn", NOT_COVERED), fullDate: dayOr("fullDate", NOT_COVERED) };
 
 /** Offer lines with, per line: part offer and inspection dropdowns, and Raise offer. */
-export function OfferLinesTable({ columns, rows, canEdit, today }: { columns: SortColumn[]; rows: Row[]; canEdit: boolean; today: string }) {
-  return (
-    <SortTable
-      label="Offer lines"
-      columns={columns}
-      rows={rows}
-      rowKey="key"
-      defaultSort={{ key: "priority", dir: "asc" }}
-      empty="Nothing left to offer."
-      fit
-      action={{ label: "Part offer · inspection · raise", render: (r) => <LineActions row={r} canEdit={canEdit} today={today} /> }}
-    />
-  );
+export function OfferLinesTable({ table, canEdit, today }: { table: ServerDataTableProps; canEdit: boolean; today: string }) {
+  return <ServerDataTable {...table} cells={CELLS} rowActions={{ header: "Part offer · inspection · raise", width: 220, cell: (r) => <LineActions key={String(r.key)} row={r} canEdit={canEdit} today={today} /> }} />;
 }
 
 function LineActions({ row, canEdit, today }: { row: Row; canEdit: boolean; today: string }) {
@@ -74,7 +65,7 @@ type RaiseFields = { mcNo: string; qty: string; offerDate: string; stockFrom: st
 
 function RaiseForm({ row, today, pending, onCancel, onSave }: { row: Row; today: string; pending: boolean; onCancel: () => void; onSave: (f: RaiseFields) => void }) {
   const mcs = String(row.mcNos ?? "").split(",").map((m) => m.trim()).filter((m) => m && m !== "–");
-  const proposed = String(row.offerOnDate ?? "");
+  const proposed = String(row.offerOn ?? "");
   const [f, setF] = useState<RaiseFields>({
     mcNo: mcs[0] ?? "",
     qty: String(Math.round(Number(row.qtyOn || row.offer || 0) * 1000) / 1000 || ""),

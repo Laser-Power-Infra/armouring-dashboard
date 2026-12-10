@@ -144,7 +144,8 @@ function RowInner<Row>({ row, placed, index, measure }: { row: Row; placed: Plac
 const RowView = memo(RowInner) as typeof RowInner;
 
 function cellContent<Row>(column: DataTableColumn<Row>, row: Row) {
-  if (column.cell) return column.cell(row);
+  // Custom cells (forms, lists, badges) keep the same 3-line row cap as text; more scrolls inside the cell.
+  if (column.cell) return <Clamp>{column.cell(row)}</Clamp>;
   const text = column.text ? column.text(row) : String((row as Record<string, unknown>)[column.id] ?? "");
   return text ? <Clamp>{text}</Clamp> : <Dash />;
 }

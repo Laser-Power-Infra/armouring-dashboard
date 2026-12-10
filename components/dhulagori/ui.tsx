@@ -43,24 +43,3 @@ export function Badge({ tone, children }: { tone: keyof typeof tones; children: 
 
 /** Every figure says where it came from (MD's mail, point 2). */
 export const Src = ({ s }: { s: "ERP" | "Grid" }) => <Badge tone={s === "ERP" ? "info" : "neutral"}>{s}</Badge>;
-
-/** A plain table: header row, body rows. Wide tables scroll inside their block, never the page. */
-export function Table({ head, children, empty }: { head: ReactNode[]; children: ReactNode; empty?: ReactNode }) {
-  return (
-    <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
-      <table className="w-full border-collapse text-label">
-        <thead>
-          <tr className="border-b border-line text-left text-caption text-ink-2">
-            {head.map((h, i) => (
-              <th key={i} scope="col" className="whitespace-nowrap py-2 pr-4 font-medium">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="[&>tr]:border-b [&>tr]:border-line-2 [&_td]:py-2 [&_td]:pr-4 [&_td]:align-top">{children}</tbody>
-      </table>
-      {empty}
-    </div>
-  );
-}

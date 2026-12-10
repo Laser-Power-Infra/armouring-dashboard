@@ -1,9 +1,9 @@
 import { connection } from "next/server";
 import { FactoryShell } from "@/components/factory/shell";
 import { Panel } from "@/components/ui/panel";
-import { SortTable, type SortColumn } from "@/components/ui/sort-table";
+import { ServerTable } from "@/components/table/server-table";
 import { dbFor } from "@/lib/db";
-import { loadCoilRows, NOT_LINKED, pendingPhotos } from "@/lib/factory/entry-data";
+import { pendingPhotos } from "@/lib/factory/entry-data";
 import { factoryMe } from "@/lib/factory/me";
 import { NO_RIGHT } from "@/lib/factory/rights";
 import { plantOf } from "@/lib/plant-request";
@@ -19,20 +19,9 @@ export default async function SteelPage({ params, searchParams }: PageProps<"/[p
   const db = dbFor(plant);
   const me = await factoryMe();
   const canEnter = !!me?.can("steel");
-  const [rows, pending] = await Promise.all([loadCoilRows(db), me && canEnter ? pendingPhotos(db, "steel_bobbin", me.email) : Promise.resolve([])]);
+  const [pending] = await Promise.all([me && canEnter ? pendingPhotos(db, "steel_bobbin", me.email) : Promise.resolve([])]);
   const sp = await searchParams;
-  const initialFilters = typeof sp.lot === "string" ? { lot: sp.lot } : undefined;
-  const columns: SortColumn[] = [
-    { key: "coil", label: "Entry", kind: "text", href: `/${plant}/factory/steel` },
-    { key: "saved", label: "Saved (IST)", kind: "date" },
-    { key: "coilNo", label: "Coil no.", kind: "text" },
-    { key: "heatNo", label: "Heat / lot", kind: "text" },
-    { key: "size", label: "Strip / wire", kind: "text", filter: true },
-    { key: "coilKg", label: "Coil kg", kind: "number", format: "num" },
-    { key: "bobbinNo", label: "Bobbin", kind: "text" },
-    { key: "bobbinKg", label: "Bobbin kg", kind: "number", format: "num" },
-    { key: "lot", label: "Armouring lot", kind: "text", filter: true, tones: { [NOT_LINKED]: "warning", "No bobbins yet": "neutral" } },
-  ];
+  const initialFilters = typeof sp.lot === "string" ? { lot: [sp.lot] } : undefined;
   return (
     <FactoryShell plant={plant} page="/steel" title="Steel coil to bobbin" subtitle="Photos of the coil tag and the bobbins; each bobbin finds its lot in the Bobbin Log.">
       <Panel id="entry" title="New coil" glyph="list">
@@ -44,7 +33,7 @@ export default async function SteelPage({ params, searchParams }: PageProps<"/[p
             <RecheckBobbins />
           </div>
         )}
-        <SortTable key={JSON.stringify(initialFilters ?? {})} label="coils" columns={columns} rows={rows.map(({ photos, ...r }) => (void photos, r))} rowKey="key" initialFilters={initialFilters} defaultSort={{ key: "saved", dir: "desc" }} empty="No coils yet." />
+        <ServerTable name="factory-steel-coils" machineCode={plant.toUpperCase()} initialFilters={initialFilters} />
       </Panel>
     </FactoryShell>
   );

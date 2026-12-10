@@ -4,9 +4,9 @@ import { Panel } from "@/components/ui/panel";
 import { dbFor } from "@/lib/db";
 import { factoryMe } from "@/lib/factory/me";
 import { NO_RIGHT } from "@/lib/factory/rights";
-import { stageLabel } from "@/lib/factory/sampling";
+import { ServerTable, tableProps } from "@/components/table/server-table";
 import { plantOf } from "@/lib/plant-request";
-import { CheckEdit } from "../_parts";
+import { CheckTable } from "./_table";
 
 export const metadata = { title: "Factory · IS rules" };
 export const instant = false;
@@ -16,9 +16,8 @@ export default async function RulesPage({ params }: PageProps<"/[plant]/factory/
   await connection();
   const plant = await plantOf(params);
   const db = dbFor(plant);
-  const [scale, checks, me] = await Promise.all([
-    db.isSampling.findMany({ orderBy: [{ standard: "asc" }, { edition: "desc" }, { lotFrom: "asc" }] }),
-    db.isCheck.findMany({ orderBy: [{ standard: "asc" }, { edition: "desc" }, { seq: "asc" }] }),
+  const [scale, me] = await Promise.all([
+    db.isSampling.findMany({ orderBy: [{ standard: "asc" }, { edition: "desc" }, { lotFrom: "asc" }], select: { standard: true, edition: true } }),
     factoryMe(),
   ]);
   const mayEdit = !!me?.can("rules");
@@ -26,51 +25,19 @@ export default async function RulesPage({ params }: PageProps<"/[plant]/factory/
   return (
     <FactoryShell plant={plant} page="/samples" title="IS rules in use" subtitle="Every reading keeps the edition it was judged against. Fixed limits marked '1988 value' are to be confirmed by QC against the plant's copies." back={{ href: `/${plant}/factory/samples`, label: "Cut-section" }}>
       {!mayEdit && groups.length > 0 && <p className="text-label text-ink-2">{NO_RIGHT("rules")}</p>}
-      {groups.map((g) => {
+      {await Promise.all(groups.map(async (g) => {
         const [standard, edition] = g.split("|");
         return (
           <Panel key={g} id={g} title={`${standard}:${edition}`} glyph="list">
             <h3 className="mb-2 text-label font-medium">Scale of sampling (Appendix A, Table 9)</h3>
-            <table className="mb-5 text-label">
-              <thead>
-                <tr className="text-caption text-ink-2">
-                  <th className="pr-6 text-left font-normal">Drums in lot</th>
-                  <th className="pr-6 text-right font-normal">Sample</th>
-                  <th className="text-right font-normal">Defectives allowed</th>
-                </tr>
-              </thead>
-              <tbody className="num">
-                {scale
-                  .filter((s) => s.standard === standard && s.edition === edition)
-                  .map((s) => (
-                    <tr key={s.lotFrom}>
-                      <td className="pr-6">{s.lotTo === null ? `${s.lotFrom} and above` : `${s.lotFrom}–${s.lotTo}`}</td>
-                      <td className="pr-6 text-right">{s.sample}</td>
-                      <td className="text-right">{s.accept}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+            <div className="mb-5">
+              <ServerTable name="factory-is-scale" machineCode={plant.toUpperCase()} scopeKey={g} />
+            </div>
             <h3 className="mb-2 text-label font-medium">Checks on the cut sample</h3>
-            <ul className="divide-y divide-line-2">
-              {checks
-                .filter((c) => c.standard === standard && c.edition === edition)
-                .map((c) => (
-                  <li key={c.id} className="grid gap-2 py-2 text-label lg:grid-cols-[10rem_1fr_auto]">
-                    <span className="text-ink-2">{stageLabel(c.stage)}</span>
-                    <span>
-                      {c.name}
-                      {c.onlyFor ? ` (${c.onlyFor})` : ""} · {c.kind === "ok" ? "Pass / Fail" : `${c.kind === "min" ? "at least" : "at most"} ${c.limit ?? "per lot"}${c.unit ? ` ${c.unit}` : ""}`}
-                      {!c.active && " · not in use"}
-                      {c.note && <span className="block text-caption text-ink-2">{c.note}</span>}
-                    </span>
-                    {mayEdit && c.kind !== "ok" && <CheckEdit id={c.id} limit={c.limit} active={c.active} />}
-                  </li>
-                ))}
-            </ul>
+            <CheckTable table={await tableProps({ name: "factory-is-checks", machineCode: plant.toUpperCase(), scopeKey: g })} mayEdit={mayEdit} />
           </Panel>
         );
-      })}
+      }))}
       {!groups.length && (
         <Panel id="none" title="No rules" glyph="list">
           <p className="text-label text-ink-2">No IS rules are loaded yet (the migration seeds the 1988 editions).</p>
