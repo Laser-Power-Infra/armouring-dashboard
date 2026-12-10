@@ -7,6 +7,7 @@
 //   Enquiry → Quotation (stage 2): enquiry date → first quotation date of that docket. Ball: Us (Sales). Customer response time.
 //   Quotation → SC      (stage 3): quotation date → first contract date of that quotation. Ball: Customer.
 import { contractsOf, docketOf, lostOf, norm, refs, type ChainInput } from "./chain.ts";
+import { workingDaysBetween, type FlowRules } from "./rules.ts";
 import type { EnquiryRow, TenderRow } from "./types.ts";
 
 export const NO_LIMIT = "No limit set – MD to give";
@@ -62,7 +63,9 @@ function judge(days: number, limit: number | null, open: boolean, extraLate: str
 }
 
 /** Every Phase A clock. `today` is yyyy-mm-dd (plant day). Items on no stage (doubtful mails) have no clock yet. */
-export function buildClocks(input: ChainInput, limits: StageLimit[], today: string): ClockRow[] {
+export function buildClocks(input: ChainInput, limits: StageLimit[], today: string, cal?: Pick<FlowRules, "workDays" | "holidays" | "followUpEveryDays">): ClockRow[] {
+  // With the rules (Puja 10-Dec-26, item 6): days are working days, Mon–Sat, and a holiday stops the timer.
+  const span = (a: string, b: string) => (cal ? workingDaysBetween(a, b, cal) : daysBetween(a, b));
   const limitOf = (stage: number) => limits.find((l) => l.stage === stage)?.standardDays ?? null;
   const out: ClockRow[] = [];
   const contracts = contractsOf(input);
@@ -77,12 +80,12 @@ export function buildClocks(input: ChainInput, limits: StageLimit[], today: stri
     const bid = bidDay !== null || (!!t.bidSubmitted?.trim() && !/^(no|n|pending|-)$/i.test(t.bidSubmitted.trim()));
     const base = { key: t.tenderRefNo ?? t.tenderVrno, gapId: "tender" as const, gap: g.label, stage: g.stage, party: t.customer ?? t.utility, from, ball: g.ball, owner: t.assignedTo, limitDays: limitOf(g.stage), month: from.slice(0, 7) };
     if (t.participation === "Not participated") {
-      out.push({ ...base, to: null, open: false, days: daysBetween(from, today), status: "Not participated", late: false, why: t.participationReason });
+      out.push({ ...base, to: null, open: false, days: span(from, today), status: "Not participated", late: false, why: t.participationReason });
       continue;
     }
     const to = bidDay;
     const open = !bid;
-    const days = daysBetween(from, to ?? (open ? today : (due ?? today)));
+    const days = span(from, to ?? (open ? today : (due ?? today)));
     const pastDue = open && due && today > due ? `Due date ${due} passed, bid not submitted` : !open && to && due && to > due ? `Bid submitted ${to}, after the due date ${due}` : null;
     out.push({ ...base, to, open, days, ...judge(days, base.limitDays, open, pastDue) });
   }
@@ -104,10 +107,10 @@ export function buildClocks(input: ChainInput, limits: StageLimit[], today: stri
     const lost = lostOf(tenderOfDocket.get(docketOf(e.docketNo) ?? "") ?? null, e);
     const base = { key: e.docketNo, gapId: "enqToQuote" as const, gap: g.label, stage: g.stage, party: e.party, from, ball: g.ball, owner: e.allocatedTo ?? e.accountHolder, limitDays: limitOf(g.stage), month: from.slice(0, 7) };
     if (!to && lost) {
-      out.push({ ...base, to: null, open: false, days: daysBetween(from, today), status: "Lost", late: false, why: lost });
+      out.push({ ...base, to: null, open: false, days: span(from, today), status: "Lost", late: false, why: lost });
       continue;
     }
-    const days = daysBetween(from, to ?? today);
+    const days = span(from, to ?? today);
     out.push({ ...base, to, open: !to, days, ...judge(days, base.limitDays, !to, null) });
   }
 
@@ -139,16 +142,19 @@ export function buildClocks(input: ChainInput, limits: StageLimit[], today: stri
     if (!to) {
       const lost = lostOf(tender, enq);
       if (lost) {
-        out.push({ ...base, to: null, open: false, days: daysBetween(from, today), status: "Lost", late: false, why: lost });
+        out.push({ ...base, to: null, open: false, days: span(from, today), status: "Lost", late: false, why: lost });
         continue;
       }
       if (lines.every((l) => /^(y|yes|closed?)$/i.test(l.closed?.trim() ?? ""))) {
-        out.push({ ...base, to: null, open: false, days: daysBetween(from, today), status: "Closed in ERP", late: false, why: "Quotation closed in ERP without a contract" });
+        out.push({ ...base, to: null, open: false, days: span(from, today), status: "Closed in ERP", late: false, why: "Quotation closed in ERP without a contract" });
         continue;
       }
     }
-    const days = daysBetween(from, to ?? today);
-    out.push({ ...base, to, open: !to, days, ...judge(days, base.limitDays, !to, null) });
+    const days = span(from, to ?? today);
+    const judged = judge(days, base.limitDays, !to, null);
+    // Follow-up every N working days while the quotation is open (Pritikana, tagging Touhid): shown, never sent.
+    if (!to && cal && days >= cal.followUpEveryDays && !judged.late) judged.why = `Follow-up due: ${days} working days since the quotation (every ${cal.followUpEveryDays})`;
+    out.push({ ...base, to, open: !to, days, ...judged });
   }
   return out;
 }

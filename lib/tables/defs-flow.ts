@@ -534,6 +534,43 @@ export const FLOW_TABLES = {
     null,
     10,
   ),
+  "flow-costing-check": def(
+    "flow-costing-check",
+    "Costing check – VA band and validity",
+    [
+      text("docket", "Docket"),
+      text("party", "Party"),
+      text("itemName", "Item"),
+      num("qtyKm", "Qty km"),
+      text("quotationNo", "Quotation no."),
+      num("vaPct", "VA % (MFG + profit)"),
+      text("vaFrom", "Costing"),
+      text("band", "VA band", { tones: { OK: "good", "Puja review": "warning", "MD approval": "critical" } }),
+      dayCol("enquiryDate", "Enquiry date"),
+      text("priceBasis", "Price basis"),
+      num("validityDays", "Validity days", "int"),
+      dayCol("expiresOn", "Valid till"),
+      text("action", "Validity action"),
+      text("suggestion", "Suggestion"),
+    ],
+    async () => (await (await data()).flowCostingCheck()).rows,
+    { key: "expiresOn", dir: "asc" },
+  ),
+  "flow-rule-steps": def(
+    "flow-rule-steps",
+    "Enquiry → quotation steps",
+    [text("step", "Step"), text("owner", "Owner"), text("limit", "Limit (working days)"), text("note", "Note")],
+    async () => {
+      const r = await (await data()).flowRules();
+      return [
+        ...r.steps.map((s) => ({ key: s.key, step: s.label, owner: s.owner, limit: s.days === 0 ? "Same day" : String(s.days), note: s.note ?? null })),
+        { key: "followUp", step: "Follow-up (open quotation)", owner: r.followUpOwner, limit: `Every ${r.followUpEveryDays}`, note: null },
+        { key: "calendar", step: "Working days", owner: "HR holiday list", limit: "Mon–Sat", note: r.holidays.length ? `${r.holidays.length} holidays` : "Holiday list not given yet – Pending Decisions #9" },
+      ];
+    },
+    null,
+    10,
+  ),
   "flow-stage-limits": def(
     "flow-stage-limits",
     "Stage limits",

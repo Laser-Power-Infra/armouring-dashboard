@@ -5,6 +5,7 @@ import { one } from "@/components/flow/period";
 import { syncHeader } from "@/components/flow/sync-strip";
 import { Panel, Stat } from "@/components/ui/panel";
 import { flowNotConnected } from "@/lib/not-connected";
+import { RULES_STATUS } from "@/lib/flow/rules";
 import { flowClocks } from "@/lib/flow/data";
 import { days, int } from "@/lib/format";
 import { BALL, ballOf, responseStats } from "@/lib/tables/defs-flow";
@@ -30,6 +31,7 @@ export default async function FlowResponsePage({ searchParams }: { searchParams:
   const openWithUs = data.rows.filter((r) => r.open && r.ball === "Us");
 
   const [gaps, people, limits] = await Promise.all([flowProps("flow-gaps", { ball }), flowProps("flow-response-people"), flowProps("flow-stage-limits")]);
+  const steps = await flowProps("flow-rule-steps");
 
   const sync = syncHeader(["erpTenders", "tenderDashboard", "enquiries", "erpQuotations", "erpContracts"], data.lastSynced, { erpContracts: "SFG (live ERP) – contract lines" });
 
@@ -60,6 +62,9 @@ export default async function FlowResponsePage({ searchParams }: { searchParams:
             <FlowTable props={limits} />
           </Panel>
         </div>
+        <Panel id="steps" title="Enquiry → quotation steps" subtitle={`Owner and limit per step; the enquiry → quotation limit is their sum in working days (Mon–Sat, HR holidays stop the timer). ${RULES_STATUS}.`}>
+          <FlowTable props={steps} />
+        </Panel>
 
         <Panel
           id="gaps"

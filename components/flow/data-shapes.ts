@@ -80,6 +80,7 @@ export type FlowProfitData = {
   rows: ProfitRow[];
   /** Minimum margin % for "Enough profit"; null until the MD gives it. */
   threshold: number | null;
+  thresholdLabel?: string | null; // draft VA bands when the MD has not set a threshold
   lastSynced: SyncStatus[];
 };
 

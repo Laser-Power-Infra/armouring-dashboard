@@ -96,7 +96,7 @@ export default async function FlowHomePage() {
             </h2>
             <InfoTip label="Profit by order">Contracts billed in the year. Conversion cost (machine, labour, power) is not connected yet.</InfoTip>
             <span className="text-label text-ink-2">
-              {profit.threshold === null ? "Threshold not set – MD to give" : `Enough profit = margin at least ${profit.threshold}%`}
+              {profit.threshold === null ? "Threshold not set – MD to give" : profit.thresholdLabel ? `Enough profit = margin at least ${profit.threshold}% · ${profit.thresholdLabel}` : `Enough profit = margin at least ${profit.threshold}%`}
             </span>
           </div>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

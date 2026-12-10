@@ -12,6 +12,7 @@ import { rupees } from "@/lib/sales/offer-plan";
 import { requireFlowUser } from "../_auth";
 import { FlowFrame, FlowViewSwitch } from "../_frame";
 import { FlowTable } from "../_table";
+import { RULES_STATUS, vaBandsText } from "@/lib/flow/rules";
 import { flowProps } from "../_tables";
 
 export const metadata = { title: "Quotations (Business Flow)" };
@@ -28,7 +29,7 @@ export default async function FlowQuotationsPage({ searchParams }: { searchParam
   const lines = data.rows.filter((q) => inPeriod(q.quotationDate, start));
   const numbers = new Set(lines.map((q) => q.quotationNo));
   const toContract = new Set(lines.filter((q) => q.contractNo).map((q) => q.quotationNo));
-  const table = await flowProps("flow-quotations", { period });
+  const [table, check] = await Promise.all([flowProps("flow-quotations", { period }), flowProps("flow-costing-check")]);
 
   const sync = syncHeader(["erpQuotations"], data.lastSynced);
 
@@ -54,6 +55,13 @@ export default async function FlowQuotationsPage({ searchParams }: { searchParam
         </div>
         <Panel id="quotations" title="Quotation lines">
           <FlowTable props={table} chain={{ quotationNo: "quotationNo", tenderVrno: "tenderVrno", contractNo: "contractNo" }} lan={{ app: "terminal", numberKey: "quotationNo", docsKey: "quotationNo" }} />
+        </Panel>
+        <Panel
+          id="costing-check"
+          title="Costing check – VA band and validity"
+          subtitle={`${vaBandsText()}. Validity: firm 15 days, PV 30 days, or what the enquiry asks. Not sent and past validity: recost draft at today's DAILY RM RATES; a sent offer is never touched. ${RULES_STATUS}.`}
+        >
+          <FlowTable props={check} />
         </Panel>
       </FlowPage>
     </FlowFrame>

@@ -30,7 +30,7 @@ export function FactoryShell({ plant, page, title, subtitle, updated, back, acti
   return (
     <>
       <header className="sticky top-(--bar,0px) z-20 print:hidden">
-        <MainNav plant={plant} sideItems={views} />
+        <MainNav plant={plant} sideItems={missing ? undefined : views} />
       </header>
       <main className="w-full flex-1 space-y-6 px-4 py-6 sm:px-6">
         <PageHeader title={title} subtitle={subtitle} updated={updated} back={back} actions={actions} />

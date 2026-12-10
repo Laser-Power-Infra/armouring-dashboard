@@ -12,10 +12,11 @@ import { parseSaleBills, SALE_BILL } from "../sales/sale-bills.ts";
 import { batchGet } from "../sheets/client.ts";
 import type { PrismaClient } from "../generated/prisma/client.ts";
 import { accountability, approvalsStuck, pendingApproval, summarise, type Escalation, type Handoff, type HeldItem, type HolderSummary } from "./accountability.ts";
-import { buildChain, chainNumbers, contractsOf, FLOW_STAGES, itemsFor, norm, stageCounts, type ChainInput, type ChainItem, type FlowStage, type Leak, type LiveLine, type McRef, type ProdOrderRef, type StageCounts, type Unlinked } from "./chain.ts";
+import { buildChain, chainNumbers, contractsOf, docketOf, FLOW_STAGES, itemsFor, norm, stageCounts, type ChainInput, type ChainItem, type FlowStage, type Leak, type LiveLine, type McRef, type ProdOrderRef, type StageCounts, type Unlinked } from "./chain.ts";
 import { buildClocks, CLOCK_GAPS, responseSummary, type Ball, type ClockRow, type ResponseStat, type StageLimit } from "./clocks.ts";
 import { CONVERSION, fyOf, fyRange, kmFactor, PROFIT_THRESHOLD_KEY, profitLines, profitRows, THRESHOLD_NOT_SET, type BillLine, type OrderCost, type PriceTerms, type ProfitBy, type ProfitRow, type QuotedCostRef } from "./profit.ts";
 import { lastSynced } from "./store.ts";
+import { enquiryToQuoteDays, FLOW_RULES_KEY, recostState, RULES_STATUS, rulesFrom, uicSuggestion, vaBand, vaBandsText, vaOf, validityDays, type FlowRules } from "./rules.ts";
 import type { ContractLine, EnquiryRow, QuotationLine, SyncStatus, TenderRow } from "./types.ts";
 
 export type { ChainItem, FlowStage, Leak, Unlinked, StageCounts, ClockRow, StageLimit, HeldItem, Handoff, HolderSummary, ProfitRow, ProfitBy, ResponseStat };
@@ -179,16 +180,25 @@ async function loadLive(d: PrismaClient): Promise<LiveLine[]> {
 const loadMcs = (d: PrismaClient): Promise<McRef[]> => d.salesMcLine.findMany({ select: { mcNo: true, slno: true, contractNo: true, itemCode: true, qty: true } });
 const loadProdOrders = (d: PrismaClient): Promise<ProdOrderRef[]> => d.salesProdOrder.findMany({ select: { prodOrder: true, mcNo: true, contractNo: true, fgItemCode: true } });
 
+/** Business Flow rules (settings flow_rules over the defaults of lib/flow/rules.ts). */
+export async function loadRules(d: PrismaClient): Promise<FlowRules> {
+  return rulesFrom((await d.setting.findUnique({ where: { key: FLOW_RULES_KEY } }))?.value);
+}
 async function loadLimits(d: PrismaClient): Promise<StageLimit[]> {
-  const rows = await d.flowStageLimit.findMany({ orderBy: { stageNo: "asc" } });
-  return rows.map((r) => ({ stage: r.stageNo, label: r.stageName, standardDays: r.standardDays, owner: r.owner, backup: r.backupOwner, hod: r.hod, escalateTo: r.escalateTo }));
+  const [rows, rules] = await Promise.all([d.flowStageLimit.findMany({ orderBy: { stageNo: "asc" } }), loadRules(d)]);
+  return rows.map((r) => {
+    const limit = { stage: r.stageNo, label: r.stageName, standardDays: r.standardDays, owner: r.owner, backup: r.backupOwner, hod: r.hod, escalateTo: r.escalateTo };
+    // Stage 2 (enquiry → quotation): no MD limit yet → the sum of the step limits in working days (rules, draft).
+    if (r.stageNo === 2 && r.standardDays === null) return { ...limit, standardDays: enquiryToQuoteDays(rules), owner: r.owner ?? `Touhid Alam (costing) / marketing – ${RULES_STATUS}`, hod: r.hod ?? "Puja Agarwal", escalateTo: r.escalateTo ?? "MD Sir (red cases)" };
+    return limit;
+  });
 }
 async function loadStaff(d: PrismaClient) {
   const rows = await d.flowStaff.findMany({ select: { staffCode: true, name: true } });
   return new Map(rows.filter((r) => r.name).map((r) => [r.staffCode, r.name!]));
 }
 
-type Loaded = Omit<ChainInput, "tenders" | "enquiries" | "quotations" | "contracts"> & { tenders: TenderKept[]; enquiries: Kept<EnquiryRow>[]; quotations: Kept<QuotationLine>[]; contracts: Kept<ContractLine>[] };
+type Loaded = Omit<ChainInput, "tenders" | "enquiries" | "quotations" | "contracts"> & { rules: FlowRules; tenders: TenderKept[]; enquiries: Kept<EnquiryRow>[]; quotations: Kept<QuotationLine>[]; contracts: Kept<ContractLine>[] };
 export const QUOTATION_OPEN_DAYS_KEY = "flow_quotation_open_days";
 async function numberSetting(d: PrismaClient, key: string): Promise<number | null> {
   const v = (await d.setting.findUnique({ where: { key } }))?.value as unknown;
@@ -196,8 +206,10 @@ async function numberSetting(d: PrismaClient, key: string): Promise<number | nul
   return n !== null && Number.isFinite(n) && n > 0 ? n : null;
 }
 async function loadInput(d: PrismaClient): Promise<Loaded> {
-  const [tenders, enquiries, quotations, contracts, live, mcs, prodOrders, quotationOpenDays] = await Promise.all([loadTenders(d), loadEnquiries(d), loadQuotations(d), loadContracts(d), loadLive(d), loadMcs(d), loadProdOrders(d), numberSetting(d, QUOTATION_OPEN_DAYS_KEY)]);
-  return { tenders, enquiries, quotations, contracts, live, mcs, prodOrders, quotationOpenDays, today: plantToday() };
+  const [tenders, enquiries, quotations, contracts, live, mcs, prodOrders, openDays, rules] = await Promise.all([loadTenders(d), loadEnquiries(d), loadQuotations(d), loadContracts(d), loadLive(d), loadMcs(d), loadProdOrders(d), numberSetting(d, QUOTATION_OPEN_DAYS_KEY), loadRules(d)]);
+  // No MD setting yet → the longest validity of the rules (PV offer, 30 days; draft).
+  const quotationOpenDays = openDays ?? rules.validity.pvDays;
+  return { tenders, enquiries, quotations, contracts, live, mcs, prodOrders, quotationOpenDays, rules, today: plantToday() };
 }
 
 function since<T>(rows: T[], date: (r: T) => string | null, o: ListOptions | undefined) {
@@ -354,7 +366,7 @@ export async function flowChain(key: string): Promise<FlowChainData | null> {
     quotations: uniq(items.flatMap((i) => i.quotationLines), (q) => `${q.quotationNo}/${q.slno}`).map((q) => ({ ...q, heldBy: quotationHeld(q, staff) })),
     contracts: contractRows({ ...input, contracts: input.contracts.filter((c) => contractKeys.has(`${norm(c.contractNo)}/${c.slno}`)), live: (input.live ?? []).filter((l) => contractKeys.has(`${norm(l.contractNo)}/${l.slno}`)) }, items, mails).map((c) => ({ ...c, heldBy: c.owner })),
     mails: mailRows.map((m) => ({ orderKey: m.orderKey, keyType: m.keyType, mailDate: m.mailDate, subject: m.subject, sender: m.sender, docType: m.docType, link: m.link, source: m.source })),
-    clocks: buildClocks(input, limits, today).filter((c) => clockKeys.has(norm(c.key)!)),
+    clocks: buildClocks(input, limits, today, input.rules).filter((c) => clockKeys.has(norm(c.key)!)),
     holders: held,
     leaks: items.flatMap((i) => i.leaks),
     unlinked: unlinked.filter((u) => keys.has(u.key)),
@@ -414,7 +426,7 @@ export async function flowHome(): Promise<FlowHomeData> {
       winPct: won + lost ? Math.round((won / (won + lost)) * 1000) / 10 : null,
     },
     emdLocked: { total: amounts.reduce<number>((s, a) => s + (a ?? 0), 0), tenders: emd.length, unreadable: amounts.filter((a) => a === null).length },
-    response: responseSummary(buildClocks(input, limits, today), "enqToQuote", "month").slice(0, 12),
+    response: responseSummary(buildClocks(input, limits, today, input.rules), "enqToQuote", "month").slice(0, 12),
     quotationOpenDays: input.quotationOpenDays ?? null,
     limits,
     counts,
@@ -423,13 +435,61 @@ export async function flowHome(): Promise<FlowHomeData> {
   };
 }
 
+/** The Business Flow rules (items 4–6), for the steps table. */
+export async function flowRules(): Promise<FlowRules> {
+  "use cache: remote";
+  tag();
+  return loadRules(db);
+}
+
+export type CostingCheckRow = {
+  itemId: string; docket: string | null; party: string | null; quotationNo: string | null; itemName: string | null; qtyKm: number | null;
+  vaPct: number | null; vaFrom: string; band: string | null; enquiryDate: string | null; priceBasis: string | null; validityDays: number;
+  expiresOn: string | null; action: string; suggestion: string | null;
+};
+/**
+ * Item 4 + 5 (Puja 10-Dec-26, MD to confirm): each costed enquiry item's VA band (Touhid's costing, else Claude's) and its
+ * validity: not sent (no quotation no.) and past validity → recost draft at today's DAILY RM RATES; sent → never touched.
+ */
+export async function flowCostingCheck(): Promise<{ rows: CostingCheckRow[]; rules: FlowRules; lastSynced: SyncStatus[] }> {
+  "use cache: remote";
+  tag();
+  const [costs, enquiries, rules, synced] = await Promise.all([db.flowQuotedCost.findMany({ where: { goneAt: null } }), loadEnquiries(db), loadRules(db), lastSynced(db)]);
+  const today = plantToday();
+  const enqOf = new Map(enquiries.map((e) => [docketOf(e.docketNo), e]));
+  type Side = { mfgPct?: number | null; profitPct?: number | null; exWorksPerKm?: number | null; rmCostPerKm?: number | null; drumPerKm?: number | null } | null;
+  const rows = costs.map((c): CostingCheckRow => {
+    const t = c.touhid as Side;
+    const cl = c.claude as Side;
+    const useT = t && (t.mfgPct != null || t.profitPct != null);
+    const side = useT ? t : cl;
+    const vaPct = vaOf(side?.mfgPct, side?.profitPct);
+    // Below break-even (draft: ex-works below RM + drum, until Touhid / Puja fix which cost – Pending Decisions #4).
+    const floor = (side?.rmCostPerKm ?? 0) + (side?.drumPerKm ?? 0);
+    const below = !!side?.exWorksPerKm && floor > 0 && side.exWorksPerKm < floor;
+    const e = enqOf.get(docketOf(c.docket)) ?? null;
+    const start = e?.enquiryDate?.slice(0, 10) ?? null;
+    const days = validityDays(e?.priceBasis, null, rules);
+    const sent = !!c.quotationNo;
+    const r = start ? recostState(start, sent, today, days) : null;
+    return {
+      itemId: c.itemId, docket: c.docket, party: c.party, quotationNo: c.quotationNo, itemName: c.itemName, qtyKm: c.qtyKm,
+      vaPct: vaPct === null ? null : Math.round(vaPct * 100) / 100, vaFrom: useT ? "Touhid" : cl ? "Claude" : "–", band: vaBand(vaPct, below, rules),
+      enquiryDate: start, priceBasis: e?.priceBasis ?? null, validityDays: days, expiresOn: r?.expiresOn ?? null,
+      action: sent ? "Sent – never touched" : r ? r.action : "Enquiry date not known (enquiries not connected)",
+      suggestion: uicSuggestion([c.party, c.itemName, e?.item].filter(Boolean).join(" "), rules),
+    };
+  });
+  return { rows, rules, lastSynced: synced };
+}
+
 /** Response clocks of the Phase A gaps, filtered by stage (0 tender, 2 enquiry → quotation, 3 quotation → SC) and ball. */
 export async function flowClocks(opts: { stage?: number; ball?: Ball } = {}): Promise<FlowClocksData> {
   "use cache: remote";
   tag();
   const [input, limits, synced] = await Promise.all([loadInput(db), loadLimits(db), lastSynced(db)]);
   const today = plantToday();
-  const all = buildClocks(input, limits, today);
+  const all = buildClocks(input, limits, today, input.rules);
   const rows = all.filter((r) => (opts.stage === undefined || r.stage === opts.stage) && (!opts.ball || r.ball === opts.ball));
   return {
     rows: rows.sort((a, b) => Number(b.late) - Number(a.late) || Number(b.open) - Number(a.open) || b.days - a.days),
@@ -466,7 +526,14 @@ export async function flowAccountability(opts: { person?: string; function?: str
   };
 }
 
-async function threshold(d: PrismaClient): Promise<number | null> {
+/** The MD's threshold (settings flow_profit_threshold_pct); none set → the VA "OK" band of the rules (draft, labelled). */
+async function threshold(d: PrismaClient): Promise<{ pct: number | null; label: string | null }> {
+  const own = await thresholdSetting(d);
+  if (own !== null) return { pct: own, label: null };
+  const rules = await loadRules(d);
+  return { pct: rules.va.okPct, label: `${vaBandsText(rules)} (${rules.status})` };
+}
+async function thresholdSetting(d: PrismaClient): Promise<number | null> {
   const s = await d.setting.findUnique({ where: { key: PROFIT_THRESHOLD_KEY } });
   const v = s?.value as unknown;
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : v && typeof v === "object" && "pct" in v ? Number((v as { pct: unknown }).pct) : null;
@@ -506,7 +573,7 @@ export async function flowProfit(opts: { fy?: string; by?: ProfitBy } = {}): Pro
   const fy = opts.fy ?? fyOf(today);
   const by = opts.by ?? "contract";
   const { from, to } = fyRange(fy);
-  const [input, { bills, note }, plans, quotedRows, rates, limitPct, synced, saleTerms, pvData] = await Promise.all([
+  const [input, { bills, note }, plans, quotedRows, rates, limit, synced, saleTerms, pvData] = await Promise.all([
     loadInput(db),
     billsOf(from, to),
     db.flowContractPlan.findMany({ select: { contractNo: true, itemCode: true, todayRateCost: true, workingRateCost: true, todayVaPct: true, workingVaPct: true, saleRateIncPv: true, pvRate: true } }),
@@ -558,6 +625,7 @@ export async function flowProfit(opts: { fy?: string; by?: ProfitBy } = {}): Pro
   });
   const { items } = buildChain(input);
   const lines = profitLines({ fy, bills, fifo, prodOrders: input.prodOrders ?? [], mcs: input.mcs ?? [], items, plans, boms, bomLines, rates, quoted, terms: [...terms.values()] });
+  const limitPct = limit.pct;
   const rows = profitRows(lines, by, limitPct);
   const revenue = lines.reduce((s, l) => s + l.revenue, 0);
   const startYear = Number(fyOf(today).slice(0, 4));
@@ -567,7 +635,7 @@ export async function flowProfit(opts: { fy?: string; by?: ProfitBy } = {}): Pro
     by,
     rows,
     threshold: limitPct,
-    thresholdLabel: limitPct === null ? THRESHOLD_NOT_SET : null,
+    thresholdLabel: limitPct === null ? THRESHOLD_NOT_SET : limit.label,
     conversion: CONVERSION,
     billsNote: note,
     totals: {
