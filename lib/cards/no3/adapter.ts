@@ -12,6 +12,7 @@ import { ppcOrders, type Card1Plan, type Halt, type NotPlanned, type NotPlanned5
 import type { AcsrOrder, HtOrder, LtOrder, LtPart, No3Input, No3Md } from "./input.ts";
 import { planNo3 } from "./plan.ts";
 import { cardRows, type No3Labels } from "./rows.ts";
+import { dt9Ok, shapeOf } from "./ms11.ts";
 import { no3Checks, type No3Checks } from "./checks.ts";
 import routesJson from "../../../prisma/data/kgp_card3_routes.json" with { type: "json" };
 
@@ -22,6 +23,7 @@ export const CARD3_ROUTES = routesJson as unknown as Card3Routes;
 const COND_CUT = 0.1;
 const CABLE_CUT = 0.06;
 type Line = Tables["lines"][number];
+const maxSizeOf = (sizes: number[]) => Math.max(0, ...sizes);
 const sizeOf = (s: string) => Number(/\d+(\.\d+)?/.exec(s)?.[0] ?? NaN);
 /** The order number as plan.py writes it: P726Y-00294 → "294". */
 export const shortNo = (po: string) => String(Number(po.split("-")[1] ?? po));
@@ -162,7 +164,7 @@ export function planCard3(t: Tables, d0: Day, r: Rules, sfgAsOf: string, routes:
       const i = one("INSULATION");
       const size = sizeOf(i?.sfgItem ?? c?.sfgItem ?? String(o.sizeSqmm ?? ""));
       const kv = routes.ht[o.prodOrder]?.kv ?? (/33\s*KV/i.test(`${i?.sfgItem ?? ""} ${o.insulation ?? ""}`) ? 33 : 11);
-      ht.push({ ...head, cable: `3C×${size} XLPE ${kv} kV`, kv, sz: `${size} sq mm`, C: condBal(c), I: condBal(i), bomC: bomOf(c), bomI: bomOf(i) });
+      ht.push({ ...head, cable: `3C×${size} XLPE ${kv} kV`, kv, sz: `${size} sq mm`, C: condBal(c), I: condBal(i), bomC: bomOf(c), bomI: bomOf(i), ...(c ? { cn: c.sfgItem } : {}) });
       continue;
     }
     if (isAcsr) {
@@ -192,9 +194,20 @@ export function planCard3(t: Tables, d0: Day, r: Rules, sfgAsOf: string, routes:
       const type = route?.types?.[String(size)] ?? (/MES+ENGER|MAS+ANGER|MSGR/i.test(txt) ? "MSGR" : /LIGHT|STREET/i.test(txt) ? "LIGHTING" : sizes.length > 1 && size === Math.min(...sizes) ? "HALF" : "FULL");
       const r_ = base > 0 && (i ?? c) ? Math.round(((i ?? c)!.netQty / base) * 100) / 100 : 1;
       if (!(base > 0)) confirm(`${party} ${o.prodOrder}: no laying / finish line in SFG – cores per cable taken as 1 – to confirm`);
-      return [type, `${size} sq mm`, r_, condBal(c), condBal(i), bomOf(c), bomOf(i)] as LtPart;
+      return [type, `${size} sq mm`, r_, condBal(c), condBal(i), bomOf(c), bomOf(i), ...(c ? [c.sfgItem] : [])] as LtPart;
     }).sort((a, b) => rank[a[0]] - rank[b[0]] || sizeOf(b[1]) - sizeOf(a[1]));
     const oc = ocLines.length ? Object.fromEntries(parts.map((p) => [p[0], bomOf(ocLines.find((l) => sizeOf(l.sfgItem) === sizeOf(p[1]))) ?? ""]).filter(([, b]) => b)) : undefined;
+    // MD 10-Dec-26: Laying 5 work goes to DT-9 (Laying 5 only for md.laying5 orders); AB cable with a PVC outer core to DT-9
+    let lay = route?.lay ?? (abc ? "ABC" : maxSizeOf(sizes) <= 35 ? "Laying 7" : "Laying 5");
+    if (routes.md.dec10) {
+      const sq = o.sizeSqmm ?? maxSizeOf(sizes);
+      if (abc && oc && Object.keys(oc).length) lay = "DT-9";
+      else if (lay === "Laying 5" && !routes.md.laying5?.includes(head.k)) {
+        if (dt9Ok(sq, o.cores ?? 0)) lay = "DT-9";
+        else confirm(`${party} ${o.prodOrder}: ${o.cores ?? "?"}C×${sq} below the DT-9 minimum size – kept on Laying 5 – MD to confirm`);
+      }
+      if (lay === "DT-9" && !abc && !shapeOf(parts[0]?.[7])) confirm(`${party} ${o.prodOrder}: SFG conductor name says neither shaped nor compact – DT-9 planned at 8 km/day (shaped) – to confirm`);
+    }
     const armLine = one("ARMOURING");
     const armOf = () => {
       for (const b of bomBy.get(armLine?.sfgBom ?? "") ?? []) {
@@ -211,6 +224,7 @@ export function planCard3(t: Tables, d0: Day, r: Rules, sfgAsOf: string, routes:
     const maxSize = Math.max(0, ...sizes);
     const order: LtOrder = {
       ...head,
+      ...(o.cores ? { cores: o.cores } : {}),
       cable: `${o.cores ?? ""}C×${o.sizeSqmm ?? maxSize} ${o.cable && /STRIP/i.test(o.cable) ? "Al strip" : o.cable && /WIRE/i.test(o.cable) ? "Al wire" : "Al"} ${o.insulation ?? ""}`.replace(/\s+/g, " ").trim(),
       big: route?.big ?? (over ? over === "big" : /BIG/.test(fgType) ? true : /SMALL/.test(fgType) ? false : maxSize >= 95),
       parts,
@@ -218,7 +232,7 @@ export function planCard3(t: Tables, d0: Day, r: Rules, sfgAsOf: string, routes:
       cond: route?.cond ?? (sizes.some((s) => s > 300) ? "MS-11" : "MS-14"),
       ...(route?.pcond ? { pcond: route.pcond } : {}),
       ...(route?.insm ? { insm: route.insm } : {}),
-      lay: route?.lay ?? (abc ? "ABC" : maxSize <= 35 ? "Laying 7" : "Laying 5"),
+      lay,
       sh: route?.sh ?? "Extruder 52",
       arm: route?.arm ?? (abc ? "–" : armOf()),
       bomL: bomOf(laying), bomN: bomOf(one("INNER")), bomA: bomOf(armLine), bomF: bomOf(finish),
@@ -278,6 +292,10 @@ export function planCard3(t: Tables, d0: Day, r: Rules, sfgAsOf: string, routes:
   const all = cardRows(plan, input, d0, group);
   const halts: Halt[] = all.filter((x) => x.feedStatus === "halt").map((x) => ({ machine: x.machine, day: x.day, note: "Changeover halt", detail: "33 / 11 kV change – 1-day halt (MD)" }));
   const rows = all.filter((x) => x.feedStatus !== "halt").map((x, i) => ({ ...x, rowNo: i + 1 }));
+  if (plan.ms11) {
+    confirm("MS-11 full / MS-11 split / MS-19 capacity – MS-11 planned at 7 core km a shift – Praveen to confirm");
+    if (plan.ms11.mode !== "MS-11 single") confirm(`37-wire need ${plan.ms11.need37} core km a day is above 14 – MS-19 + MS-11 split needed but not planned (capacity to confirm) – MD to confirm`);
+  }
   for (const [k, v] of Object.entries(plan.left)) confirm(`Not finished in the 120-day plan: ${k} ${v.toFixed(2)} – to check`);
   const work = rows.filter((x) => x.qty > 0);
   return {
