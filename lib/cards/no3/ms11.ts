@@ -14,7 +14,7 @@ export function wiresIsMin(sqmm: number): number {
   if (sqmm <= 300) return 30;
   return 53;
 }
-/** C, proposed (MD OK pending): the smallest of 7 / 19 / 37 / 61 wires at or above the IS minimum. */
+/** C, MD-approved 10-Dec-26 (card1_rules v2): the smallest of 7 / 19 / 37 / 61 wires at or above the IS minimum. */
 export const wiresOf = (sqmm: number) => [7, 19, 37, 61].find((w) => w >= wiresIsMin(sqmm)) ?? 61;
 
 export type Ms11Config = "MS-11 full" | "MS-19" | "MS-11 split";
@@ -48,4 +48,11 @@ export const MS11_CHECKS = [
 ];
 export const MS11_SINGLE_RULE = "MD: run MS-11 single; MS-19 + MS-11 split only if the 37-wire need is above 14 core km a day";
 /** MD rule 11-Dec-26 (J): replaces the single / split rule above on cards planned under it. */
+/** MD rule 11-Dec-26 (J): why a day ran MS-11 full and not MS-19 + MS-11 split (code on the card, days counted). */
+export const SPLIT_NOT_CHOSEN = {
+  J1: "Day's 37-wire need (within the waiting limits) is 14 core km or less – MS-11 full makes all of it",
+  J2: "MS-19 + MS-11 split would make less – jobs above 37 wires, or sector / taped jobs (MS-19 takes round untaped only, 12 a day)",
+  J3: "MS-19 not to run (MD) – MS-11 split alone (12) is below MS-11 full (14)",
+} as const;
+export type SplitCode = keyof typeof SPLIT_NOT_CHOSEN;
 export const MS11_RULE_11DEC = "MD rule 11-Dec-26: MS-11 full 14 OR MS-19 12 + MS-11 split 12 core km a day, never both; the day's need is shared within each machine's limits";

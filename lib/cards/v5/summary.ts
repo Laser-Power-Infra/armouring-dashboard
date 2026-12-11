@@ -2,9 +2,15 @@
 // then the parts of the card, what is not planned, the values to confirm and the sources.
 import { dMon, esc, TO_CONFIRM, type Action } from "./html.ts";
 import { XCAP } from "../no3/plan.ts";
-import { MS11_CHECKS, MS11_CONFIG_TABLE, MS11_RULE_11DEC, MS11_SINGLE_RULE } from "../no3/ms11.ts";
+import { MS11_CHECKS, MS11_CONFIG_TABLE, MS11_RULE_11DEC, MS11_SINGLE_RULE, SPLIT_NOT_CHOSEN, type SplitCode } from "../no3/ms11.ts";
 import type { Model } from "./model.ts";
 import { actionPanel, actionRef, b, chunk, doc, h2, sub, table, td, tiles, tr, type Col, type PageHead } from "./no3.ts";
+
+/** MD rule 11-Dec-26 (J): " · split not chosen: J1 25 days (…)" – the reason codes of the days MS-11 full ran. */
+const splitWhy = (x: Partial<Record<SplitCode, number>> | undefined) => {
+  const xs = Object.entries(x ?? {}).filter(([, n]) => n);
+  return xs.length ? ` · split not chosen: ${xs.map(([c, n]) => `${c} ${n} days (${SPLIT_NOT_CHOSEN[c as SplitCode]})`).join("; ")}` : "";
+};
 
 /** Rows on page 2 (parts + not planned + to confirm) before the to-confirm table goes on to the next page. */
 const PAGE2_ROWS = 17;
@@ -112,7 +118,7 @@ export function renderSummary(m: Model): string {
           h2("Single / split") +
           table(
             [{ head: "Rule", w: 60 }, { head: "37-wire need", w: 20 }, { head: "Mode used", w: 20 }],
-            [ms.days ? tr([td(esc(MS11_RULE_11DEC)), td("–", "r"), td(b(ms.mode))]) : tr([td(esc(MS11_SINGLE_RULE)), td(`${ms.need37} core km / day`, "r"), td(b(ms.mode))])],
+            [ms.days ? tr([td(esc(MS11_RULE_11DEC)), td("–", "r"), td(b(ms.mode + splitWhy(ms.notSplit)))]) : tr([td(esc(MS11_SINGLE_RULE)), td(`${ms.need37} core km / day`, "r"), td(b(ms.mode))])],
           ) +
           h2("Machines") +
           table(

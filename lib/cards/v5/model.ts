@@ -146,7 +146,7 @@ export function buildModel(d: Card5Data) {
     d, issue, d0, periodEnd, nDays, days, machines, bottleneck, counts, byTime, label, feedLabel, actionLabel, owner, no3,
     /** "SFG data as of" (MD 09-Dec-26, A1): the cover checks' time, else the SFG pull of the issue; null = not known. */
     sfgAsOf: (issue.checks?.sfgAsOf ? (asOf(issue.checks.sfgAsOf) ?? issue.checks.sfgAsOf) : null) ?? asOf(issue.s8PulledAt),
-    watermark: label("format:watermark", "FOR REVIEW PURPOSE ONLY"),
+    watermark: issue.checks?.withdrawn ? `WITHDRAWN – ${issue.checks.withdrawn.why}` : label("format:watermark", "FOR REVIEW PURPOSE ONLY"),
     /** "Data as of": the SFG pull, "dd-Mon-yy HH:mm"; null = not known. */
     asOf: asOf(issue.s8PulledAt),
     /** Period fields shared by several field blocks. */

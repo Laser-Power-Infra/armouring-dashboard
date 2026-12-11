@@ -47,7 +47,11 @@ export function notPlannedRows(list: NotPlanned5[], r2: R2): NotPlannedRow[] {
 
 /** R2 toConfirm rows, then the autoToConfirm rules: one row for all machines with no men per shift, BOM and drum misses. */
 export function toConfirmRows(plan: Pick<Card1Plan, "bomMissing" | "drumMissing" | "doubtful">, r2: R2, r1: Rules, men: { machine: string; menPerShift: number | null }[]): ToConfirmRow[] {
-  const rows: ToConfirmRow[] = r2.toConfirm.map(({ machine, orderRef, field, valueUsed, who }) => ({ machine, orderRef, field, valueUsed, who }));
+  // MD 10-Dec-26 (card1_rules v2): conductor wires from IS 8130 Table 2 – 150 sq mm 19-wire, 185 / 240 / 300 sq mm 37-wire,
+  // 7-wire core from Skip 8 / Skip 10 only. The rule file's "MS-14 · 240, 300 sq mm · Wire construction · 19-wire" is answered by it.
+  const rows: ToConfirmRow[] = r2.toConfirm
+    .filter((t) => !(t.field === "Wire construction" && /MS-14/.test(t.machine)))
+    .map(({ machine, orderRef, field, valueUsed, who }) => ({ machine, orderRef, field, valueUsed, who }));
   // CR-D-19: doubtful SFG entries, against Mukesh.
   for (const x of plan.doubtful) rows.push({ machine: x.stages, orderRef: x.prodOrder, field: "SFG entry", valueUsed: x.valueUsed, who: "Mukesh" });
   const s4 = new Map(r1.machines.map((m) => [m.machine, m.s4Name]));

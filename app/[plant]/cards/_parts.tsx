@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { ddMonYy } from "@/lib/cards/calendar";
 import { addDays, type CalCell } from "@/lib/cards/calendar";
-import { issueName, versionLabel, type Issue } from "@/lib/cards/data";
+import { issueName, versionLabel, withdrawnText, type Issue } from "@/lib/cards/data";
 import { MainNav } from "@/components/dash/main-nav";
 import type { SideExtra } from "@/components/dash/sidebar";
 import { buttonClass } from "@/components/ui/button";
@@ -67,7 +67,7 @@ export function CardShell({ plant, active, picked, variant = "", side, toolbar, 
                 </div>
               </SettingsSheet>
             )}
-            {picked?.issue.review && !demo && <ConfirmButton id={picked.issue.id} />}
+            {picked?.issue.review && !demo && !withdrawnText(picked.issue) && <ConfirmButton id={picked.issue.id} />}
             {picked && active !== "/production" && (
               // Production has its own download button, by card (production/page.tsx). The server prints the card with headless Chrome (app/cards/pdf) and sends it as a file.
               <a
@@ -84,7 +84,7 @@ export function CardShell({ plant, active, picked, variant = "", side, toolbar, 
       <main className="kgp-stage flex-1">
         {picked ? (
           <div className={`kgp-card ${variant}`}>
-            {(demo || picked.issue.review) && <div className="kgp-review" aria-hidden>{demo ? DEMO_LABEL : "FOR REVIEW PURPOSE ONLY"}</div>}
+            {(demo || picked.issue.review || withdrawnText(picked.issue)) && <div className="kgp-review" aria-hidden>{demo ? DEMO_LABEL : (withdrawnText(picked.issue) ?? "FOR REVIEW PURPOSE ONLY")}</div>}
             {children}
           </div>
         ) : (

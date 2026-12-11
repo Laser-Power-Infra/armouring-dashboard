@@ -1,7 +1,7 @@
 // Card 1 plan, guide v4 section 4 (docs/26th nov/KGP_Card1_Developer_Guide_v4.md). Pure and fixed: the same tables
 // and rules always give the same rows. Every rate, route, cap and sequence comes from the rules (rules.ts).
 import { addDays, dMon } from "./calendar.ts";
-import type { Rules } from "./rules.ts";
+import { innerTargets, type Rules } from "./rules.ts";
 import type { Day, Feed, PlanRow } from "./sheet.ts";
 import type { Tables } from "./sources.ts";
 import { ORDER_STAGES } from "../club/club.ts";
@@ -483,7 +483,7 @@ export function planCard1(t: Tables, d0: Day, r: Rules): Card1Plan {
         .filter((x) => x.insMachine === m && ahead(x) <= L.layingAheadStopInsulationKm)
         .flatMap((x) => x.cores.filter((c) => c.ins && c.insBal > done0).map((c) => ({ x, c, cls: (c.size >= clsB ? "b" : "s") as "b" | "s", comp: compound(c.ins) })))
         .filter(({ c }) => Math.min(c.insBal, c.condStock.now) > done0)
-        .filter(({ cls }) => sum(lt, (y) => sum(y.cores.filter((cc) => (cc.size >= clsB ? "b" : "s") === cls), (cc) => cc.insStock.all)) < L.insulatedClassCap[cls])
+        .filter(({ cls }) => sum(lt, (y) => sum(y.cores.filter((cc) => (cc.size >= clsB ? "b" : "s") === cls), (cc) => cc.insStock.all)) < (L.insulatedClassCap?.[cls] ?? Infinity))
         .filter(({ c, cls }) => c.insStock.all < c.share * L.insulatedOwnCapCoresTimes[cls])
         .sort((a, b) => a.x.lotRun - b.x.lotRun || a.c.insStock.all / a.c.share - b.c.insStock.all / b.c.share);
       if (!cands.length) continue;
@@ -495,7 +495,7 @@ export function planCard1(t: Tables, d0: Day, r: Rules): Card1Plan {
       for (const { x, c, cls, comp } of cands.filter((k) => k.comp.name === camp.compound)) {
         const rate = insRate(m, c.size);
         const classStock = sum(lt, (y) => sum(y.cores.filter((cc) => (cc.size >= clsB ? "b" : "s") === cls), (cc) => cc.insStock.all));
-        const q = Math.min(c.insBal, c.condStock.now, left(m) * rate, L.insulatedClassCap[cls] - classStock, c.share * L.insulatedOwnCapCoresTimes[cls] - c.insStock.all, tonRoom(m, comp));
+        const q = Math.min(c.insBal, c.condStock.now, left(m) * rate, (L.insulatedClassCap?.[cls] ?? Infinity) - classStock, c.share * L.insulatedOwnCapCoresTimes[cls] - c.insStock.all, tonRoom(m, comp));
         if (q <= L.minQty) continue;
         c.insBal -= q;
         tonUse(m, comp, q);
@@ -517,7 +517,7 @@ export function planCard1(t: Tables, d0: Day, r: Rules): Card1Plan {
         const lr = r.layingRoute;
         const rate = m === "Laying 7" ? lr["Laying 7"].rate : Math.max(...x.cores.map((c) => c.size)) >= 300 ? lr["Laying 5"].ratesKmPerDay.size300 : x.big ? lr["Laying 5"].ratesKmPerDay.big : lr["Laying 5"].ratesKmPerDay.small;
         const wip = sum(mine, (y) => y.laid.all + y.innerS.all);
-        const q = Math.min(x.laying.bal, can, left(m) * rate, lr.wipCapKm - wip);
+        const q = Math.min(x.laying.bal, can, left(m) * rate, (lr.wipCapKm ?? Infinity) - wip);
         if (q <= L.minStageQty) continue;
         x.laying.bal -= q;
         const what = (c: Core) => `insulated core${cores.length > 1 ? (c.half ? " (half core)" : " (full core)") : ""}`;
@@ -545,7 +545,7 @@ export function planCard1(t: Tables, d0: Day, r: Rules): Card1Plan {
           job(d, m, x, q, innerRate(x), "km", { line: x.inner.line, core: "INNER sheath", feed: feed("laid cable", x.laid, usedI, "km"), job: `Inner sheath (${comp.name})`, into: x.innerS, feeds: [feedOf("laid cable", usedI, "km")] });
         }
       };
-      inner(sr.innerStockTargetKm.first);
+      inner(innerTargets(sr.innerStockTargetKm).first);
       for (const x of mine) {
         if (!x.finish || x.finish.bal <= L.minStageQty || x.armoured.now <= L.minStageQty) continue;
         const comp = compound(x.finish.line);
@@ -556,7 +556,7 @@ export function planCard1(t: Tables, d0: Day, r: Rules): Card1Plan {
         const usedO = x.armoured.take(q);
         job(d, m, x, q, outerRate(x), "km", { line: x.finish.line, core: "OUTER sheath", feed: feed("armoured cable", x.armoured, usedO, "km"), job: `Outer sheath (${comp.name})`, feeds: [feedOf("armoured cable", usedO, "km")] });
       }
-      inner(sr.innerStockTargetKm.max);
+      inner(innerTargets(sr.innerStockTargetKm).max);
     }
 
     // Step 8 – armouring, current armour first.

@@ -12,7 +12,7 @@ import { parseSources, pullCheck, readSources, storeSources, type Grids } from "
 import { readSfg, withClone } from "./clone.ts";
 import { latestRules, rulesToConfirm } from "./rules.ts";
 import { notPlannedRows, toConfirmRows } from "./v5/lists.ts";
-import { loadR2 } from "./v5/rules.ts";
+import { assertLatestRuleSet, loadR2 } from "./v5/rules.ts";
 import { liveInputs } from "./v5/data.ts";
 import { snapshotData, storeSnapshot, type SnapshotData } from "./snapshot.ts";
 import { parseCardPlan, parseDrumAssembly, parseDrumNeed, parseDrumStock, parseLabour, parseSpareMen, parseVersion } from "./sheet.ts";
@@ -198,6 +198,8 @@ async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>, tri
 }
 
 async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOnly = false, read = readSources, readLabour = readLabourSources, readDrums = readDrumSources }: BuildOptions) {
+  // Before any sync: a build of the app older than the rule set in force plans nothing (Card No. 9, 11-Dec-26).
+  await assertLatestRuleSet(db);
   const { tables, pull, snapshotId } = await sync(db, now, read, "card", clubOnly);
   if (clubOnly) note = [note.trim(), `Club & Run synced only; SFG/ERP balances as of ${pull.pulledAt}`].filter(Boolean).join(" – ");
   if (pull.problem) throw new Error(`Cards not built: ${pull.problem}`);

@@ -56,6 +56,27 @@ describe("MD rule 11-Dec-26", () => {
   it("puts the MD rules on the cover; only the limits they do not cover stay proposed", () => {
     const c = no3Checks(plan, "2026-12-09", "x", String);
     expect(c.mdRules?.map((x) => x.where[0])).toEqual([..."ABCDEFGHIJKL"]);
-    expect(c.proposed.map((x) => x.value)).toEqual(["0.1 core km / 0.06 km", "½ day", "7 / 19 / 37 / 61 wires"]);
+    // The IS 8130 wire rule was approved on 10-Dec-26 (card1_rules v2): not proposed.
+    expect(c.proposed.map((x) => x.value)).toEqual(["0.1 core km / 0.06 km", "½ day"]);
+    // None of the limits the MD fixed on 11-Dec-26 is left as proposed.
+    for (const v of ["21 core km", "32 core km", "36 core km", "40 core km", "60 core km", "90 core km", "44 core km", "26 core km", "22 km", "9 km / 16 km"]) expect(c.proposed.map((x) => x.value)).not.toContain(v);
+  });
+});
+
+describe("rule set guard (Card No. 9, 11-Dec-26)", () => {
+  it("orders rule sets by number, an unreadable one as oldest", async () => {
+    const { compareRuleSets } = await import("../../lib/cards/v5/rules.ts");
+    expect(compareRuleSets("cards-v5.8", "cards-v5.7")).toBe(1);
+    expect(compareRuleSets("cards-v5.7", "cards-v5.8")).toBe(-1);
+    expect(compareRuleSets("cards-v5.10", "cards-v5.9")).toBe(1);
+    expect(compareRuleSets("cards-v5.8", "cards-v5.8")).toBe(0);
+    expect(compareRuleSets(null, "cards-v5.1")).toBe(-1);
+  });
+  it("refuses to plan when the rule set in force is newer than the app's", async () => {
+    const { APP_RULE_SET, assertLatestRuleSet } = await import("../../lib/cards/v5/rules.ts");
+    const db = (label: string | null) => ({ c5Label: { findUnique: async () => (label ? { key: "version", label } : null) } }) as never;
+    await expect(assertLatestRuleSet(db("cards-v99.0"))).rejects.toThrow(/Cards not built: rule set cards-v99.0 is in force/);
+    await expect(assertLatestRuleSet(db(APP_RULE_SET))).resolves.toBe(APP_RULE_SET);
+    await expect(assertLatestRuleSet(db("cards-v5.1"))).resolves.toBe("cards-v5.1");
   });
 });

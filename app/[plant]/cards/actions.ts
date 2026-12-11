@@ -30,6 +30,9 @@ export async function confirmIssue(id: number) {
   const db = await actionDb();
   if (PLANTS[await actionPlant()].status === "demo") throw new Error("Demo plant: cards are not issued.");
   if (!Number.isInteger(id)) return;
+  // A withdrawn card is never issued.
+  const one = await db.cardIssue.findUnique({ where: { id }, select: { checks: true } });
+  if ((one?.checks as { withdrawn?: unknown } | null)?.withdrawn) throw new Error("This card was withdrawn: it cannot be confirmed.");
   // An imported card (scripts/import-card-no2.ts) is read-only: it stays as issued.
   // issuedBy is null on cards made by the button or script; SQL NOT on null matches nothing, so null is listed apart.
   await db.cardIssue.updateMany({ where: { id, OR: [{ issuedBy: null }, { NOT: { issuedBy: { startsWith: "Imported:" } } }] }, data: { review: false } });

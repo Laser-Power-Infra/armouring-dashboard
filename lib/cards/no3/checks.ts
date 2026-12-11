@@ -26,9 +26,10 @@ export type No3Checks = {
   embossing?: EmbossingCheck;
   /** MD 10-Dec-26: MS-11 jobs, 37-wire need a day and the MS-11 mode; on cards planned under that rule update. */
   ms11?: No3Plan["ms11"];
+  /** A card taken back (kept in history, never deleted): why, when, by whom and the card that replaces it. */
+  withdrawn?: { why: string; at: string; by: string; replacedBy?: number | null };
 };
 
-const WIRES = { value: "7 / 19 / 37 / 61 wires", where: "Conductor wires: smallest of 7 / 19 / 37 / 61 at or above the IS 8130 Table 2 minimum (MD OK pending)" };
 
 export function no3Checks(plan: No3Plan, d0: string, sfgAsOf: string, dayOf: (d: number) => string): No3Checks {
   const errorDays: ExtruderDay[] = [];
@@ -44,7 +45,8 @@ export function no3Checks(plan: No3Plan, d0: string, sfgAsOf: string, dayOf: (d:
     lotBreaks: plan.lotBreaks.map(([machine, stage, day, order, after]) => ({ machine, stage, day, order, after })),
     extruders: Object.entries(plan.xchk).sort(([a], [b]) => (a < b ? -1 : 1)).map(([machine, x]) => ({ machine, days: x.days, full: x.full, limit: x.limit, feed: x.feed, error: x.other, tPerDay: +(x.kg / x.days / 1000).toFixed(2) })),
     errorDays,
-    proposed: [...(plan.dec11 ? PROPOSED_AFTER_11DEC : PROPOSED_LIMITS), ...(plan.ms11 ? [WIRES] : [])],
+    // The IS 8130 wire rule (7 / 19 / 37 / 61) was approved by the MD on 10-Dec-26 (card1_rules v2): not proposed any more.
+    proposed: plan.dec11 ? PROPOSED_AFTER_11DEC : PROPOSED_LIMITS,
     ...(plan.dec11 ? { mdRules: MD_RULES_11DEC } : {}),
     left: plan.left,
     ...(plan.ms11 ? { ms11: plan.ms11 } : {}),

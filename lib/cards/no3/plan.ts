@@ -3,7 +3,7 @@
 // follows plan.py step by step, in the same order, with the same limits. Same input + same planner = same card:
 // tests/cards/no3-plan.test.ts runs it on the Card No. 3 input (data.py) and checks every line against plan.py's output.
 import type { No3Input, LtOrder, HtOrder, AcsrOrder } from "./input.ts";
-import { dt9Rate, ms11Configs, ms11Mode, shapeOf, tapedOf, wiresIsMin, wiresOf } from "./ms11.ts";
+import { dt9Rate, ms11Configs, ms11Mode, shapeOf, tapedOf, wiresIsMin, wiresOf, type SplitCode } from "./ms11.ts";
 
 const EPS = 1e-6;
 const H = 120;
@@ -87,7 +87,7 @@ export type No3Plan = {
   /** Planned under MD rule 11-Dec-26 (md.dec11). */
   dec11?: boolean;
   /** MD 10-Dec-26 (md.dec10 only): MS-11 jobs, the highest 37-wire need a day and the MS-11 mode it gives. */
-  ms11?: { jobs: Ms11Job[]; need37: number; mode: string; /** MD rule 11-Dec-26 (J): days on each configuration. */ days?: { full: number; split: number } };
+  ms11?: { jobs: Ms11Job[]; need37: number; mode: string; /** MD rule 11-Dec-26 (J): days on each configuration. */ days?: { full: number; split: number }; /** J: days MS-11 full ran instead of the split, by reason code. */ notSplit?: Partial<Record<SplitCode, number>> };
 };
 export type Ms11Job = {
   order: string; cable: string; conductor: string; qty: number; from: string; to: string; sfgName: string;
@@ -161,6 +161,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
   const condJob = (sz: string, cn: string | undefined) => `Conductor · ${wiresOf(sizeNo(sz))}-wire · ${shapeOf(cn) ?? "shape to confirm"}${tapedOf(cn) ? " · taped" : ""}`;
   let need37 = 0;
   const ms11Days = { full: 0, split: 0 };
+  const notSplit: Partial<Record<SplitCode, number>> = {};
   /** H: conductor waiting at an insulation extruder (core km); another feed keeps its own limit (`own`). */
   const H11: Record<string, number> = { "Extruder 22": 32, "Extruder 35": 40 };
 
@@ -403,6 +404,11 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
       const useSplit = tot(split) > tot(full) + 0.05;
       const put = useSplit ? split : full;
       if (put.length) ms11Days[useSplit ? "split" : "full"] += 1;
+      if (put.length && !useSplit) {
+        // J: the reason the split was not taken this day – need within limits ≤ 14, MS-19 not to run, or the jobs fit it less.
+        const code: SplitCode = tot(fill([["any", 999, () => true]])) <= 14.05 ? "J1" : off("MS-19") ? "J3" : "J2";
+        notSplit[code] = (notSplit[code] ?? 0) + 1;
+      }
       for (const [j, name, q] of put) {
         const machine = name === "MS-19" ? "MS-19" : "MS-11";
         const label = `${name} · MD rule 11-Dec-26`;
@@ -918,7 +924,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
     }
     // Before MD rule 11-Dec-26 MS-11 was planned single at 7 core km a shift and split mode only reported.
     ms11 = R11
-      ? { jobs: [...jobs.values()], need37, mode: `MS-11 full ${ms11Days.full} days · MS-19 + MS-11 split ${ms11Days.split} days`, days: ms11Days }
+      ? { jobs: [...jobs.values()], need37, mode: `MS-11 full ${ms11Days.full} days · MS-19 + MS-11 split ${ms11Days.split} days`, days: ms11Days, notSplit }
       : { jobs: [...jobs.values()], need37, mode: ms11Mode(need37) };
   }
   return { rows: out, last, left, lotBreaks, xchk, xday: XDAY, ...(ms11 ? { ms11 } : {}), ...(R11 ? { dec11: true } : {}) };

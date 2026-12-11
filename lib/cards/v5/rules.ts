@@ -47,9 +47,36 @@ export async function seedR2(db: Db, f: File = seed) {
   ]);
 }
 
-/** The rules in force; seeds the tables from the file on the first read and again when the file has a new version. */
+/** "cards-v5.8" → [5, 8]; anything else → null. */
+export const ruleSetNo = (v: string | null | undefined) => {
+  const m = /^cards-v(\d+)\.(\d+)$/.exec(v ?? "");
+  return m ? [Number(m[1]), Number(m[2])] : null;
+};
+/** -1 / 0 / 1: rule set a older than / same as / newer than b (an unreadable version counts as oldest). */
+export function compareRuleSets(a: string | null | undefined, b: string | null | undefined) {
+  const x = ruleSetNo(a) ?? [-1, -1];
+  const y = ruleSetNo(b) ?? [-1, -1];
+  return Math.sign(x[0] - y[0] || x[1] - y[1]);
+}
+/** The rule set this build of the app carries (prisma/data/kgp_cards_v5_rules.json). */
+export const APP_RULE_SET = seed.version;
+
+/**
+ * Card No. 9 (11-Dec-26) was built on cards-v5.7 ten seconds before the v5.8 deploy went live: the old build saw a
+ * different version in the tables and seeded its own older file over v5.8. A new card must never be planned on an older
+ * rule set than the one in force: throws when the tables hold a newer rule set than this build of the app.
+ */
+export async function assertLatestRuleSet(db: Pick<PrismaClient, "c5Label">) {
+  const inForce = (await db.c5Label.findUnique({ where: { key: "version" } }))?.label ?? null;
+  if (compareRuleSets(inForce, APP_RULE_SET) > 0)
+    throw new Error(`Cards not built: rule set ${inForce} is in force but this build of the app has ${APP_RULE_SET} (a newer version of the app is still deploying) – try again in a few minutes`);
+  return inForce;
+}
+
+/** The rules in force; seeds the tables from the file on the first read and when the file has a newer version – never an older one. */
 export async function loadR2(db: Db): Promise<R2> {
-  if ((await db.c5Label.findUnique({ where: { key: "version" } }))?.label !== seed.version) await seedR2(db);
+  const inForce = (await db.c5Label.findUnique({ where: { key: "version" } }))?.label ?? null;
+  if (compareRuleSets(seed.version, inForce) > 0) await seedR2(db);
   const [sections, machines, rates, labels, owners, reasons, toConfirm, orderReasons] = await Promise.all([
     db.c5Section.findMany({ orderBy: { seq: "asc" } }),
     db.c5Machine.findMany({ orderBy: { seq: "asc" } }),

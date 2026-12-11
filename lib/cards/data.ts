@@ -15,7 +15,9 @@ const day = (d: Date): Day => d.toISOString().slice(0, 10);
 const order = { orderBy: { rowNo: "asc" } } as const;
 
 /** "17-Nov-26 / Rev 2" */
-export const issueName = (i: Pick<Issue, "issueDate" | "rev">) => `${ddMonYy(i.issueDate)} / Rev ${i.rev}`;
+export const issueName = (i: Pick<Issue, "issueDate" | "rev"> & { checks?: Issue["checks"] }) => `${ddMonYy(i.issueDate)} / Rev ${i.rev}${i.checks?.withdrawn ? " – WITHDRAWN" : ""}`;
+/** The withdrawn mark of a card taken back, else null. */
+export const withdrawnText = (i: { checks?: Issue["checks"] }) => (i.checks?.withdrawn ? `WITHDRAWN – ${i.checks.withdrawn.why}` : null);
 /** The text in the version box of every card page. */
 export const versionLabel = (i: Pick<Issue, "issueDate" | "rev">) => `VERSION ${issueName(i)}`;
 

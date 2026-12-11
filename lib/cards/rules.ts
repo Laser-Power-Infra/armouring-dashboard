@@ -33,12 +33,13 @@ export const RulesSchema = z.looseObject({
   layingRoute: z.looseObject({
     "Laying 7": z.looseObject({ maxSizeSqmm: z.number().positive(), rate }),
     "Laying 5": z.looseObject({ ratesKmPerDay: z.object({ size300: rate, big: rate, small: rate }) }),
-    wipCapKm: rate,
+    wipCapKm: rate.nullable(), // null = no limit (MD rule 11-Dec-26, F)
   }),
   sheathRoute: z.looseObject({
     "Extruder 51": z.looseObject({ orders: z.array(short), innerRate: rate, outerRate: rate, tonnesPerDay: z.record(name, rate), hdpeNote: note }),
     "Extruder 52": z.looseObject({ innerRate: bigSmall, outerRate: bigSmall, tonnesPerDay: z.record(name, rate) }),
-    innerStockTargetKm: z.object({ first: rate, max: rate }),
+    // { first, max } until 11-Dec-26; MD rule 11-Dec-26 (E): { perArmourSizeKm } – inner-sheathed stock per armour size.
+    innerStockTargetKm: z.union([z.object({ first: rate, max: rate }), z.looseObject({ perArmourSizeKm: rate })]),
   }),
   armouring: z.looseObject({ rate: bigSmall }),
   bigSmall: z.looseObject({ overrides: z.record(order, z.enum(["big", "small"])) }),
@@ -46,7 +47,7 @@ export const RulesSchema = z.looseObject({
     completeBelow: z.number().min(0), minQty: z.number().min(0), horizonDays: z.int().positive().max(366), htConductorAheadCap: rate,
     layingAheadStopConductorKm: rate, layingAheadStopInsulationKm: rate, compoundMinDayWork: z.number().min(0), compoundMaxDaysBeforeSwitch: z.int().positive(),
     conductorWaitingCap: z.record(name, z.object({ b: rate, m: rate, s: rate })), conductorOwnCapCoresTimes: z.object({ b: rate, m: rate, s: rate }),
-    insulatedClassCap: z.object({ b: rate, s: rate }), insulatedOwnCapCoresTimes: z.object({ b: rate, s: rate }),
+    insulatedClassCap: z.object({ b: rate, s: rate }).nullable() /* null = no limit (MD G) */, insulatedOwnCapCoresTimes: z.object({ b: rate, s: rate }),
     smallBalanceKm: z.number().min(0), minStageQty: z.number().min(0),
     // Text rules the planner reads its numbers from: "cores × 9 + 40 core km", "≥150 sq mm", "95 to <150 sq mm".
     mdFirstOwnCap: z.string().regex(/×\s*\d+(\.\d+)?\s*\+\s*\d+(\.\d+)?/, "write it as \"cores × 9 + 40 core km\""),
@@ -104,6 +105,9 @@ export function checkRules(doc: unknown, known: Set<string>, before?: Rules): Ru
 }
 
 export class RulesError extends Error {}
+
+/** Inner-sheathed stock targets (first pass, then the most): MD rule 11-Dec-26 (E) gives one value per armour size. */
+export const innerTargets = (t: Rules["sheathRoute"]["innerStockTargetKm"]) => ("perArmourSizeKm" in t ? { first: t.perArmourSizeKm, max: t.perArmourSizeKm } : t);
 
 /** The rules in force. The first read loads card1_rules_v4.json as version 1. */
 export async function latestRules(db: Pick<PrismaClient, "card1Rules">): Promise<RulesVersion> {
