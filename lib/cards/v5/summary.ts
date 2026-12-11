@@ -1,5 +1,6 @@
 // Card 1 of 8 – Summary, in the Card No. 3 layout (1_KGP_Summary_Card_No3, 08-Dec-26): tiles and actions on page 1,
 // then the parts of the card, what is not planned, the values to confirm and the sources.
+import { cardTitle } from "../data.ts";
 import { dMon, esc, TO_CONFIRM, type Action } from "./html.ts";
 import { XCAP } from "../no3/plan.ts";
 import { MS11_CHECKS, MS11_CONFIG_TABLE, MS11_RULE_11DEC, MS11_SINGLE_RULE, SPLIT_NOT_CHOSEN, type SplitCode } from "../no3/ms11.ts";
@@ -57,9 +58,9 @@ export function renderSummary(m: Model): string {
     ...(checks ? [{ item: "Proposed rules", action: `OK / change · ${checks.proposed.length} rules`, who: "MD", by: m.byTime }] : []),
     // A card still under review is approved before it is issued.
     ...(checks
-      ? [{ item: `Production Card No. ${m.issue.cardNo ?? "–"}`, action: "Review · approve for issue", who: "MD", by: m.byTime }]
+      ? [{ item: `${cardTitle(m.issue)}`, action: "Review · approve for issue", who: "MD", by: m.byTime }]
       : m.issue.review
-        ? [{ item: `Production Card No. ${m.issue.cardNo ?? "–"}`, action: m.actionLabel("REVIEW_ISSUE"), who: m.owner("REVIEW_ISSUE"), by: m.byTime }]
+        ? [{ item: `${cardTitle(m.issue)}`, action: m.actionLabel("REVIEW_ISSUE"), who: m.owner("REVIEW_ISSUE"), by: m.byTime }]
         : []),
   ];
 
@@ -206,7 +207,7 @@ export function renderSummary(m: Model): string {
   );
 
   const head: PageHead = { left: "Summary", forWho: responsible(m), title: "Summary", label: m.label("page:Summary") };
-  return doc(m, `Summary – Production Card No. ${m.issue.cardNo ?? "–"}`, head, [
+  return doc(m, `Summary – ${cardTitle(m.issue)}`, head, [
     tileRows + actionPanel(actions),
     actionRef(1) + lotCheck + extruderCheck + h2("Parts of this card") + partsTable + h2("Not planned on this card") + notPlanned + h2(confirmTitle) + table(CONFIRM_COLS, confirmRows.length ? confirmRows.slice(0, first) : dash(6)) + (confirmRows.length > first ? "" : bomNote),
     ...ms11Pages.map((html) => actionRef(1) + html),

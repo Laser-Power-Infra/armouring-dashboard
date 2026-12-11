@@ -1,5 +1,6 @@
-import { cachedIssues } from "@/lib/cached";
-import type { ReactNode } from "react";
+import { cachedIssues, cachedSnapshots } from "@/lib/cached";
+import { Suspense, type ReactNode } from "react";
+import { SFG_PICK_DAYS } from "@/lib/cards/snapshot";
 import { notFound } from "next/navigation";
 import { ddMonYy } from "@/lib/cards/calendar";
 import { addDays, type CalCell } from "@/lib/cards/calendar";
@@ -42,6 +43,11 @@ export async function pickIssue(plant: PlantId, searchParams: Search): Promise<{
 export const loadedText = (issue: Issue) =>
   `${ddMonYy(new Date(issue.loadedAt.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10))} ${new Date(issue.loadedAt.getTime() + 5.5 * 3_600_000).toISOString().slice(11, 16)} IST`;
 
+/** The new-version form with the SFG data it may plan from. */
+async function NewVersion({ plant, nextNo }: { plant: PlantId; nextNo: number }) {
+  return <RegenerateButton nextNo={nextNo} snapshots={await cachedSnapshots(plant)} days={SFG_PICK_DAYS} />;
+}
+
 /** The app bar (the cards are in its sidebar), the card's actions, then the card itself. `variant` picks the card's calendar sizes. */
 export function CardShell({ plant, active, picked, variant = "", side, toolbar, children }: { plant: PlantId; active: (typeof CARD_TABS)[number]["path"]; picked: { issue: Issue; issues: Issue[] } | null; variant?: "" | "labour" | "drums"; side?: SideExtra; toolbar?: ReactNode; children?: ReactNode }) {
   const demo = PLANTS[plant].status === "demo";
@@ -57,14 +63,14 @@ export function CardShell({ plant, active, picked, variant = "", side, toolbar, 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
           {toolbar}
           <div className="ml-auto flex items-center gap-2">
-            {picked && <IssuePicker current={picked.issue.id} issues={picked.issues.map((i) => ({ id: i.id, name: issueName(i) }))} />}
+            {picked && <IssuePicker current={picked.issue.id} issues={picked.issues.map((i) => ({ id: i.id, name: i.cardName ? `${i.cardName} · ${issueName(i)}` : issueName(i) }))} />}
             {active === "/production" && (
               // A new version is rare and heavy (syncs every source first): one button away, not a field in the bar (user, 10-Dec-26).
               <SettingsSheet title="New card version" label="New version">
-                <p className="text-md text-ink-2">Syncs every source, then stores a new version of the cards from that data. Earlier versions are kept and stay in the version list.</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <RegenerateButton />
-                </div>
+                <p className="text-md text-ink-2">Stores a new version of the cards. Earlier versions are kept and stay in the version list.</p>
+                <Suspense fallback={null}>
+                  <NewVersion plant={plant} nextNo={Math.max(0, ...(picked?.issues ?? []).map((i) => i.cardNo ?? 0)) + 1} />
+                </Suspense>
               </SettingsSheet>
             )}
             {picked?.issue.review && !demo && !withdrawnText(picked.issue) && <ConfirmButton id={picked.issue.id} />}

@@ -78,8 +78,8 @@
 
 html {
   color-scheme: light;
-  /* The blue top bar: stage row 3rem + sub-tab row 2.5rem (components/dash/stage-tabs.tsx). */
-  --topbar-h: 5.5rem;
+  /* The blue top bar: the stage row (components/dash/stage-tabs.tsx). */
+  --topbar-h: 3rem;
 }
 
 /* The sidebar (components/dash/sidebar.tsx) is drawn only on pages that have one; the page moves right by its width

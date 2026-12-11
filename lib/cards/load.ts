@@ -8,13 +8,13 @@ import { addDays, ddMonYy, dMon } from "./calendar.ts";
 import { ppcOrders } from "./plan.ts";
 import { planCard3 } from "./no3/adapter.ts";
 import { EMBOSS_SHEET, embossingFor, readEmbossing } from "./embossing.ts";
-import { parseSources, pullCheck, readSources, storeSources, type Grids } from "./sources.ts";
+import { parseSources, pullCheck, readSources, storeSources, type Grids, type Tables } from "./sources.ts";
 import { readSfg, withClone } from "./clone.ts";
 import { latestRules, rulesToConfirm } from "./rules.ts";
 import { notPlannedRows, toConfirmRows } from "./v5/lists.ts";
 import { assertLatestRuleSet, loadR2 } from "./v5/rules.ts";
 import { liveInputs } from "./v5/data.ts";
-import { snapshotData, storeSnapshot, type SnapshotData } from "./snapshot.ts";
+import { snapshotAt, snapshotData, storeSnapshot, type SnapshotData } from "./snapshot.ts";
 import { parseCardPlan, parseDrumAssembly, parseDrumNeed, parseDrumStock, parseLabour, parseSpareMen, parseVersion } from "./sheet.ts";
 
 export type CardTabs = Record<"plan" | "labour" | "spare" | "need" | "assembly" | "stock", unknown[][]>;
@@ -117,6 +117,10 @@ export type BuildOptions = {
   by?: string;
   /** Club & Run alone is read again; SFG/ERP tables are taken from the newest snapshot as they were, however old (user, 09-Dec-26). */
   clubOnly?: boolean;
+  /** As clubOnly, with the SFG/ERP tables of the snapshot in force at this time (user, 11-Dec-26: "a particular date's SFG data"). */
+  sfgAt?: Date;
+  /** The issuer's name for this version, printed instead of "Production Card No. n" (user, 11-Dec-26). */
+  name?: string;
   read?: () => Promise<Grids>; readLabour?: () => Promise<LabourGrids>; readDrums?: () => Promise<DrumGrids> };
 
 /** A sync_runs row for a tab read without error. */
@@ -153,6 +157,20 @@ export const syncSources = (db: PrismaClient, { now = new Date(), read = readSou
  * and 4) and stores it all as the next revision with the next Production Card No. Earlier versions are kept as they were.
  */
 export const buildCards = (db: PrismaClient, opts: BuildOptions = {}) => timed(db, () => build(db, opts));
+
+/**
+ * The tables in force at `at` (sfgAt): SFG/ERP as the snapshot then held them, Club & Run as it is now (as last synced).
+ * Writes nothing: the live tables and the snapshot list stay as the last sync left them.
+ */
+async function fromSnapshot(db: PrismaClient, at: Date) {
+  const last = await snapshotAt(db, at);
+  if (!last) throw new Error(`Cards not built: no SFG data stored at or before ${at.toISOString()}`);
+  const old = last.data as SnapshotData;
+  const lots = (await db.kgpLot.findMany()).map((l) => ({ ...l, sentToPlant: l.sentToPlant ?? false }));
+  const sfgOrders = old.tables.sfgOrders.map((o) => ({ ...o, orderDate: o.orderDate ? new Date(o.orderDate) : null })); // JSON kept the dates as text
+  const tables: Tables = { ...old.tables, sfgOrders, lots, orders: await db.kgpOrder.findMany() };
+  return { tables, pull: { pulledAt: last.sfgPulledAt ?? "", problem: null }, snapshotId: last.id };
+}
 
 async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>, trigger: "sync" | "card", clubOnly = false) {
   const grids = await read().catch(async (e) => {
@@ -197,10 +215,11 @@ async function sync(db: PrismaClient, now: Date, read: () => Promise<Grids>, tri
   return { tables, pull, snapshotId };
 }
 
-async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOnly = false, read = readSources, readLabour = readLabourSources, readDrums = readDrumSources }: BuildOptions) {
+async function build(db: PrismaClient, { now = new Date(), note = "", name, by, clubOnly = false, sfgAt, read = readSources, readLabour = readLabourSources, readDrums = readDrumSources }: BuildOptions) {
   // Before any sync: a build of the app older than the rule set in force plans nothing (Card No. 9, 11-Dec-26).
   await assertLatestRuleSet(db);
-  const { tables, pull, snapshotId } = await sync(db, now, read, "card", clubOnly);
+  const { tables, pull, snapshotId } = sfgAt ? await fromSnapshot(db, sfgAt) : await sync(db, now, read, "card", clubOnly);
+  if (sfgAt) note = [note.trim(), `SFG/ERP data of ${pull.pulledAt} (chosen); Club & Run as last synced`].filter(Boolean).join(" – ");
   if (clubOnly) note = [note.trim(), `Club & Run synced only; SFG/ERP balances as of ${pull.pulledAt}`].filter(Boolean).join(" – ");
   if (pull.problem) throw new Error(`Cards not built: ${pull.problem}`);
 
@@ -251,7 +270,7 @@ async function build(db: PrismaClient, { now = new Date(), note = "", by, clubOn
       const issue = await tx.cardIssue.create({
         data: {
           version, issueDate: date(d0), rev, d0: date(d0), s8PulledAt: pull.pulledAt, notPlanned, fingerprint, prevIssueId: prev?.id, issueNote: note.trim(), issuedBy: by ?? null, review: true, rosterName: men.ok?.rosterName, labourProblem: men.problem ?? men.ok?.warning, drumProblem: drums.problem,
-          cardNo, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts, snapshotId, checks: { ...plan.checks, embossing },
+          cardNo, cardName: name?.trim() || null, periodEnd: date(plan.periodEnd!), rulesVersion: rules.version, bottleneck: plan.bottleneck, halts: plan.halts, snapshotId, checks: { ...plan.checks, embossing },
         },
       });
       const issueId = issue.id;

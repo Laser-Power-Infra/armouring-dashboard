@@ -1,6 +1,7 @@
 import { Prisma } from "../generated/prisma/client.ts";
-import type { ColumnDef, SqlTableDef } from "./defs.ts";
-import type { PageSize } from "./shared.ts";
+import { rolesWith } from "../access/roles.ts";
+import type { ColumnDef, RowsTableDef, SqlTableDef } from "./defs.ts";
+import type { PageSize, Row } from "./shared.ts";
 
 // Tables of the enquiry → quotation pages merged from laser-tender (LASERPOWER ENQUIRY), 11-Dec-26. Registered in TABLES
 // (defs.ts) by one spread. Same columns as laser-tender's pages (app/page.tsx, lib/reports.ts, app/enquiries/mails,
@@ -15,7 +16,13 @@ const hidden = (key: string): ColumnDef => ({ key, label: key, kind: "number", h
 /** A day column's value: the date as YYYY-MM-DD text. */
 const ymd = (col: string) => Prisma.raw(`to_char(${col}, 'YYYY-MM-DD')`);
 
-const def = (d: Omit<SqlTableDef, "roles" | "defaultSize"> & { defaultSize?: PageSize }): SqlTableDef => ({ defaultSize: 25, roles: [], ...d });
+const def = (d: Omit<SqlTableDef, "roles" | "defaultSize"> & { defaultSize?: PageSize; roles?: readonly string[] }): SqlTableDef => ({ defaultSize: 25, roles: [], ...d });
+const rowsDef = (d: Omit<RowsTableDef, "roles" | "defaultSize"> & { defaultSize?: PageSize; roles?: readonly string[] }): RowsTableDef => ({ defaultSize: 25, roles: [], ...d });
+/** Asset pages: laser-tender kept them to its ASSET role and admins; here the roles that may view everything (lib/access/roles.ts),
+ *  until an asset permission is added. */
+const ASSET_ROLES = rolesWith("view.all");
+/** The company copy (Kharagpur's database) and loaders, imported inside `rows` so the plain table tests do not load the database. */
+const kgpDb = async () => (await import("../db.ts")).db;
 
 /** A header of a Google Sheet tab as a column key: letters and digits only, camel-cased. */
 export const keyOf = (header: string) =>
@@ -30,7 +37,7 @@ export const keyOf = (header: string) =>
  * A page straight from one synced Google Sheet tab (sheet_snapshot), as laser-tender's snap(): its headers as columns,
  * in sheet order (`newestFirst`: highest row first, for appended form responses). `labels` renames a header on the page.
  */
-function snap(name: string, title: string, sheet: string, tab: string, headers: string[], o: { newestFirst?: boolean; labels?: (h: string) => string } = {}): SqlTableDef {
+function snap(name: string, title: string, sheet: string, tab: string, headers: string[], o: { newestFirst?: boolean; labels?: (h: string) => string; roles?: readonly string[] } = {}): SqlTableDef {
   const keys = headers.map(keyOf);
   if (new Set(keys).size !== keys.length) throw new Error(`${name}: two headers give the same key`);
   const cols = headers.map((h, i) => Prisma.sql`data->>${h} AS ${Prisma.raw(`"${keys[i]}"`)}`);
@@ -42,8 +49,80 @@ function snap(name: string, title: string, sheet: string, tab: string, headers: 
     defaultOrder: Prisma.raw(`"rowNo" ${o.newestFirst ? "DESC" : "ASC"}`),
     defaultSort: null,
     tiebreak: Prisma.sql`"rowNo" ASC`,
+    ...(o.roles ? { roles: o.roles } : {}),
   });
 }
+
+/** An ERP dump tab of the TENDER DUMP sheet (laser-tender's dump()): newest first by `dateCol` ("21-dec-2018"; anything else sorts last). */
+function dump(name: string, title: string, tab: string, dateCol: string, headers: string[]): SqlTableDef {
+  const keys = headers.map(keyOf);
+  const cols = headers.map((h, i) => Prisma.sql`data->>${h} AS ${Prisma.raw(`"${keys[i]}"`)}`);
+  return def({
+    name,
+    title,
+    source: () => Prisma.sql`(
+      SELECT row_no AS "rowNo", CASE WHEN data->>${dateCol} ~* '^[0-9]{1,2}-[a-z]{3}-[0-9]{4}$' THEN to_char(to_date(data->>${dateCol}, 'DD-Mon-YYYY'), 'YYYY-MM-DD') END AS "day",
+             ${Prisma.join(cols)}
+      FROM sheet_snapshot WHERE sheet_key = 'TENDER_DUMP' AND tab_name = ${tab}) t`,
+    columns: [hidden("rowNo"), dayCol("day", "Date"), ...headers.map((h, i) => text(keys[i], h))],
+    defaultOrder: Prisma.sql`"day" DESC NULLS LAST`,
+    defaultSort: { key: "day", dir: "desc" },
+    tiebreak: Prisma.sql`"rowNo" ASC`,
+  });
+}
+
+/** A computed table from plain records: every value as text or number, keys as the columns give them. */
+const cells = (cols: ColumnDef[], r: Record<string, unknown>): Row =>
+  Object.fromEntries(cols.map((c) => [c.key, typeof r[c.key] === "number" ? (r[c.key] as number) : r[c.key] == null || r[c.key] === "" ? null : String(r[c.key])]));
+const logistics = (name: string, title: string, view: keyof typeof import("../tender/logistics-data.ts").LOGISTICS, columns: ColumnDef[], defaultSort: RowsTableDef["defaultSort"] = null) =>
+  rowsDef({
+    name,
+    title,
+    columns,
+    defaultSort,
+    rows: async () => {
+      const { LOGISTICS, todayIst } = await import("../tender/logistics-data.ts");
+      const list = (await LOGISTICS[view](await kgpDb(), todayIst())) as unknown as Record<string, unknown>[];
+      return list.map((r) => cells(columns, { ...r, diNos: Array.isArray(r.diNos) ? (r.diNos as string[]).join(", ") : r.diNos }));
+    },
+  });
+const BOOK_TONES = { Laser: "accent", "Laser booking": "accent", Customer: "neutral", "Check terms": "warning" } as const;
+
+// The Car Maintenance sheet (sync key CAR_MAINTENANCE): its other tabs, columns in sheet order (laser-tender app/asset/cars).
+// merge: another tab of the same kind shown in this one, its headers renamed. A column the sheet adds later is not shown here.
+type CarTab = { name: string; tab: string; title: string; cols: readonly string[]; merge?: { tab: string; rename: Readonly<Record<string, string>> } };
+const CAR_TABS = [
+  { name: "tq-car-new-service", tab: "NEW SERVICE RECORD", title: "New service record", cols: ["SL NO", "CAR MODEL", "REG NO.", "LAST SERVICE DATE", "NEXT SERVICE DATE", "REMARKS", "Contact No. & Name", "Service Workshop Location", "RSA NUMBER"] },
+  { name: "tq-car-old-service", tab: "OLD SERVICE RECORD", title: "Old service record", cols: ["Car Model", "RC NO.", "WORK", "PICK UP\nDATE", "KM", "NEXT SERVICING", "RETURN DATE", "AMOUNT", "REMARKS", "INSURANCE CLAIM BY DRIVER", "year", "periodic service", "VENDOR", "CONTACT NO", "Owner of the Car", "Location", "From tab"],
+    merge: { tab: "Sheet4", rename: { "JOB DETAILS": "WORK", "LASE SERVICE DATE": "PICK UP\nDATE" } } },
+  { name: "tq-car-service-cost", tab: "Pivot Table 1", title: "Service cost by year", cols: ["Car Model", "periodic service", "2022", "2023", "2024", "2025", "Grand Total"] },
+  { name: "tq-car-problem", tab: "CAR PROBLEM", title: "Car problem", cols: ["col_1", "PROBLEM NOTED", "col_3", "col_4", "col_5", "col_6", "col_7"] },
+  { name: "tq-car-frequency", tab: "Sheet3", title: "Service frequency (old register)", cols: ["Car Model", "RC NO.", "Owner of the Car", "Location", "Year of Purchase Shyamasree", "Policy No. (Shyamasree)", "Insurace expired on Shyamasree", "ROAD TAX PAID UP", "last Service", "km", "Frequency", "Exp. 18-19", "col_13", "col_14"] },
+  { name: "tq-car-allotment", tab: "Sheet13", title: "Car allotment by department", cols: ["CAR MODEL", "REGISTRATION NO.", "USED BY", "DEPT"] },
+  { name: "tq-car-vendor", tab: "SERVICE VENDOR", title: "Service vendor", cols: ["Car Model", "RC NO.", "Owner of the Car", "Location", "VENDOR", "VENDOR_2", "VENDOR_3", "#N/A"] },] as const satisfies readonly CarTab[];
+/** "col_7" (a column with no header in the sheet) → "Column G". */
+const colLabel = (h: string) => h.replace(/^col_(\d+)$/, (m, n) => (Number(n) <= 26 ? `Column ${String.fromCharCode(64 + Number(n))}` : m)).replace(/\n/g, " ");
+const carTab = (t: CarTab): RowsTableDef => {
+  const columns = t.cols.map((h) => text(keyOf(h), colLabel(h)));
+  return rowsDef({
+    name: t.name,
+    title: t.title,
+    columns,
+    defaultSort: null,
+    roles: ASSET_ROLES,
+    rows: async () => {
+      const db = await kgpDb();
+      const tabs = [t.tab, t.merge?.tab ?? t.tab];
+      const raw = await db.$queryRaw<{ tab_name: string; data: Record<string, string> }[]>`
+        SELECT tab_name, data FROM sheet_snapshot WHERE sheet_key = 'CAR_MAINTENANCE' AND tab_name = ANY(${tabs}) ORDER BY tab_name <> ${t.tab}, row_no`;
+      return raw.map((r) => {
+        const rec: Record<string, unknown> = Object.fromEntries(Object.entries(r.data).map(([k, v]) => [keyOf(r.tab_name === t.merge?.tab ? (t.merge.rename[k] ?? k) : k), v]));
+        if (t.merge) rec[keyOf("From tab")] = r.tab_name;
+        return cells(columns, rec);
+      });
+    },
+  });
+};
 
 /** Raw materials with a rate on the enquiry (laser-tender home "Raw Materials / Rate (₹/kg)"). */
 const RM_RATES: [string, string][] = [
@@ -327,4 +406,123 @@ export const TENDER_TABLES = {
     defaultSort: { key: "serial", dir: "asc" },
     tiebreak: Prisma.sql`"serial" ASC`,
   }),
-} satisfies Record<string, SqlTableDef>;
+  // ── Contract side (laser-tender Sales contract, PV, Reports → ERP lists) ──
+  "tq-sales-contract": def({
+    name: "tq-sales-contract",
+    title: "Sales contract",
+    source: () => Prisma.sql`(
+      SELECT id, "contractNumber", "quotationNumber", "contractDate", "customerName", "partyOrderNo", "partyOrderDate", "itemCode", "itemName", "priceBasis",
+             "deliveryDate", "contractQty", "netContractQty", rate, "mfgClrnQty", "balanceContractQty", "pendingOfferAgainstMC", "pendingDIAgainstInspection",
+             "pendingDIAgainstContract", "balanceDispatchQty", "cancelledQty", "invoiceQty", "percentBalContractQty", "closedFlag", "itemScheduleName",
+             "ourStaffName", "accountClass", "basicValue", "createdAt"
+      FROM "SalesContract") t`,
+    columns: [
+      { key: "id", label: "id", kind: "text", hidden: true }, { key: "createdAt", label: "Added", kind: "time", hidden: true },
+      text("contractNumber", "Contract No"), text("quotationNumber", "Quotation Number"), text("contractDate", "Contract Date", { search: false }),
+      text("customerName", "Customer Name"), text("partyOrderNo", "Party Order No"), text("partyOrderDate", "Party Order Date", { search: false }),
+      text("itemCode", "Item Code"), text("itemName", "Item Name"), text("priceBasis", "Price Basis", { search: false }), text("deliveryDate", "Delivery Date", { search: false }),
+      text("contractQty", "Contract Qty", { search: false }), text("netContractQty", "Net Contract Qty", { search: false }), text("rate", "Rate", { search: false }),
+      text("mfgClrnQty", "Mfg Clrn Qty", { search: false }), text("balanceContractQty", "Balance Contract Qty", { search: false }),
+      text("pendingOfferAgainstMC", "Pending Offer MC", { search: false }), text("pendingDIAgainstInspection", "Pending DI Insp", { search: false }),
+      text("pendingDIAgainstContract", "Pending DI Cont", { search: false }), text("balanceDispatchQty", "Balance Dispatch Qty", { search: false }),
+      text("cancelledQty", "Cancelled Qty", { search: false }), text("invoiceQty", "Invoice Qty", { search: false }), text("percentBalContractQty", "% Bal Contract Qty", { search: false }),
+      text("closedFlag", "Closed Flag", { search: false }), text("itemScheduleName", "Item Schedule Name"), text("ourStaffName", "Our Staff Name"),
+      text("accountClass", "Account Class", { search: false }), text("basicValue", "Basic Value", { search: false }),
+    ],
+    defaultOrder: Prisma.sql`"createdAt" DESC`,
+    defaultSort: null,
+    tiebreak: Prisma.sql`"id" ASC`,
+  }),
+  // PV PROV open contracts: our PV per unit next to the sheet's own PV VALUE (laser-tender lib/pvSheet.ts, Circulars tabs).
+  "tq-pv": rowsDef({
+    name: "tq-pv",
+    title: "PV per unit: sheet vs computed",
+    columns: [
+      text("contract", "Contract"), text("item", "Item"), text("lot", "Lot"), dayCol("baseDate", "Base date"), dayCol("applicableDate", "Applicable date"),
+      text("sheetPv", "Sheet PV", { search: false }), num("pv", "Computed PV"), num("diff", "Difference"), num("pctPv", "% PV"),
+      text("status", "Status", { search: false, tones: { MATCH: "good", DIFFER: "critical", COMPUTED: "accent", "NOT COMPUTED": "neutral" } }),
+      text("recommendation", "Recommendation"), text("warnings", "Warnings"),
+    ],
+    defaultSort: null,
+    rows: async () => {
+      const [{ mapPvRows }, { todayIst }, db] = await Promise.all([import("../tender/pv-sheet.ts"), import("../tender/logistics-data.ts"), kgpDb()]);
+      const tabs = ["PV PROV open contracts", "PV ITEM FACTORS", "PV INDEX MONTHLY"];
+      const raw = await db.$queryRaw<{ tab_name: string; data: Record<string, string> }[]>`
+        SELECT tab_name, data FROM sheet_snapshot WHERE sheet_key = 'CIRCULARS' AND tab_name = ANY(${tabs}) ORDER BY row_no`;
+      const [contracts, factors, index] = tabs.map((t) => raw.filter((r) => r.tab_name === t).map((r) => r.data));
+      if (!contracts.length || !factors.length || !index.length) return [];
+      return mapPvRows(contracts, factors, index, todayIst()).map((r) => ({
+        contract: r.contract, item: `${r.itemCode} · ${r.itemName}`, lot: r.lot || null, baseDate: r.baseDate, applicableDate: r.applicableDate,
+        sheetPv: r.sheetPv == null ? r.sheetPvText || null : r.sheetPv.toLocaleString("en-IN"), pv: r.pvCapped, diff: r.diff,
+        pctPv: r.pctPv == null ? null : Math.round(r.pctPv * 10000) / 100, status: r.status,
+        recommendation: [r.advice, r.sheetAdvice && `sheet: ${r.sheetAdvice}`].filter(Boolean).join(" | ") || null,
+        warnings: [r.note, ...r.warnings, r.ceilingApplied ? `ceiling applied (uncapped ${r.pv?.toLocaleString("en-IN")})` : ""].filter(Boolean).join(" | ") || null,
+      }));
+    },
+  }),
+  "tq-erp-tenders": dump("tq-erp-tenders", "ERP tenders", "TENDER DUMP", "VRDATE",
+    ["VRNO", "VRDATE", "UTILITY NAME", "CUSTOMER NAME", "TENDER DESC", "TENDER REFNO", "TENDER TYPE NAME", "DUE DATE", "BID SUBMITTED DATE", "MIN QTN AMT (LAKHS)", "MAX QTN AMT (LAKHS)"]),
+  "tq-erp-quotations": dump("tq-erp-quotations", "ERP quotation lines", "QTN DUMP", "QUOTATION_DATE",
+    ["QUOTATION_NO", "QUOTATION_DATE", "SLNO", "TENDER_VRNO", "ENQUIRY_NO", "CLIENT", "ITEM_CODE", "ITEM_NAME", "UM", "QUOTATION_QTY", "RATE", "QUOTATION_VALUE", "CONTRACT_NO", "CONTRACT_QTY"]),
+  "tq-erp-contracts": dump("tq-erp-contracts", "ERP contract lines", "CONT DUMP", "CONTRACT_DATE",
+    ["CONTRACT_NO", "CONTRACT_DATE", "CUSTOMER_CODE", "PARTY_ORDER_NO", "ITEM_CODE", "ITEM_NAME", "UM", "RATE", "CONTRACT_QTY", "INVOICE_QTY", "BALANCE", "CONT_VALUE", "QUOTATION_NO", "FREIGHT_BASIS", "TENDER_VRNO"]),
+
+  // ── Logistics (laser-tender /logistics, Puja's guides 00, 01, 13): computed from the ERP copy and the truck sheet ──
+  "tq-log-ready": logistics("tq-log-ready", "DIs not yet invoiced", "ready", [
+    text("gap", "Gap", { tones: { "NO REQUISITION": "critical", "NO FO YET": "warning", "CHECK TERMS": "warning" } }), text("diNo", "DI no"), dayCol("diDate", "DI date"),
+    { key: "daysSinceDi", label: "Days since DI", kind: "number", format: "int" }, text("party", "Party"), text("item", "Item"), text("contract", "Contract"),
+    text("freightBasis", "Freight basis", { search: false }), text("who", "Who books truck", { search: false, tones: BOOK_TONES }), text("source", "Decided from", { search: false }),
+    text("reqNo", "Requisition"), text("requisitionBy", "Requisition by"), text("fo", "FO"), dayCol("truckNeeded", "Truck needed"), dayCol("bookBy", "Book by"),
+    num("diQty", "DI qty"), num("balance", "Balance to invoice"), text("um", "UM", { search: false }),
+  ]),
+  "tq-log-planning": logistics("tq-log-planning", "Requisitions to plan: pending, no FO, needed by tomorrow", "planning", [
+    text("company", "Company"), text("reqNo", "REQ NO"), text("reqDateText", "Requirement date", { search: false }), text("urgency", "Urgency", { search: false }),
+    text("loading", "Loading"), text("unloading", "Unloading"), text("trucks", "Trucks", { search: false }), text("truckType", "Truck type", { search: false }),
+    text("weightMt", "Approx weight (MT)", { search: false }), text("items", "Items"), text("drums", "Drums", { search: false }), text("diNos", "ERP DI no"),
+    text("party", "Party"), text("requisitionBy", "Requisition by"),
+  ]),
+  "tq-log-preplan": logistics("tq-log-preplan", "Inspected, DI not yet made (tentative)", "preplan", [
+    text("party", "Party"), text("item", "Item"), text("mc", "MC"), text("contract", "Contract"), dayCol("inspectionDate", "Inspection date"), num("balDiQty", "Balance DI qty"),
+    text("um", "UM", { search: false }), text("lastDi", "Last DI"), text("diStatus", "DI status", { search: false }), text("freightBasis", "Freight basis", { search: false }),
+    text("who", "Who books truck", { search: false, tones: BOOK_TONES }), text("source", "Decided from", { search: false }),
+  ]),
+  "tq-log-deadlines": logistics("tq-log-deadlines", "Open FOR contracts due from today: book the truck by", "deadlines", [
+    text("contract", "Contract"), text("party", "Party"), text("item", "Item"), num("balance", "Balance qty"), text("um", "UM", { search: false }), dayCol("due", "Next due date"),
+    dayCol("truckNeeded", "Truck needed"), dayCol("bookBy", "Book truck by"), { key: "daysLeft", label: "Days left", kind: "number", format: "int" },
+    text("flag", "Flag", { search: false, tones: { OVERDUE: "critical", "BOOK NOW": "warning" } }),
+  ]),
+  "tq-log-overdue": logistics("tq-log-overdue", "Schedule overdue – verify (not treated as backlog until the Laser team checks them)", "overdue", [
+    text("party", "Customer"), text("contract", "Contract"), text("item", "Item"), num("balance", "Balance qty"), text("um", "UM", { search: false }), dayCol("due", "Scheduled date"),
+    { key: "daysPast", label: "Days past schedule", kind: "number", format: "int" }, text("bucket", "Age", { search: false }), text("lastInvoice", "Last invoice", { search: false }),
+    text("lastDi", "Last DI", { search: false }),
+  ]),
+  "tq-log-gaps": logistics("tq-log-gaps", "Gap list as saved each day, last 7 days", "gaps", [
+    dayCol("day", "Day"), text("gap", "Gap"), text("diNo", "DI no"), dayCol("diDate", "DI date"), text("party", "Party"), text("contract", "Contract"),
+    text("who", "Who books truck", { search: false }), text("reqNo", "Requisition"), text("requisitionBy", "Requisition by"), text("fo", "FO"), dayCol("bookBy", "Book by"),
+  ]),
+
+  // ── Asset (laser-tender Asset → Car maintenance): Full Car List from table car, the other tabs from the sheet copy ──
+  "tq-cars": def({
+    name: "tq-cars",
+    title: "Full Car List",
+    roles: ASSET_ROLES,
+    source: () => Prisma.sql`(
+      SELECT row_no AS "rowNo", car_number AS "carNumber", make_model AS "makeModel", used_by AS "usedBy", location, state_location AS "state",
+             vehicle_status AS "vehicleStatus", insurance_expiry AS "insuranceExpiry", road_tax_upto AS "roadTaxUpto", puc, all_docs_available AS "allDocs",
+             remarks, owner, insurer, policy_no AS "policyNo", reg_date AS "regDate", mfg_date AS "mfgDate", purchase_date AS "purchaseDate", vendor,
+             engine_no AS "engineNo", chassis_no AS "chassisNo"
+      FROM car) t`,
+    columns: [
+      hidden("rowNo"), text("carNumber", "Car number"), text("makeModel", "Make & model"), text("usedBy", "Used by"), text("location", "Location"), text("state", "State"),
+      text("vehicleStatus", "Vehicle status", { search: false }), text("insuranceExpiry", "Insurance expiry (own damage)", { search: false }),
+      text("roadTaxUpto", "Road tax paid upto", { search: false }), text("puc", "PUC", { search: false }), text("allDocs", "All docs available", { search: false }),
+      text("remarks", "Remarks"), text("owner", "Owner"), text("insurer", "Insurer"), text("policyNo", "Policy no"), text("regDate", "Reg. date", { search: false }),
+      text("mfgDate", "Mfg date", { search: false }), text("purchaseDate", "Date of purchase", { search: false }), text("vendor", "Vendor"), text("engineNo", "Engine no"),
+      text("chassisNo", "Chassis no"),
+    ],
+    defaultOrder: Prisma.sql`"rowNo" ASC`,
+    defaultSort: null,
+    tiebreak: Prisma.sql`"rowNo" ASC`,
+  }),
+  ...(Object.fromEntries(CAR_TABS.map((t) => [t.name, carTab(t)])) as Record<(typeof CAR_TABS)[number]["name"], RowsTableDef>),
+} satisfies Record<string, SqlTableDef | RowsTableDef>;

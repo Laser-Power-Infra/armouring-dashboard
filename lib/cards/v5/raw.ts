@@ -1,6 +1,7 @@
 // Part 3, Raw material, in the Card No. 3 layout (Production_Card_No3_HTML_Parts_1-8, 08-Dec-26): the issue plan as a
 // date × material grid in kg, which machine takes each material, then the RM store's daily issue list machine-wise.
 // Fixed wording is the issued card's; quantities come from the plan rows, names, labels and the stock-check time from R2.
+import { cardTitle } from "../data.ts";
 import { esc, kg, TO_CONFIRM } from "./html.ts";
 import type { Model } from "./model.ts";
 import { actionPanel, actionRef, b, C3, chunk, dd, doc, periodText, table, td, tr, type Col, type PageHead } from "./no3.ts";
@@ -105,5 +106,5 @@ export function renderRaw(m: Model): string {
     });
   }
 
-  return doc(m, `Raw material · Production Card No. ${m.issue.cardNo ?? "–"}`, { orient: "land", left: "Raw Material Issue", forWho: responsible, title: "", label: m.label("page:Raw material") }, bodies);
+  return doc(m, `Raw material · ${cardTitle(m.issue)}`, { orient: "land", left: "Raw Material Issue", forWho: responsible, title: "", label: m.label("page:Raw material") }, bodies);
 }

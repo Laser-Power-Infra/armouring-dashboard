@@ -50,6 +50,9 @@ export async function storeSnapshot(db: Db, data: SnapshotData, sfgPulledAt: str
   return snap.id;
 }
 
+/** How far back a new card version may take its SFG data from (user, 11-Dec-26: "a rolling window of 2 days"). */
+export const SFG_PICK_DAYS = 2;
+
 /** The inputs in force at `at`: the newest snapshot taken at or before it; null when none is that old. */
 export async function snapshotAt(db: Db, at: Date) {
   return db.sourceSnapshot.findFirst({ where: { takenAt: { lte: at } }, orderBy: { takenAt: "desc" } });

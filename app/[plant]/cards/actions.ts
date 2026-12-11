@@ -5,17 +5,22 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { actionDb, actionPlant } from "@/lib/plant-request";
 import { buildCards } from "@/lib/cards/load";
+import { SFG_PICK_DAYS } from "@/lib/cards/snapshot";
 import { noSources, PLANTS } from "@/lib/plants";
 
 /** Syncs every source table and stores a new version of the cards from that data. Returns the reason when it cannot. */
-export async function regenerateCards(_prev: string | null, note: string): Promise<string | null> {
+export async function regenerateCards(_prev: string | null, input: { note?: string; name?: string; sfgAt?: string | null }): Promise<string | null> {
   const db = await actionDb();
   const user = (await auth())?.user;
   if (!user) return "Sign in to make a new version of the cards.";
   const plant = await actionPlant();
   if (!PLANTS[plant].sources) return noSources(plant);
+  // A chosen SFG time must lie in the last SFG_PICK_DAYS days (a minute of clock slack ahead).
+  const sfgAt = input?.sfgAt ? new Date(input.sfgAt) : undefined;
+  if (sfgAt && (Number.isNaN(sfgAt.getTime()) || sfgAt.getTime() > Date.now() + 60_000 || sfgAt.getTime() < Date.now() - SFG_PICK_DAYS * 86_400_000))
+    return `Pick a time in the last ${SFG_PICK_DAYS} days.`;
   try {
-    await buildCards(db, { note: String(note ?? "").slice(0, 500), by: user.email ?? user.name ?? "signed-in user" });
+    await buildCards(db, { note: String(input?.note ?? "").slice(0, 500), name: String(input?.name ?? "").slice(0, 80), sfgAt, by: user.email ?? user.name ?? "signed-in user" });
   } catch (e) {
     // The sheets may still have been read and stored before the cards failed.
     changed();

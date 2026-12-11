@@ -2,9 +2,15 @@
 // Each page is one shared table (lib/tables/defs-tender.ts) at /enquiry/<slug> or /quotation/<slug>. No SQL here: the
 // navigation bundles this file into the browser.
 import type { IconName, SideItem } from "../nav.ts";
+import { rolesWith } from "../access/roles.ts";
 
-export type TenderStage = "enquiry" | "quotation";
-export type TenderPage = { slug: string; table: string; label: string; group: string; stage: TenderStage; icon: IconName; summary: string };
+/** Asset pages: the roles that may view everything (laser-tender kept them to its ASSET role and admins). */
+const ASSET = rolesWith("view.all");
+
+/** Each stage is a route: /enquiry, /quotation, /contract, /logistics, /asset. */
+export type TenderStage = "enquiry" | "quotation" | "contract" | "logistics" | "asset";
+export const TENDER_STAGES: readonly TenderStage[] = ["enquiry", "quotation", "contract", "logistics", "asset"];
+export type TenderPage = { slug: string; table: string; label: string; group: string; stage: TenderStage; icon: IconName; summary: string; /** Roles that may open it (lib/access/roles.ts); absent = any signed-in user. */ roles?: readonly string[] };
 
 export const TENDER_PAGES: TenderPage[] = [
   { slug: "enquiries", table: "tq-enquiries", label: "Enquiries", group: "Enquiry", stage: "enquiry", icon: "home",
@@ -53,13 +59,47 @@ export const TENDER_PAGES: TenderPage[] = [
     summary: "Past supplies by party and product (quantities and dates; never prices) for requirements that ask for supply records." },
   { slug: "performance", table: "tq-performance", label: "Performance history", group: "Supply and Performance", stage: "quotation", icon: "trophy",
     summary: "Performance certificates on record, by party and utility, with the supplies they cover." },
+  { slug: "sales-contract", table: "tq-sales-contract", label: "Sales contract", group: "Contract Execution", stage: "contract", icon: "file-signature",
+    summary: "Contracts and orders received, with their quantities, pending offers / DIs and dispatch balance." },
+  { slug: "pv", table: "tq-pv", label: "PV", group: "Contract Execution", stage: "contract", icon: "trophy",
+    summary: "Price variation for every docket with a PV clause: terms, base date, indices, calculated against the sheet." },
+  { slug: "erp-tenders", table: "tq-erp-tenders", label: "ERP tenders", group: "Reports", stage: "contract", icon: "file-text",
+    summary: "Tenders as recorded in ERP, newest first. Read from a copy of the Tender Dump sheet." },
+  { slug: "erp-quotations", table: "tq-erp-quotations", label: "ERP quotation lines", group: "Reports", stage: "contract", icon: "file-text",
+    summary: "Quotation lines as recorded in ERP, newest first. Read from a copy of the Tender Dump sheet." },
+  { slug: "erp-contracts", table: "tq-erp-contracts", label: "ERP contract lines", group: "Reports", stage: "contract", icon: "file-text",
+    summary: "Contract lines as recorded in ERP, newest first. Read from a copy of the Tender Dump sheet." },
+
+  { slug: "ready", table: "tq-log-ready", label: "Ready to ship", group: "Logistics", stage: "logistics", icon: "inbox",
+    summary: "DIs made but not yet invoiced: who books the truck, the requisition and FO for each, and gaps where Laser must book but no requisition or FO exists." },
+  { slug: "planning", table: "tq-log-planning", label: "Planning", group: "Logistics", stage: "logistics", icon: "calendar",
+    summary: "Truck requisitions to plan today: pending, no freight order yet, needed by tomorrow or earlier. From the truck requirement sheet." },
+  { slug: "preplan", table: "tq-log-preplan", label: "Pre-planning", group: "Logistics", stage: "logistics", icon: "layers",
+    summary: "Inspected stock with no DI yet: trucks to plan ahead before the DI arrives. Tentative. From the ERP copy." },
+  { slug: "deadlines", table: "tq-log-deadlines", label: "Booking deadlines", group: "Logistics", stage: "logistics", icon: "timer",
+    summary: "Open FOR contracts due from today: the date the truck is needed and the working day to book it by." },
+  { slug: "overdue", table: "tq-log-overdue", label: "Schedule overdue", group: "Logistics", stage: "logistics", icon: "help",
+    summary: "Open FOR contracts already past their schedule, by customer and age, with the last invoice and DI: to verify, not yet treated as backlog." },
+  { slug: "gaps", table: "tq-log-gaps", label: "Gap list (7 days)", group: "Logistics", stage: "logistics", icon: "message",
+    summary: "The Ready to ship gaps as saved each day for the last week, for the weekly review. Nothing is sent to anyone." },
+
+  ...([
+    ["cars", "tq-cars", "Full car list", "Every car: users, insurance, road tax, PUC, documents (Car Maintenance sheet)."],
+    ["new-service", "tq-car-new-service", "New service record", "Service record of the Car Maintenance sheet."],
+    ["old-service", "tq-car-old-service", "Old service record", "Old service jobs, with the 2021-22 jobs of Sheet4."],
+    ["service-cost", "tq-car-service-cost", "Service cost by year", "Service cost per car and year."],
+    ["car-problem", "tq-car-problem", "Car problem", "Problems noted per car."],
+    ["service-frequency", "tq-car-frequency", "Service frequency", "The old car register: last service, km, frequency."],
+    ["allotment", "tq-car-allotment", "Car allotment", "Who uses each car, by department."],
+    ["service-vendor", "tq-car-vendor", "Service vendor", "Service vendors per car."],
+  ] as const).map(([slug, table, label, summary]): TenderPage => ({ slug, table, label, group: "Car maintenance", stage: "asset", icon: "wrench", summary, roles: ASSET })),
 ];
 
 export const tenderPage = (stage: TenderStage, slug: string) => TENDER_PAGES.find((p) => p.stage === stage && p.slug === slug) ?? null;
 
 /** The sidebar of one stage's desk: its pages, grouped as in laser-tender. */
-export function tenderSide(stage: TenderStage): SideItem[] {
-  const pages = TENDER_PAGES.filter((p) => p.stage === stage);
+export function tenderSide(stage: TenderStage, role?: string | null): SideItem[] {
+  const pages = TENDER_PAGES.filter((p) => p.stage === stage && (role === undefined || !p.roles || (!!role && p.roles.includes(role))));
   const groups = [...new Set(pages.map((p) => p.group))];
   const item = (p: TenderPage): SideItem => ({ label: p.label, path: `/${stage}/${p.slug}`, icon: p.icon, abs: true });
   // The stage's own group is listed flat; every other group is one entry (opening its first page) with its pages under it.

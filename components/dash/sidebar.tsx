@@ -35,14 +35,33 @@ function setCollapsed(c: boolean) {
 /** Page-given additions to the sidebar entries, by entry path: a count, sub-items, or which is current. */
 export type SideExtra = Record<string, Partial<Pick<SideItem, "badge" | "count" | "children" | "href" | "current">>>;
 
-/**
- * The third level, as the tender executive dashboard's v2 sidebar (components/v2/shell/app-shell.tsx): icons, labels,
- * collapsible to an icon rail (Ctrl+B), sub-items. Drawn only on pages whose sub-tab has entries (lib/nav.ts sideFor);
- * the page then moves right by the sidebar's width (globals.css, body:has(#side-nav)).
- */
-export function Sidebar({ plant, query = "", extra = {}, items: own }: { plant: PlantId; query?: string; extra?: SideExtra; items?: SideItem[] }) {
+/** The sidebar's entries for the page shown, with the page's additions; `own` (a page's views) go under its entry. */
+function useItems(plant: PlantId, extra: SideExtra, own?: SideItem[]) {
   const pathname = usePathname();
   const search = useSearchParams();
+  const on = (i: SideItem) => i.current ?? sideActive(plant, pathname, search, i);
+  const add = (i: SideItem): SideItem => ({ ...i, ...extra[i.path], children: (extra[i.path]?.children ?? i.children)?.map(add) });
+  let items = sideFor(plant, pathname)?.map(add) ?? null;
+  if (own?.length) {
+    // The views hang under the deepest entry shown: the sub-tab when the sub-process has sub-tabs, else the sub-process.
+    const top = items?.find((i) => on(i) || i.children?.some(on));
+    const sub = top?.children?.find(on);
+    const at = sub ?? top;
+    const put = (i: SideItem): SideItem => (i === at ? { ...i, children: own, current: false } : { ...i, children: i.children?.map(put) });
+    items = items ? items.map(put) : own;
+  }
+  return { items, on };
+}
+
+/** A sidebar entry or a page tab is shown, or holds the page shown. */
+const holds = (on: (i: SideItem) => boolean, i: SideItem): boolean => on(i) || !!i.children?.some((c) => holds(on, c));
+
+/**
+ * Level 2 (lib/nav.ts), as the tender executive dashboard's v2 sidebar (components/v2/shell/app-shell.tsx): the stage's
+ * sub-processes with their sub-tabs under them; icons, collapsible to an icon rail (Ctrl+B). Anything deeper is a tab row
+ * on the page (PageTabs). The page moves right by the sidebar's width (globals.css, body:has(#side-nav)).
+ */
+export function Sidebar({ plant, query = "", extra = {}, items: own }: { plant: PlantId; query?: string; extra?: SideExtra; items?: SideItem[] }) {
   const collapsed = useCollapsed();
   // Ctrl+B / Cmd+B collapses and expands, as in the tender dashboard.
   useEffect(() => {
@@ -55,12 +74,9 @@ export function Sidebar({ plant, query = "", extra = {}, items: own }: { plant: 
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);
-  const items = sideFor(plant, pathname) ?? (own?.length ? own : null);
+  const { items, on } = useItems(plant, extra, own);
   if (!items) return null;
-  const withExtra = (i: SideItem): SideItem => ({ ...i, ...extra[i.path] });
-  // The chosen card version stays chosen across the card pages.
-  const href = (i: SideItem) => i.href ?? `${pathOf(plant, i)}${i.path.startsWith("/cards") ? query : ""}`;
-  const on = (i: SideItem) => i.current ?? sideActive(plant, pathname, search, i);
+  const href = linkOf(plant, query);
   return (
     <aside
       id="side-nav"
@@ -69,7 +85,7 @@ export function Sidebar({ plant, query = "", extra = {}, items: own }: { plant: 
       <nav aria-label="Pages" className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
         <ul className="flex flex-col gap-px">
           {items.map((i) => (
-            <Entry key={i.href ?? i.path} item={withExtra(i)} href={href} on={on} collapsed={collapsed} />
+            <Entry key={i.href ?? i.path} item={i} href={href} on={on} collapsed={collapsed} />
           ))}
         </ul>
       </nav>
@@ -89,12 +105,53 @@ export function Sidebar({ plant, query = "", extra = {}, items: own }: { plant: 
   );
 }
 
+// The chosen card version stays chosen across the card pages.
+const linkOf = (plant: PlantId, query: string) => (i: SideItem) => i.href ?? `${pathOf(plant, i)}${i.path.startsWith("/cards") ? query : ""}`;
+
+/** Level 3: the shown sub-tab's own pages as a tab row on the page, and a second row for the shown tab's own pages. */
+export function PageTabs({ plant, query = "", extra = {}, items: own }: { plant: PlantId; query?: string; extra?: SideExtra; items?: SideItem[] }) {
+  const { items, on } = useItems(plant, extra, own);
+  const href = linkOf(plant, query);
+  const rows: SideItem[][] = [];
+  let level = items?.find((i) => holds(on, i))?.children?.find((i) => holds(on, i))?.children;
+  while (level?.length && rows.length < 2) {
+    rows.push(level);
+    level = level.find((i) => holds(on, i))?.children;
+  }
+  if (!rows.length) return null;
+  return (
+    <div className="border-b border-line-2 bg-surface px-4 sm:px-6 print:hidden">
+      {rows.map((row, n) => (
+        <nav key={n} aria-label={n ? "Sections" : "Pages"} className={cn("flex items-center gap-1 overflow-x-auto py-1.5", n > 0 && "border-t border-line-2")}>
+          {row.map((i) => {
+            const active = holds(on, i);
+            return (
+              <Link
+                key={i.href ?? `${i.path}${i.label}`}
+                href={href(i)}
+                aria-current={on(i) ? "page" : undefined}
+                className={cn("press ease-move inline-flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-md", active ? "bg-accent-soft font-medium text-accent-ink" : "text-ink-2 hover:bg-hover")}
+              >
+                {i.label}
+                {!!i.badge && <span className="num inline-flex min-w-5 items-center justify-center rounded-full bg-bad px-1.5 text-3xs font-semibold text-white">{i.badge}</span>}
+                {i.count !== undefined && !i.badge && <span className="num text-sm text-ink-3">{i.count.toLocaleString("en-IN")}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+      ))}
+    </div>
+  );
+}
+
 function Entry({ item, href, on, collapsed, depth = 0 }: { item: SideItem; href: (i: SideItem) => string; on: (i: SideItem) => boolean; collapsed: boolean; depth?: number }) {
-  const active = on(item);
-  const childOn = !!item.children?.some(on);
+  // A sub-tab whose own page is shown (a tab of PageTabs) stays marked.
+  const active = depth > 0 ? holds(on, item) : on(item);
+  const childOn = !active && holds(on, item);
   const [open, setOpen] = useState(active || childOn);
   const Icon = item.icon ? ICONS[item.icon] : null;
-  const kids = item.children?.length ? item.children : null;
+  // Sub-tabs show under their sub-process; their own pages are the page's tab row (PageTabs).
+  const kids = depth === 0 && item.children?.length ? item.children : null;
   return (
     <li>
       <div className="flex items-center">

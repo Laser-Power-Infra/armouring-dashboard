@@ -285,6 +285,7 @@ model CardIssue {
   drumProblem   String? @map("drum_problem") // why Cards 3 and 4 could not be built, if so
   fingerprint   String? // hash of what was built: a scheduled run stores no new revision when it is unchanged
   cardNo        Int?      @unique @map("card_no") // Card 1 guide v4: "Production Card No. n"; null on issues before v4
+  cardName      String?   @map("card_name") // the name the issuer gave this version (user, 11-Dec-26); printed instead of "Production Card No. n"
   periodEnd     DateTime? @map("period_end") @db.Date // last day with a planned job
   rulesVersion  Int?      @map("rules_version") // card1_rules version the plan used
   bottleneck    String? // slowest step: the candidate machine with the most machine-days of work

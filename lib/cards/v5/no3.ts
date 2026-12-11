@@ -2,6 +2,7 @@
 // shares, and its page parts – running head, "For:" bar, title, pill, tiles, ACTION REQUIRED panel and tables.
 // The issued files are fixed-size sheets cut by hand; here a page is a sheet that may grow, and long tables are cut by
 // a row count (`chunk`), so nothing is ever clipped.
+import { cardTitle } from "../data.ts";
 import { ddMonYy } from "../calendar.ts";
 import { esc, type Action } from "./html.ts";
 import type { Model } from "./model.ts";
@@ -126,7 +127,7 @@ export const runheadRight = (m: Model) => {
 /** One sheet. `no` of `total` are the card's own page numbers. */
 export function page(m: Model, h: PageHead, no: number, total: number, body: string) {
   return `<section class="page ${h.orient ?? "land"}">${m.issue.review ? `<div class="wm">${esc(m.watermark)}</div>` : ""}
-<header class="runhead"><span>${esc(h.left)} · Production Card No. ${m.issue.cardNo ?? "–"} · Page ${no} of ${total}</span><span>${runheadRight(m)}</span></header>
+<header class="runhead"><span>${esc(h.left)} · ${cardTitle(m.issue)} · Page ${no} of ${total}</span><span>${runheadRight(m)}</span></header>
 <div class="forbar">For: ${esc(h.forWho)}</div>
 <h1>${b(h.title)}</h1>
 ${sub(h.sub ?? periodText(m))}

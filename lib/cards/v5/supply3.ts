@@ -3,6 +3,7 @@
 // Printed from what the dashboard stores: need = the issue's plan rows × ERP BOM, stock = the ERP RM balance of the
 // issue's source snapshot. Physical count, GRN, consumption, transfers, in transit, material source and the steel lorry
 // schedule have no source here: their cells print "to confirm" and the lorry tables are left out with a line saying so.
+import { cardTitle } from "../data.ts";
 import type { PrismaClient } from "../../generated/prisma/client.ts";
 import type { DrumNeedRow, PlanRow } from "../sheet.ts";
 import type { Tables } from "../sources.ts";
@@ -145,7 +146,6 @@ const drumGroups = (input: SupplyInput) => {
 /** The "Raw Material Supply Plan" card: summary of need, stock and short, the short items day by day, FG drums. */
 export function renderSupplyPlan(m: Model, input: SupplyInput): string {
   const rows = supplyRows(m, input);
-  const card = m.issue.cardNo ?? "–";
   const supply = m.owner("RM_SUPPLY"), approve = m.owner("RM_APPROVE");
   const sumPages = chunk(rows, 28);
 
@@ -211,11 +211,11 @@ export function renderSupplyPlan(m: Model, input: SupplyInput): string {
     left: "Raw Material Supply Plan – summary",
     forWho: `Responsible: ${m.owner("RM_RESPONSIBLE")} | ${approve} · Stores`,
     title: "Raw material supply plan",
-    sub: `${periodText(m)} · stock = ERP balance ${stockOn(input)} · need = Production Card No. ${card} × ERP BOM`,
+    sub: `${periodText(m)} · stock = ERP balance ${stockOn(input)} · need = ${cardTitle(m.issue)} × ERP BOM`,
     label: `FOR ACTION – ${supply} · RM store`,
   };
   const other: Partial<PageHead> = { left: "Raw Material Supply Plan – short items", forWho: `Responsible: ${m.owner("RM_RESPONSIBLE")} | RM store`, title: "Short items · FG drums", sub: "Short = need so far − ERP stock, on the day of use · arrive by = used on − lead days: steel 7, Poly Park material 4, other short items 4 (MD 08-Dec-26)", label: `FOR ACTION – ${supply}` };
-  return doc(m, `Raw Material Supply Plan · Production Card No. ${card}`, head, [
+  return doc(m, `Raw Material Supply Plan · ${cardTitle(m.issue)}`, head, [
     ...sumPages.map((list, i) => `${i ? actionRef(1) : actionPanel(actions)}${summary(list)}`),
     ...shortPages.map((list, i) => ({ head: other, body: `${actionRef(1)}${h2(`Short items – day by day${i ? " (continued)" : ""}`)}${shortTable(list)}${i === shortPages.length - 1 ? drums + notConnected : ""}` })),
   ]);
@@ -279,7 +279,7 @@ export function renderRmj(m: Model, input: SupplyInput, material: string): strin
   const itemHead: Partial<PageHead> = { left: `${name} – item-wise`, title: `${name} – item-wise (justification)`, sub: "kg = planned qty × ERP BOM kg/km" };
   const midPages = machinesFirst ? [] : ((more.length ? more : [null]) as (string[] | null)[]);
   const itemPage = 1 + midPages.length + 1;
-  return doc(m, `${name} · Requirement Justification · Production Card No. ${m.issue.cardNo ?? "–"}`, head, [
+  return doc(m, `${name} · Requirement Justification · ${cardTitle(m.issue)}`, head, [
     first,
     ...midPages.map((list, i, all) => `${actionRef(1)}${list ? `${h2("Date-wise (kg) (continued)")}${dayTable(list)}` : ""}${i === all.length - 1 ? machines : ""}`),
     ...jobPages.map((lines, i) => ({ head: itemHead, body: `${i ? actionRef(itemPage) : actions}${jobs(lines)}` })),
@@ -335,7 +335,7 @@ function renderDrums(m: Model, input: SupplyInput, check: string, approve: strin
     );
   const dayPages = chunk([...byDay.keys()].sort(), 45), orderPages = chunk(orders, 30);
   const head: PageHead = { orient: "port", left: "FG Drums – Requirement Justification", forWho: approve, title: "FG drums – requirement", sub: "Raw Material Requirement Justification", label: `FOR ACTION – ${[...new Set([check, ...(open.size ? [fix] : []), approve])].join(" · ")}` };
-  return doc(m, `FG drums · Requirement Justification · Production Card No. ${m.issue.cardNo ?? "–"}`, head, [
+  return doc(m, `FG drums · Requirement Justification · ${cardTitle(m.issue)}`, head, [
     page1,
     ...dayPages.map((days) => ({ head: { left: "FG Drums – date-wise", title: "FG drums – date-wise", sub: "Drums on the day of use · drum size-wise" }, body: `${actionRef(1)}${grid(days)}` })),
     ...orderPages.map((list) => ({ head: { left: "FG Drums – order-wise", title: "FG drums – order-wise (justification)", sub: "Drums as on the Drum Requirement card · packing length from the plan row" }, body: `${actionRef(1)}${orderTable(list)}` })),

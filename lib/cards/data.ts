@@ -7,7 +7,7 @@ import { latestRules, RulesSchema } from "./rules.ts";
 import type { Day, DrumAssemblyRow, DrumNeedRow, DrumStockRow, Feed, LabourRow, PlanRow, SpareRow } from "./sheet.ts";
 
 export type Issue = { id: number; version: string; issueDate: Day; rev: number; d0: Day; loadedAt: Date; /** Set on issues built in the app. */ s8PulledAt: string | null; notPlanned: string[]; prevIssueId: number | null; issueNote: string; /** Not confirmed yet: every page prints the review mark. */ review: boolean; rosterName: string | null; labourProblem: string | null; drumProblem: string | null;
-  /** Card 1 guide v4; null on issues made before it. */ cardNo: number | null; periodEnd: Day | null; rulesVersion: number | null; bottleneck: string | null; /** Off days with a note (no job line). */ halts?: Halt[];
+  /** Card 1 guide v4; null on issues made before it. */ cardNo: number | null; /** The issuer's name for it; null = "Production Card No. n". */ cardName?: string | null; periodEnd: Day | null; rulesVersion: number | null; bottleneck: string | null; /** Off days with a note (no job line). */ halts?: Halt[];
   /** Card No. 3 cover checks; null on issues built before them. */ checks?: No3Checks | null };
 
 type Db = Pick<PrismaClient, "cardIssue" | "cardPlan" | "cardLabour" | "cardSpareMen" | "cardDrumNeed" | "cardDrumAssembly" | "cardDrumStock">;
@@ -18,13 +18,15 @@ const order = { orderBy: { rowNo: "asc" } } as const;
 export const issueName = (i: Pick<Issue, "issueDate" | "rev"> & { checks?: Issue["checks"] }) => `${ddMonYy(i.issueDate)} / Rev ${i.rev}${i.checks?.withdrawn ? " – WITHDRAWN" : ""}`;
 /** The withdrawn mark of a card taken back, else null. */
 export const withdrawnText = (i: { checks?: Issue["checks"] }) => (i.checks?.withdrawn ? `WITHDRAWN – ${i.checks.withdrawn.why}` : null);
+/** What the cards print as their title: the issuer's name for the version, else "Production Card No. n". */
+export const cardTitle = (i: Pick<Issue, "cardNo" | "cardName">) => i.cardName || `Production Card No. ${i.cardNo ?? "–"}`;
 /** The text in the version box of every card page. */
 export const versionLabel = (i: Pick<Issue, "issueDate" | "rev">) => `VERSION ${issueName(i)}`;
 
 /** Every stored issue, newest first. */
 export async function getIssues(db: Db): Promise<Issue[]> {
   const rows = await db.cardIssue.findMany({ orderBy: [{ issueDate: "desc" }, { rev: "desc" }] });
-  return rows.map((r) => ({ id: r.id, version: r.version, issueDate: day(r.issueDate), rev: r.rev, d0: day(r.d0), loadedAt: r.loadedAt, s8PulledAt: r.s8PulledAt, notPlanned: r.notPlanned, prevIssueId: r.prevIssueId, issueNote: r.issueNote, review: r.review, rosterName: r.rosterName, labourProblem: r.labourProblem, drumProblem: r.drumProblem, cardNo: r.cardNo, periodEnd: r.periodEnd ? day(r.periodEnd) : null, rulesVersion: r.rulesVersion, bottleneck: r.bottleneck, halts: (r.halts as Halt[] | null) ?? [], checks: (r.checks as No3Checks | null) ?? null }));
+  return rows.map((r) => ({ id: r.id, version: r.version, issueDate: day(r.issueDate), rev: r.rev, d0: day(r.d0), loadedAt: r.loadedAt, s8PulledAt: r.s8PulledAt, notPlanned: r.notPlanned, prevIssueId: r.prevIssueId, issueNote: r.issueNote, review: r.review, rosterName: r.rosterName, labourProblem: r.labourProblem, drumProblem: r.drumProblem, cardNo: r.cardNo, cardName: r.cardName, periodEnd: r.periodEnd ? day(r.periodEnd) : null, rulesVersion: r.rulesVersion, bottleneck: r.bottleneck, halts: (r.halts as Halt[] | null) ?? [], checks: (r.checks as No3Checks | null) ?? null }));
 }
 
 export async function getCardPlan(db: Db, issueId: number): Promise<PlanRow[]> {

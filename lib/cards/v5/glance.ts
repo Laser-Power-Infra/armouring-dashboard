@@ -1,5 +1,6 @@
 // Card 2 of 8 – All machines at a glance, in the Card No. 3 layout (2_KGP_All_Machines_at_a_Glance_Card_No3, 08-Dec-26):
 // the actions and every machine, then the shifts each working machine runs per day, for labour planning.
+import { cardTitle } from "../data.ts";
 import { esc, TO_CONFIRM, type Action } from "./html.ts";
 import type { MachineView, Model, Shift } from "./model.ts";
 import { actionPanel, actionRef, b, C3, chunk, dd, doc, h2, sub, table, td, tr, type PageHead } from "./no3.ts";
@@ -67,5 +68,5 @@ export function renderGlance(m: Model): string {
     ...grids.slice(share ? 1 : 0).map((g, i) => actionRef(1) + (!share && i === 0 ? gridHead : "") + g),
   ];
   const head: PageHead = { left: "All machines at a glance", forWho: responsible(m), title: "All machines at a glance", label: m.label("page:All machines at a glance") };
-  return doc(m, `All machines at a glance – Production Card No. ${m.issue.cardNo ?? "–"}`, head, bodies);
+  return doc(m, `All machines at a glance – ${cardTitle(m.issue)}`, head, bodies);
 }

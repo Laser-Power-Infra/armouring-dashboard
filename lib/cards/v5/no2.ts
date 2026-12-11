@@ -1,6 +1,7 @@
 // Parts 4–8 in the Card No. 3 layout (Production_Card_No3_HTML_Parts_1-8, 08-Dec-26): per section the process-head card,
 // one machine card per working machine and the inspection card. Fixed wording is kept as issued; every value comes from
 // the stored issue (plan rows, men) and the R2 tables (sections, machines, rates, labels, owners).
+import { cardTitle } from "../data.ts";
 import type { PlanRow } from "../sheet.ts";
 import { CHECKS } from "./checks.ts";
 import { embossingText } from "../embossing.ts";
@@ -159,7 +160,7 @@ export function renderSectionHead(m: Model, no: number): string {
 
   return doc(
     m,
-    `${s.title} · Production Card No. ${m.issue.cardNo ?? "–"}`,
+    `${s.title} · ${cardTitle(m.issue)}`,
     { left: s.title, forWho: `Responsible: ${responsible} | ${people(m, s)}`, title: `${s.title} – section card`, label: `FOR ACTION – ${responsible} · shift supervisors` },
     flow(actionPanel(acts), 17 + acts.length * 22, [machines, dateWise, itemWise]),
   );
@@ -172,7 +173,7 @@ function sheets(m: Model, fileTitle: string, list: Sheet[]) {
   const right = runheadRight(m);
   const pages = list.map(
     (p, i) => `<section class="page port">${m.issue.review ? `<div class="wm">${esc(m.watermark)}</div>` : ""}
-<header class="runhead" style="font-size:7.6pt;gap:6pt"><span>${esc(p.left)} · Production Card No. ${m.issue.cardNo ?? "–"} · Page ${i + 1} of ${list.length}</span><span>${right}</span></header>
+<header class="runhead" style="font-size:7.6pt;gap:6pt"><span>${esc(p.left)} · ${cardTitle(m.issue)} · Page ${i + 1} of ${list.length}</span><span>${right}</span></header>
 <div class="bar ctr" style="background:${C3.orange};font-size:11.5pt;padding:5pt 6pt">For: ${esc(p.forWho)}</div>
 <div class="tiles" style="float:right;margin:6pt 0 0"><div class="tile big" style="font-size:16pt;padding:3pt 10pt;border-color:${p.tileColour ?? C3.navy}"><div class="val">${p.tile}</div></div></div>
 <h1 style="font-size:19.5pt">${b(p.title)}</h1>
@@ -258,7 +259,7 @@ export function renderMachineCard(m: Model, no: number, name: string): string {
       ].join("\n"),
     };
   });
-  return sheets(m, `${mv.name} · Machine Card · Production Card No. ${m.issue.cardNo ?? "–"}`, list);
+  return sheets(m, `${mv.name} · Machine Card · ${cardTitle(m.issue)}`, list);
 }
 
 // ---- 3 For inspection ----
@@ -341,7 +342,7 @@ export function renderInspection(m: Model, no: number): string {
       ].join("\n"),
     };
   });
-  return sheets(m, `Inspection Card · ${s.title} · Production Card No. ${m.issue.cardNo ?? "–"}`, list);
+  return sheets(m, `Inspection Card · ${s.title} · ${cardTitle(m.issue)}`, list);
 }
 
 const ddMon = (d: string) => `${+d.slice(8)}${MON[+d.slice(5, 7) - 1]}`;

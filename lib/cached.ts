@@ -4,6 +4,7 @@
 import { cacheLife, cacheTag, refresh, revalidateTag, updateTag } from "next/cache";
 import { dbFor } from "@/lib/db";
 import type { PlantId } from "@/lib/plants";
+import { SFG_PICK_DAYS } from "@/lib/cards/snapshot";
 import { getCard1Extras, getCardPlan, getDrums, getIssues, getLabour } from "@/lib/cards/data";
 import { getCards5 } from "@/lib/cards/v5/data";
 import { loadSupplyInput } from "@/lib/cards/v5/supply3";
@@ -35,6 +36,15 @@ export async function clubData(plant: PlantId) {
   const db = dbFor(plant);
   const [club, prev] = await Promise.all([loadClub(db), prevEtas(db, plantToday())]);
   return { ...club, prev };
+}
+
+/** The SFG data stored in the last 2 days (SFG_PICK_DAYS), newest first: the times a new card version can be planned from. */
+export async function cachedSnapshots(plant: PlantId) {
+  "use cache: remote";
+  life();
+  const since = new Date(Date.now() - SFG_PICK_DAYS * 86_400_000);
+  const rows = await dbFor(plant).sourceSnapshot.findMany({ where: { lastSeenAt: { gte: since } }, select: { id: true, takenAt: true, lastSeenAt: true, sfgPulledAt: true }, orderBy: { takenAt: "desc" } });
+  return rows.map((r) => ({ id: r.id, takenAt: r.takenAt.toISOString(), lastSeenAt: r.lastSeenAt.toISOString(), sfgPulledAt: r.sfgPulledAt }));
 }
 
 /** Orders waiting for the MD's decision: in no lot, not held, not given from stock, with work left at Kharagpur. */

@@ -1,7 +1,7 @@
-// The app's navigation (user, 09/10-Dec-26). Level 1: the order's 8 stages; level 2: each stage's sub-tabs (both in the
-// blue top bar); level 3: the sidebar, shown only on sub-tabs that have pages of their own (tender v2 sidebar: icons,
-// labels, collapsible, sub-items). Every page the app had is reachable; nothing was removed. Paths are under /<plant>
-// unless `abs` (Business Flow and admin pages are company-wide). Production carries the plant picker.
+// The app's navigation (user, 11-Dec-26: "business flow is the top navbar, sidebar is the sub process"). Level 1, the blue
+// top bar: the order's 8 stages (the Business Flow). Level 2, the sidebar: the stage's sub-processes, each with its own
+// sub-tabs under it. Level 3, a tab row on the page itself (components/dash/sidebar.tsx PageTabs): a sub-tab's own pages.
+// A page is listed once. Paths are under /<plant> unless `abs` (Business Flow and admin pages are company-wide).
 import { PLANTS, type PlantId } from "./plants.ts";
 import { tenderSide } from "./tender/pages.ts";
 
@@ -30,7 +30,7 @@ export type SideItem = {
   current?: boolean;
   children?: SideItem[];
 };
-export type SubTab = { label: string; path: string; /** Only this page, not the pages under it. */ exact?: boolean; abs?: boolean; side?: SideItem[] };
+export type SubTab = { label: string; path: string; icon?: IconName; /** Only this page, not the pages under it. */ exact?: boolean; abs?: boolean; side?: SideItem[] };
 export type Stage = { key: string; label: string; subs: SubTab[] };
 
 const CARDS_SIDE: SideItem[] = [
@@ -46,14 +46,12 @@ const CLUB_SIDE: SideItem[] = [
   { label: "Lots & orders", path: "/club-run/lots", icon: "layers" },
   { label: "Rules", path: "/club-run/rules", icon: "book" },
 ];
+/** The Business Flow overview pages; each stage's own flow page is in that stage. */
 const FLOW_SIDE: SideItem[] = [
   { label: "Flow home", path: "/flow", icon: "home", abs: true, exact: true },
   { label: "Profit by order", path: "/flow/profit", icon: "trophy", abs: true },
   { label: "Response time", path: "/flow/response", icon: "timer", abs: true },
   { label: "Who holds what", path: "/flow/accountability", icon: "user-check", abs: true },
-  { label: "Enquiries", path: "/flow/enquiries", icon: "mail", abs: true },
-  { label: "Quotations", path: "/flow/quotations", icon: "file-signature", abs: true },
-  { label: "Contracts", path: "/flow/contracts", icon: "card", abs: true },
 ];
 /** Admin pages (signed-in admins only, proxy.ts): no stage, just the sidebar. */
 const ADMIN_SIDE: SideItem[] = [
@@ -63,51 +61,55 @@ const ADMIN_SIDE: SideItem[] = [
   { label: "Usage log", path: "/admin/usage", icon: "history", abs: true },
 ];
 
-const flow = (label: string, path: string): SubTab => ({ label, path, abs: true, side: FLOW_SIDE });
+const flow = (label: string, path: string): SubTab => ({ label, path, abs: true, icon: "trophy" });
 
 /** The stages for one plant: Production lists that plant's own extra pages too. */
 export const stages = (plant: PlantId): Stage[] => [
-  { key: "enquiry", label: "1 Enquiry", subs: [{ label: "Enquiry desk", path: "/enquiry", abs: true, side: tenderSide("enquiry") }, flow("Enquiries", "/flow/enquiries"), { label: "Order mails", path: "/factory/mails" }] },
-  { key: "quotation", label: "2 Quotation", subs: [{ label: "Quotation desk", path: "/quotation", abs: true, side: tenderSide("quotation") }, flow("Quotations", "/flow/quotations"), { label: "Cost", path: "/factory/cost" }] },
+  { key: "enquiry", label: "1 Enquiry", subs: [{ label: "Enquiry desk", path: "/enquiry", abs: true, icon: "inbox", side: tenderSide("enquiry") }, flow("Enquiry flow", "/flow/enquiries"), { label: "Order mails", path: "/factory/mails", icon: "mail" }] },
+  { key: "quotation", label: "2 Quotation", subs: [{ label: "Quotation desk", path: "/quotation", abs: true, icon: "file-signature", side: tenderSide("quotation") }, flow("Quotation flow", "/flow/quotations"), { label: "Stage cost", path: "/factory/cost", icon: "trophy" }] },
   {
     key: "contract",
     label: "3 Contract",
     subs: [
-      flow("Contracts", "/flow/contracts"),
-      { label: "Orders", path: "/factory/orders" },
-      { label: "Ordered items", path: "/factory/items" },
-      { label: "Drawings", path: "/factory/drawings" },
-      flow("Business Flow", "/flow"),
+      { label: "Contract desk", path: "/contract", abs: true, icon: "file-signature", side: tenderSide("contract") },
+      flow("Contract flow", "/flow/contracts"),
+      { label: "Orders", path: "/factory/orders", icon: "card" },
+      { label: "Ordered items", path: "/factory/items", icon: "layers" },
+      { label: "Drawings", path: "/factory/drawings", icon: "file-text" },
     ],
   },
   {
     key: "mc",
     label: "4 MC",
     subs: [
-      { label: "MC to production order", path: "/factory/mc" },
-      { label: "BOM checks", path: "/factory/bom" },
+      { label: "MC to production order", path: "/factory/mc", icon: "file-text" },
+      { label: "BOM checks", path: "/factory/bom", icon: "book" },
     ],
   },
   {
     key: "production",
     label: "5 Production",
     subs: [
-      { label: "Cards", path: "/cards", side: CARDS_SIDE },
-      { label: "Club & Run", path: "/club-run", side: CLUB_SIDE },
-      { label: "PPC", path: "/ppc" },
-      ...PLANTS[plant].extraTabs,
-      { label: "Material in", path: "/factory/material" },
-      { label: "Steel to bobbin", path: "/factory/steel" },
-      { label: "Factory home", path: "/factory", exact: true },
+      { label: "Cards", path: "/cards", icon: "card", side: CARDS_SIDE },
+      { label: "Club & Run", path: "/club-run", icon: "calendar", side: CLUB_SIDE },
+      { label: "PPC", path: "/ppc", icon: "layers" },
+      ...PLANTS[plant].extraTabs.map((t) => ({ icon: "factory" as const, ...t })),
+      { label: "Material in", path: "/factory/material", icon: "inbox" },
+      { label: "Steel to bobbin", path: "/factory/steel", icon: "cylinder" },
+      { label: "Factory home", path: "/factory", icon: "home", exact: true },
     ],
   },
-  { key: "nomination", label: "6 Nomination", subs: [{ label: "Cut-section", path: "/factory/samples" }] },
-  { key: "inspection", label: "7 Inspection offer", subs: [{ label: "Offers to raise", path: "/factory/offers" }] },
-  { key: "dispatch", label: "8 Dispatch instruction", subs: [{ label: "Inspection to DI", path: "/factory/di" }] },
+  { key: "nomination", label: "6 Nomination", subs: [{ label: "Cut-section", path: "/factory/samples", icon: "layers" }] },
+  { key: "inspection", label: "7 Inspection offer", subs: [{ label: "Offers to raise", path: "/factory/offers", icon: "user-check" }] },
+  { key: "dispatch", label: "8 Dispatch instruction", subs: [{ label: "Inspection to DI", path: "/factory/di", icon: "file-text" }, { label: "Logistics", path: "/logistics", abs: true, icon: "calendar", side: tenderSide("logistics") }] },
 ];
 
-/** Pages outside the stages, at the right end of the stage row. */
-export const SIDE_TABS: SubTab[] = [{ label: "Connectors", path: "/connectors" }];
+/** Pages outside the stages, at the right end of the stage row; their sidebar is their own pages. */
+export const SIDE_TABS: SubTab[] = [
+  { label: "Flow overview", path: "/flow", abs: true, side: FLOW_SIDE },
+  { label: "Asset", path: "/asset", abs: true, side: tenderSide("asset") },
+  { label: "Connectors", path: "/connectors" },
+];
 
 type Place = { path: string; abs?: boolean; exact?: boolean };
 const under = (at: string, path: string, exact?: boolean) => (exact ? at === path : at === path || at.startsWith(`${path}/`));
@@ -124,10 +126,15 @@ export function locate(plant: PlantId, pathname: string): { stage: Stage | null;
   return best ?? { stage: null, sub: null };
 }
 
-/** The sidebar entries for a path, or null when its page has none (then no sidebar is drawn). */
+/** The right-end tab a path belongs to, when no stage holds it (/flow/enquiries is stage 1, /flow/profit the overview). */
+export const sideTabOf = (plant: PlantId, pathname: string) => (locate(plant, pathname).stage ? null : SIDE_TABS.find((t) => matches(plant, pathname, t)) ?? null);
+
+/** The sidebar for a path: the stage's sub-processes with their sub-tabs under them, or null (no sidebar drawn). */
 export function sideFor(plant: PlantId, pathname: string): SideItem[] | null {
   if (pathname.startsWith("/admin")) return ADMIN_SIDE;
-  return locate(plant, pathname).sub?.side ?? null;
+  const { stage } = locate(plant, pathname);
+  if (stage) return stage.subs.map(({ side, ...s }) => ({ ...s, children: side }));
+  return sideTabOf(plant, pathname)?.side ?? null;
 }
 
 /** Is a sidebar entry the page shown? Entries with `query` need those params too; the longest path wins among siblings. */
