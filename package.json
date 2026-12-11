@@ -15,6 +15,7 @@
     "sync:dhulagori": "node scripts/dhulagori-sync.ts",
     "sync:polypark": "node scripts/polypark-club-sync.ts",
     "flow:sync": "node scripts/flow-sync.ts",
+    "tender:copy": "node scripts/tender-copy.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -3,6 +3,7 @@
 // labels, collapsible, sub-items). Every page the app had is reachable; nothing was removed. Paths are under /<plant>
 // unless `abs` (Business Flow and admin pages are company-wide). Production carries the plant picker.
 import { PLANTS, type PlantId } from "./plants.ts";
+import { tenderSide } from "./tender/pages.ts";
 
 /** Icon names the sidebar knows (components/dash/sidebar.tsx maps them to lucide icons). */
 export type IconName =
@@ -66,8 +67,8 @@ const flow = (label: string, path: string): SubTab => ({ label, path, abs: true,
 
 /** The stages for one plant: Production lists that plant's own extra pages too. */
 export const stages = (plant: PlantId): Stage[] => [
-  { key: "enquiry", label: "1 Enquiry", subs: [flow("Enquiries", "/flow/enquiries"), { label: "Order mails", path: "/factory/mails" }] },
-  { key: "quotation", label: "2 Quotation", subs: [flow("Quotations", "/flow/quotations"), { label: "Cost", path: "/factory/cost" }] },
+  { key: "enquiry", label: "1 Enquiry", subs: [{ label: "Enquiry desk", path: "/enquiry", abs: true, side: tenderSide("enquiry") }, flow("Enquiries", "/flow/enquiries"), { label: "Order mails", path: "/factory/mails" }] },
+  { key: "quotation", label: "2 Quotation", subs: [{ label: "Quotation desk", path: "/quotation", abs: true, side: tenderSide("quotation") }, flow("Quotations", "/flow/quotations"), { label: "Cost", path: "/factory/cost" }] },
   {
     key: "contract",
     label: "3 Contract",
