@@ -292,7 +292,7 @@ export function planCard3(t: Tables, d0: Day, r: Rules, sfgAsOf: string, routes:
   const all = cardRows(plan, input, d0, group);
   const halts: Halt[] = all.filter((x) => x.feedStatus === "halt").map((x) => ({ machine: x.machine, day: x.day, note: "Changeover halt", detail: "33 / 11 kV change – 1-day halt (MD)" }));
   const rows = all.filter((x) => x.feedStatus !== "halt").map((x, i) => ({ ...x, rowNo: i + 1 }));
-  if (plan.ms11) {
+  if (plan.ms11 && !plan.dec11) {
     confirm("MS-11 full / MS-11 split / MS-19 capacity – MS-11 planned at 7 core km a shift – Praveen to confirm");
     if (plan.ms11.mode !== "MS-11 single") confirm(`37-wire need ${plan.ms11.need37} core km a day is above 14 – MS-19 + MS-11 split needed but not planned (capacity to confirm) – MD to confirm`);
   }

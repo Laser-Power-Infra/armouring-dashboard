@@ -108,19 +108,28 @@ export function renderSectionHead(m: Model, no: number): string {
   };
 
   // Date-wise: one column per machine with a job line, one total per unit; only days with work.
+  // MD 11-Dec-26: a unit's Total only when 2 or more machine columns have that unit (no repeated total); after Armouring 5
+  // a column with that day's armour size · order no. (last 3 digits) · cable · km, one line per size.
   const made = list.filter((mv) => !mv.isWd && mv.jobLines > 0);
-  const units = uniq(made.map((mv) => mv.unit));
+  const units = uniq(made.map((mv) => mv.unit)).filter((u) => made.filter((mv) => mv.unit === u).length >= 2);
   const sum = (unit: string, of: (mv: MachineView) => number) => made.filter((mv) => mv.unit === unit).reduce((n, mv) => n + of(mv), 0);
   const all0 = (mv: MachineView) => [...mv.qtyByDay.values()].reduce((n, x) => n + x, 0);
+  const armSizes = (mv: MachineView, d: string) =>
+    [...Map.groupBy(live(mv.rows).filter((j) => j.day === d), (j) => spec(j).replace(/^Armouring · /, "")).entries()]
+      .map(([size, js]) => [size, uniq(js.map((j) => j.prodOrder.slice(-3))).join(", "), uniq(js.map((j) => j.cable ?? "")).join(", "), qty(js.reduce((n, j) => n + j.qty, 0))].filter(Boolean).join(" · "))
+      .map(esc)
+      .join("<br>") || "–";
+  const machineCols = (mv: MachineView): Col[] => [{ head: `${mv.name}\n${mv.unit}`, cls: "r" }, ...(mv.name === "Armouring 5" ? [{ head: "Armour size · order · cable · km", w: 26 }] : [])];
+  const machineCells = (mv: MachineView, d: string) => [td(mv.qtyByDay.get(d) ? qty(mv.qtyByDay.get(d)!) : "–", "r"), ...(mv.name === "Armouring 5" ? [td(armSizes(mv, d))] : [])];
   const dateWise: Block = {
     title: "Date-wise planned qty",
-    cols: [{ head: "Date", w: 9 }, ...made.map((mv) => ({ head: `${mv.name}\n${mv.unit}`, cls: "r" as const })), ...units.map((u) => ({ head: `Total\n${u}`, cls: "r" as const }))],
+    cols: [{ head: "Date", w: 9 }, ...made.flatMap(machineCols), ...units.map((u) => ({ head: `Total\n${u}`, cls: "r" as const }))],
     rows: made.length
       ? [
           ...m.days.filter((d) => made.some((mv) => mv.qtyByDay.get(d))).map((d) =>
-            tr([td(b(dd(d))), ...made.map((mv) => td(mv.qtyByDay.get(d) ? qty(mv.qtyByDay.get(d)!) : "–", "r")), ...units.map((u) => td(b(qty(sum(u, (mv) => mv.qtyByDay.get(d) ?? 0))), "r"))]),
+            tr([td(b(dd(d))), ...made.flatMap((mv) => machineCells(mv, d)), ...units.map((u) => td(b(qty(sum(u, (mv) => mv.qtyByDay.get(d) ?? 0))), "r"))]),
           ),
-          tr([td("Grand total"), ...made.map((mv) => td(qty(all0(mv)), "r")), ...units.map((u) => td(qty(sum(u, all0)), "r"))]),
+          tr([td("Grand total"), ...made.flatMap((mv) => [td(qty(all0(mv)), "r"), ...(mv.name === "Armouring 5" ? [td("")] : [])]), ...units.map((u) => td(qty(sum(u, all0)), "r"))]),
         ]
       : [],
     rowPt: 15.7,

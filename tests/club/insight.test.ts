@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expectedDates, failed, lateness, lotChecks, lotViews, newLotDate, profileOf, suggestLots, trafficJam, type LineIn, type LotIn, type OrderIn, type PlanIn } from "../../lib/club/insight";
+import { delayDays, expectedDates, failed, lateness, lotChecks, lotViews, newLotDate, profileOf, suggestLots, trafficJam, type LineIn, type LotIn, type OrderIn, type PlanIn } from "../../lib/club/insight";
 
 const ln = (prodOrder: string, stage: string, sfgItem: string, netQty: number, doneQty: number, fgType = "BIG POWER CABLE - ARD", sfgBom: string | null = null): LineIn => ({ prodOrder, fgType, stage, sfgItem, netQty, doneQty, balance: netQty - doneQty, sfgBom });
 /** A 3.5C x 300 strip cable of `km`, conductor and insulation done, laying `laid` km. */
@@ -9,8 +9,10 @@ const cable = (o: string, km: number, laid = 0, size = 300, bom = "ARM-A") => [
   ln(o, "LAYING", "LAID", km, laid),
   ln(o, "INNER", "INNER", km, 0),
   ln(o, "ARMOURING", "ARMOUR", km, 0, undefined, bom),
-  ln(o, "FINISH", "FG (XLPE)", km, 0),
+  ln(o, "FINISH", `3.5 CORE X ${size} SQ. MM. AL/ARM - STRIP (XLPE)`, km, 0),
 ];
+/** The same cable with its conductor not started (MD rule 11-Dec-26, K: it may join a lot). */
+const fresh = (ls: LineIn[], doneShare = 0) => ls.map((l) => (l.stage === "CONDUCTOR" ? { ...l, doneQty: l.netQty * doneShare, balance: l.netQty * (1 - doneShare) } : l));
 const armour = new Map([["ARM-A", "STEEL STRIP 4*0.80 MM (IS)"], ["ARM-B", "STEEL WIRE 1.40 MM (IS)"]]);
 const order = (prodOrder: string, lotNo: string | null, runOrderInLot = 1, more: Partial<OrderIn> = {}): OrderIn => ({
   prodOrder, party: "X", cable: "c", lotNo, runOrderInLot, supplyFrom: null, finishBalKm: null, armouringBalKm: null, conductorBalCoreKm: null, pendingFrom: null,
@@ -29,23 +31,26 @@ describe("order profile", () => {
 });
 
 describe("lot checks", () => {
-  const a = profileOf("A", cable("A", 10), armour);
+  const a = profileOf("A", fresh(cable("A", 10)), armour);
   it("passes an order that matches the lot", () => {
     const b = profileOf("B", cable("B", 20), armour);
     expect(failed(lotChecks(a, [b], false))).toEqual([]);
   });
   it("names each failed check: size, armour and lot km", () => {
     const big = profileOf("B", cable("B", 75, 0, 240, "ARM-B"), armour);
-    expect(failed(lotChecks(a, [big], false)).map((c) => c.label)).toEqual(["Conductor size (sq mm)", "Armour (ERP BOM)", "Lot km (limit 80)"]);
+    expect(failed(lotChecks(a, [big], false)).map((c) => c.label)).toEqual(["Conductor size (sq mm)", "Armour (ERP BOM)", "Lot km (70–80)"]);
   });
-  it("an order whose conductor has not started waits unless a running lot makes the size (CR-E-22)", () => {
-    const fresh = profileOf("N", cable("N", 5).map((l) => ({ ...l, doneQty: 0, balance: l.netQty })), armour);
+  it("MD rule 11-Dec-26 (K): joins when conductor not started or ≥ 50 % still to make; more than 50 % made stays in its own lot", () => {
     const member = profileOf("B", cable("B", 5), armour);
-    expect(failed(lotChecks(fresh, [member], false)).map((c) => c.code)).toEqual(["CR-E-22"]);
-    expect(failed(lotChecks(fresh, [member], true))).toEqual([]);
+    const k = (share: number) => failed(lotChecks(profileOf("N", fresh(cable("N", 5), share), armour), [member], false)).map((c) => c.code);
+    expect([k(0), k(0.5), k(0.51), k(1)]).toEqual([[], [], ["CR-E-22"], ["CR-E-22"]]);
+  });
+  it("K: the same cores", () => {
+    const four = profileOf("F", fresh(cable("F", 5)).map((l) => (l.stage === "FINISH" ? { ...l, sfgItem: "4 CORE X 300 SQ. MM. AL/ARM - STRIP (XLPE)" } : l)), armour);
+    expect(failed(lotChecks(four, [profileOf("B", cable("B", 5), armour)], false)).map((c) => c.code)).toEqual(["CR-E-22 cores"]);
   });
   it("insulation is shown but never stops the lot (CR-E-28: where possible)", () => {
-    const pvc = profileOf("P", cable("P", 5).map((l) => (l.stage === "INSULATION" ? { ...l, sfgItem: "300 SQ. MM. SHAPED INSULATION CORE - PVC" } : l)), armour);
+    const pvc = profileOf("P", fresh(cable("P", 5)).map((l) => (l.stage === "INSULATION" ? { ...l, sfgItem: "300 SQ. MM. SHAPED INSULATION CORE - PVC" } : l)), armour);
     const cs = lotChecks(pvc, [a], false);
     expect(cs.find((c) => c.code === "CR-E-28")).toMatchObject({ ok: false, blocking: false });
     expect(failed(cs)).toEqual([]);
@@ -53,7 +58,7 @@ describe("lot checks", () => {
 });
 
 describe("expected dates, lot states and proposals", () => {
-  const lines = [...cable("A", 7), ...cable("B", 14), ...cable("C", 7)];
+  const lines = [...cable("A", 7), ...cable("B", 14), ...fresh(cable("C", 7))];
   const orders = [order("A", "L1"), order("B", "L2"), order("C", null)];
   const lots = [lot("L1", 1), lot("L2", 2)];
   const profiles = new Map(orders.map((o) => [o.prodOrder, profileOf(o.prodOrder, lines, armour)]));
@@ -83,6 +88,12 @@ describe("expected dates, lot states and proposals", () => {
     const [best] = suggestLots(profiles.get("C")!, views, orders, profiles, etas);
     expect(best).toMatchObject({ lotNo: "L1", fits: true, fgReady: "2026-11-25", laterDelayDays: 1, later: [{ lotNo: "L2", was: "2026-11-27", now: "2026-11-28" }] });
     expect(newLotDate(profiles.get("C")!, views, "2026-11-23")).toBe("2026-11-29");
+  });
+});
+
+describe("Armouring 5 rate (MD rule 11-Dec-26, A)", () => {
+  it("delays later lots at 7 km a day for big cable and 10 for small", () => {
+    expect([delayDays(20), delayDays(20, false, true)]).toEqual([3, 2]);
   });
 });
 

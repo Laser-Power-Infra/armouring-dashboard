@@ -36,6 +36,10 @@ function minBy<T>(xs: T[], key: (x: T) => (number | string)[]): T {
   return best;
 }
 const sizeNo = (sz: string) => parseInt(sz.split(/\s+/)[0], 10);
+/** MD rule 11-Dec-26 (I): the card text of a line run out of lot order because its cable was ready and the earlier lot's was not. */
+export const RULE_I = "Rule I · ready cable run";
+/** MD rule 11-Dec-26 (B): Armouring 5 runs ready cable of the running size while an earlier lot of that size waits for its cable. */
+export const RULE_B = "Rule B · ready cable of running size";
 
 class Fifo {
   q: [number, string | null][] = [];
@@ -80,8 +84,10 @@ export type No3Plan = {
   /** Extruder capacity check (MD rule 03-Dec-26), per machine; xday per machine and day. */
   xchk: Record<string, XCheck>;
   xday: Map<string, XDay>;
+  /** Planned under MD rule 11-Dec-26 (md.dec11). */
+  dec11?: boolean;
   /** MD 10-Dec-26 (md.dec10 only): MS-11 jobs, the highest 37-wire need a day and the MS-11 mode it gives. */
-  ms11?: { jobs: Ms11Job[]; need37: number; mode: string };
+  ms11?: { jobs: Ms11Job[]; need37: number; mode: string; /** MD rule 11-Dec-26 (J): days on each configuration. */ days?: { full: number; split: number } };
 };
 export type Ms11Job = {
   order: string; cable: string; conductor: string; qty: number; from: string; to: string; sfgName: string;
@@ -104,6 +110,10 @@ type Ac = AcsrOrder & { made?: number; drums?: number };
 
 export function planNo3(input: No3Input, d0: string): No3Plan {
   const { bom: BOM, lotRun: LOTRUN, md } = input;
+  // MD rule 11-Dec-26 (A–L): on for live cards (prisma/data/kgp_card3_routes.json md.dec11), off for Card No. 3 as issued.
+  const R11 = !!md.dec11;
+  /** L: a machine stops only when the MD marks it "not to run"; no breakdown or maintenance is assumed. */
+  const off = (m: string) => !!md.notToRun?.includes(m);
   const D0 = new Date(`${d0}T00:00:00Z`);
   const ds = (d: number) => {
     const t = new Date(D0.getTime() + d * 86_400_000);
@@ -150,6 +160,9 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
   // MD 10-Dec-26: conductor job label from IS 8130 wires and the SFG conductor name (shape, taping)
   const condJob = (sz: string, cn: string | undefined) => `Conductor · ${wiresOf(sizeNo(sz))}-wire · ${shapeOf(cn) ?? "shape to confirm"}${tapedOf(cn) ? " · taped" : ""}`;
   let need37 = 0;
+  const ms11Days = { full: 0, split: 0 };
+  /** H: conductor waiting at an insulation extruder (core km); another feed keeps its own limit (`own`). */
+  const H11: Record<string, number> = { "Extruder 22": 32, "Extruder 35": 40 };
 
   // ---------------- state ----------------
   const O: Record<string, Ord> = {};
@@ -192,6 +205,10 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
   const insWait = (laym: string | undefined, upto = 999) => psum(LTO.filter((o) => o.lay === laym && o.run <= upto).flatMap((o) => o.P.map((p) => p.ins.w())));
   const laidWait = (laym: string, upto = 999) => psum(LTO.filter((o) => o.lay === laym && o.run <= upto).map((o) => o.laid.w() + (o.A > EPS ? o.inn.w() : 0)));
   const condWait = (insm: string) => psum(LTO.filter((o) => (o.insm ?? "Extruder 22") === insm).flatMap((o) => o.P.map((p) => p.cs.w())));
+  const condRoom = (o: Ord, own: number) => {
+    const x = o.insm ?? "Extruder 22";
+    return R11 && x in H11 ? H11[x] - condWait(x) : own;
+  };
   const layReady = (o: Ord) => (o.P.length ? Math.min(...o.P.map((p) => p.ins.tot() / p.r)) : 0);
   const ltParts = (m: string) => {
     const js: [Ord, Part][] = [];
@@ -207,7 +224,8 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
     PEND.length = 0;
     // ---------- conductor ----------
     // MS-14: running order first, then lot run order · 12.6 core km/day · <=21 core km waiting per order
-    {
+    // (MD rule 11-Dec-26, H: no per-order limit, all conductor waiting for Extruder 22 <= 32 core km)
+    if (!off("MS-14")) {
       const ords = LTO.filter((o) => o.P.some((p) => p.C > EPS && (o.cond === "MS-14" || (o.cond === "MS-11" && sizeNo(p.sz) <= 300))));
       ords.sort(by((o) => [o.gr ? 0 : 1, md.ms14First.includes(o.k) ? 0 : 1, o.run, o.k]));
       // MD 03-Dec-26 machine utilisation: MS-14 runs a full day (12.6 core km) or stays off · no 25% per-core limit
@@ -220,7 +238,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
         while (left > 0.05) {
           const cand = o.P.filter((p) => p.C - planned(p) > EPS && sizeNo(p.sz) <= 300);
           if (!cand.length) break;
-          const room = Math.min(21 - psum(o.P.map((q) => q.cs.w())) - (used[o.k] ?? 0), gl);
+          const room = R11 ? gl : Math.min(21 - psum(o.P.map((q) => q.cs.w())) - (used[o.k] ?? 0), gl);
           if (room <= 0.05) break;
           const p = minBy(cand, (p) => [(p.ins.w() + p.cs.w() + planned(p)) / p.r, p.t]);
           const q = Math.min(p.C - planned(p), left, room);
@@ -243,12 +261,12 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
     }
     // Skip (12+7)-2 (MD 30-Nov / 03-Dec-26): taped conductor 18 core km/day · 70 sq mm compact 55 core km/day
     // machine utilisation rule: one job a day, run a full day or stay off (last part of an order excepted)
-    {
+    if (!off("Skip (12+7)-2")) {
       let usedS2 = false;
       for (const o of LTO.filter((o) => o.taped && o.cond === "Skip (12+7)-2")) {
         const p = o.P[0];
         if (p.C <= EPS || usedS2) continue;
-        const room = Math.min(36 - p.cs.w(), 40 - condWait("Extruder 35"));
+        const room = condRoom(o, Math.min(36 - p.cs.w(), 40 - condWait("Extruder 35")));
         const q = Math.min(p.C, 18.0, room);
         if (q >= 18.0 - 0.05 || (q >= p.C - 0.05 && q > 0.05)) {
           p.C -= q;
@@ -260,7 +278,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
       const s2 = LTO.filter((o) => !o.taped).flatMap((o) => o.P.filter((p) => p.cm === "Skip (12+7)-2" && p.C > EPS).map((p) => [o, p] as const));
       for (const [o, p] of s2) {
         if (usedS2) break;
-        const q = Math.min(p.C, 55.0, 60 - p.cs.w());
+        const q = Math.min(p.C, 55.0, condRoom(o, 60 - p.cs.w()));
         if (!(q >= 55.0 - 0.05 || (q >= p.C - 0.05 && q > 0.05))) continue;
         p.C -= q;
         usedS2 = true;
@@ -269,9 +287,18 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
       }
     }
     // Buncher 4 (MD 03-Dec-26): 30 core km a shift · single shift · block of 2 to 3 days when 2 full days fit (cap 90 core km)
-    {
+    // MD rule 11-Dec-26 (H): conductor waiting for the insulation extruder only – a shift a day while there is room
+    if (!off("Buncher 4")) {
       const bj = LTO.flatMap((o) => o.P.filter((p) => p.cm === "Buncher 4" && p.C > EPS).map((p) => [o, p] as const));
-      if (bj.length) {
+      if (bj.length && R11) {
+        const [o, p] = bj[0];
+        const q = Math.min(p.C, 30.0, condRoom(o, 90 - p.cs.w()));
+        if (q > 0.05) {
+          p.C -= q;
+          addTomorrow(p.cs, q, `Buncher 4 · ${ds(d)}`);
+          rec(d, "Buncher 4", o, "Conductor · compact", `${p.sz} – ${p.t} core`, q, "core km", p.bomC, "Aluminium wire · WD14", "Day shift only");
+        }
+      } else if (bj.length) {
         const [o, p] = bj[0];
         if (state.bun <= 0 && 90 - p.cs.w() >= 60 - EPS) state.bun = Math.min(3, Math.ceil(p.C / 30.0));
         if (state.bun > 0) {
@@ -288,7 +315,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
     // Skip 10: 7-wire core for the 19-wire phase conductor of the AB cable order (MD 03-Dec-26), after the first ACSR orders
     let coreToday = false;
     const ab = md.skip1Order ? O[md.skip1Order] : undefined;
-    if (ab) {
+    if (ab && !off("Skip 10")) {
       const p0 = ab.P[0];
       const raccLeft = psum(AC.filter((a) => md.skip10CoreAfter.includes(a.k)).map((a) => a.bal));
       if (raccLeft <= EPS && p0.C - ab.core7.w() > EPS) {
@@ -300,7 +327,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
         }
       }
       // Skip (12+7)-1: 19-wire compact phase conductor (core from Skip 10), then the alloy 7-wire messenger · 11 t Al/day
-      let cap = 1.0;
+      let cap = off("Skip (12+7)-1") ? 0 : 1.0;
       for (const p of ab.P) {
         if (p.C <= EPS || cap <= EPS) continue;
         if (p.cs.w() >= 40 - EPS) continue;
@@ -319,13 +346,14 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
       }
     }
     // Skip 11: small conductor, lot run order, 60 core km/day
-    {
+    if (!off("Skip 11")) {
       let cap = 1.0;
       for (const [o, p] of ltParts("Skip 11").sort(by(([o]) => [o.run, o.k]))) {
         if (cap <= EPS) break;
         const lim = o.abc ? 60 : 21;
-        if (p.cs.w() >= lim - EPS) continue;
-        const q = Math.min(p.C, cap * 60.0, lim - p.cs.w());
+        const room = o.abc ? lim - p.cs.w() : condRoom(o, lim - p.cs.w());
+        if (room <= EPS) continue;
+        const q = Math.min(p.C, cap * 60.0, room);
         if (q <= 0.004) continue;
         p.C -= q;
         cap -= q / 60.0;
@@ -335,8 +363,63 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
           alloy ? "Alloy wire · WD14" : "Aluminium wire · WD14");
       }
     }
+    // MD rule 11-Dec-26 (J): MS-11 full 14 core km a day, OR MS-19 12 (all 37 wires itself) + MS-11 split 12 (19-wire input from
+    // Skip (12+7)-1 / -2), never both on one day. The day's need – HT conductor (≤ 27 core km ahead of Sioplas 4) and LT conductor
+    // MS-14 could not take (Extruder 22 limit, H) – is shared within each configuration's limits (wires, shape, taping):
+    // the day takes the configuration that makes more.
+    // shortcut: the 19-wire input of MS-11 split is taken as available; Skip (12+7) is not loaded for it. Plan it when the MD wants that load shown.
+    if (R11 && !off("MS-11")) {
+      type MJ = { ht?: Ht; o?: Ord; p?: Part; sz: string; cn?: string; left: number; room: string };
+      const jobs: MJ[] = [
+        ...seqHt().filter((h) => h.C > EPS).map((h): MJ => ({ ht: h, sz: h.sz, cn: h.cn, left: h.C, room: "HT" })),
+        ...LTO.toSorted(by((o) => [o.gr ? 0 : 1, o.run, o.k])).flatMap((o) =>
+          o.P.filter((p) => p.C > EPS && (p.cm === "MS-11" || p.cm === "MS-14")).map((p): MJ => ({ o, p, sz: p.sz, cn: p.cn, left: p.C, room: o.insm ?? "Extruder 22" })),
+        ),
+      ];
+      const rooms0: Record<string, number> = { HT: 27 - psum(HTO.map((x) => x.cs.w())), ...Object.fromEntries(Object.keys(H11).map((x) => [x, H11[x] - condWait(x)])) };
+      const configs = (j: MJ) => ms11Configs(wiresOf(sizeNo(j.sz)), shapeOf(j.cn), tapedOf(j.cn));
+      type Put = [MJ, string, number];
+      const fill = (machines: [name: string, cap: number, fits: (j: MJ) => boolean][]): Put[] => {
+        const rooms = { ...rooms0 };
+        const left = new Map(jobs.map((j) => [j, j.left]));
+        const out: Put[] = [];
+        for (const [name, cap0, fits] of machines) {
+          let cap = cap0;
+          for (const j of jobs) {
+            if (cap <= EPS || !fits(j)) continue;
+            const q = Math.min(left.get(j)!, cap, rooms[j.room] ?? 999);
+            if (q <= 0.004) continue;
+            left.set(j, left.get(j)! - q);
+            if (j.room in rooms) rooms[j.room] -= q;
+            cap -= q;
+            out.push([j, name, q]);
+          }
+        }
+        return out;
+      };
+      const full = fill([["MS-11 full", 14.0, () => true]]);
+      const split = fill([["MS-19", off("MS-19") ? 0 : 12.0, (j) => configs(j).includes("MS-19")], ["MS-11 split", 12.0, (j) => configs(j).includes("MS-11 split")]]);
+      const tot = (xs: Put[]) => psum(xs.map((x) => x[2]));
+      const useSplit = tot(split) > tot(full) + 0.05;
+      const put = useSplit ? split : full;
+      if (put.length) ms11Days[useSplit ? "split" : "full"] += 1;
+      for (const [j, name, q] of put) {
+        const machine = name === "MS-19" ? "MS-19" : "MS-11";
+        const label = `${name} · MD rule 11-Dec-26`;
+        if (j.ht) {
+          j.ht.C -= q;
+          addTomorrow(j.ht.cs, q, `${machine} · ${ds(d)}`);
+          rec(d, machine, j.ht, "HT conductor", `${j.sz} – FULL core`, q, "core km", j.ht.bomC, "Aluminium wire · WD14", label);
+        } else {
+          const { o, p } = j as Required<Pick<MJ, "o" | "p">>;
+          p.C -= q;
+          addTomorrow(p.cs, q, `${machine} · ${ds(d)}`);
+          rec(d, machine, o, condJob(p.sz, p.cn), `${p.sz} – ${p.t} core`, q, "core km", p.bomC, name === "MS-11 split" ? "19-wire core · Skip (12+7) · Aluminium wire · WD14" : "Aluminium wire · WD14", label);
+        }
+      }
+    }
     // MS-11 (MD 03-Dec-26): 7 core km a shift · one shift while Sioplas 4 runs 33 kV, two at 11 kV · HT conductor ≤ 27 core km ahead
-    {
+    else if (!R11) {
       const nxtH = seqHt().find((h) => h.I > EPS);
       let room = 27 - psum(HTO.map((x) => x.cs.w()));
       const htLeft = psum(HTO.map((h) => h.C));
@@ -374,6 +457,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
     }
     // ACSR (MD 02/03-Dec-26): first orders on Skip 8 and Skip 10, 60 km/day each; then lot run order
     for (const [mach, first] of Object.entries(md.acsrFirst)) {
+      if (off(mach)) continue;
       const rate = 60.0;
       let cap = mach === "Skip 10" && coreToday ? 0.0 : rate;
       const firsts = Object.values(md.acsrFirst);
@@ -394,15 +478,15 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
       }
     }
     // ---------- insulation ----------
-    // Extruder 35: lot run order, insulated waiting for Laying 7 <= 44
-    {
+    // Extruder 35: lot run order, insulated waiting for Laying 7 <= 44 (MD rule 11-Dec-26, G: no limit)
+    if (!off("Extruder 35")) {
       let cap = 1.0;
       for (const o of LTO.filter((o) => o.insm === "Extruder 35")) {
         const p = o.P[0];
         if (p.I <= EPS || cap <= EPS) continue;
         const r35 = xrate("Extruder 35", p.bomI);
         const qf = Math.min(p.I, p.cs.tot(), cap * r35);
-        const q = Math.min(qf, 44 - insWait("Laying 7", o.run));
+        const q = R11 ? qf : Math.min(qf, 44 - insWait("Laying 7", o.run));
         if (q < qf - 0.004) xwhy("Extruder 35", d, "LIMIT");
         else if (qf < cap * r35 - 0.004) xwhy("Extruder 35", d, p.cs.tot() < p.I - 0.004 ? "FEED" : "BAL");
         if (q <= 0.004) continue;
@@ -414,8 +498,8 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
         rec(d, "Extruder 35", o, "Insulation · XLPE", `${p.sz} – FULL core`, q, "core km", p.bomI, `Conductor · ${s(src)}`);
       }
     }
-    // Extruder 22: all other LT insulation; PVC / XLPE batches
-    {
+    // Extruder 22: all other LT insulation; PVC / XLPE batches (MD rule 11-Dec-26, G: insulated core waiting – no limit)
+    if (!off("Extruder 22")) {
       type J = [Ord, Part, number, number, string];
       const js0: J[] = [];
       for (const o of LTO) {
@@ -426,7 +510,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
           const capw = o.lay === "ABC" ? 999 : o.lay === "Laying 5" || o.lay === "DT-9" ? 26 : 44;
           const lead = Math.max(...o.P.map((x) => x.ins.w() / x.r));
           const catchUp = Math.max(0.0, (lead - p.ins.w() / p.r) * p.r);
-          const room = o.gr ? 999 : Math.max(0, capw - insWait(o.lay, o.run), catchUp);
+          const room = o.gr || R11 ? 999 : Math.max(0, capw - insWait(o.lay, o.run), catchUp);
           const qf = Math.min(p.I, p.cs.tot());
           const q = Math.min(qf, room);
           if (q < qf - 0.004) xwhy("Extruder 22", d, "LIMIT");
@@ -463,7 +547,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
     }
     // Extruder 51: AB cable (MD 02-Dec-26), one order at a time: XLPE insulation of all cores, then PVC outer core
     {
-      const e51 = LTO.filter((o) => o.insm === "Extruder 51" && (o.P.some((p) => p.I > EPS) || o.P.some((p) => p.O > EPS)));
+      const e51 = off("Extruder 51") ? [] : LTO.filter((o) => o.insm === "Extruder 51" && (o.P.some((p) => p.I > EPS) || o.P.some((p) => p.O > EPS)));
       let cap = 1.0;
       if (e51.length) {
         const o = e51[0];
@@ -517,7 +601,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
       state.e51left = e51.length ? Math.max(0.0, cap) : 1.0; // Extruder 51 sheath gets only the capacity left after insulation
     }
     // Sioplas 4: fixed sequence, 33 kV 6 / 11 kV 10 core km/day, 1-day halt at a 33/11 kV change
-    {
+    if (!off("Sioplas 4")) {
       const seq = seqHt();
       const nxt = seq.find((h) => h.I > EPS);
       const curedToday: [Ht, number][] = [];
@@ -553,50 +637,91 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
     // ---------- laying ----------
     // DT-9 (MD 10-Dec-26): as Laying 5 (strict lot order, priority party) at shaped 8 / round 12 km a day; AB cable with
     // a PVC outer core too (12 km a day), laid from the outer core and not inner-sheathed
+    // MD rule 11-Dec-26: F – laid cable waiting, no limit; I – no idle machine: lot run order, but when an earlier lot's cable
+    // is not ready and a later lot's is, the ready cable runs ("Rule I · ready cable run"); the earlier lot goes first again
+    // as soon as its cable comes.
+    const layFk = (o: Ord) => (o.abc && o.oc ? "oc" : "ins");
+    const layReadyOf = (o: Ord) => Math.min(...o.P.map((p) => p[layFk(o)].tot() / p.r));
     for (const [laym, capw] of [["Laying 5", 22], ["Laying 7", 22], ["DT-9", 22]] as const) {
+      if (off(laym)) continue;
       let cap = 1.0;
       const lq = LTO.filter((o) => o.lay === laym && o.L > EPS);
       const r0 = lq.length ? Math.min(...lq.map((o) => o.run)) : 0; // MD 03-Dec-26: strict Club & Run lot run order
-      for (const o of lq.filter((o) => o.run === r0)) {
+      for (const o of R11 ? lq : lq.filter((o) => o.run === r0)) {
         if (o.L <= EPS || cap <= EPS) continue;
         const szn = sizeNo(o.P[0].sz);
         const dt9 = laym === "DT-9";
         const rate = dt9 ? dt9Rate(shapeOf(o.P[0].cn), !!o.abc) : szn >= 300 ? 3.0 : laym === "Laying 7" || !o.big ? 7.0 : 5.0;
         const fk = o.abc && o.oc ? "oc" : "ins";
         const ready = Math.min(...o.P.map((p) => p[fk].tot() / p.r));
-        const q = Math.min(o.L, ready, cap * rate, o.gr ? 999 : Math.max(0, capw - laidWait(laym, r0)));
+        const q = Math.min(o.L, ready, cap * rate, o.gr || R11 ? 999 : Math.max(0, capw - laidWait(laym, r0)));
         if (q <= 0.004) continue;
+        const ruleI = R11 && lq.some((x) => x !== o && x.run < o.run && x.L > EPS && layReadyOf(x) <= 0.004) ? RULE_I : "";
         let src: string | null = null;
         for (const p of o.P) src = p[fk].take(q * p.r) ?? src;
         o.L -= q;
         cap -= q / rate;
         if (o.abc) {
-          rec(d, laym, o, "AB cable laying", "–", q, "km", o.bomL, `${fk === "oc" ? "Outer core" : "Insulated core"} · ${s(src)}`);
+          rec(d, laym, o, "AB cable laying", "–", q, "km", o.bomL, `${fk === "oc" ? "Outer core" : "Insulated core"} · ${s(src)}`, ruleI);
           continue;
         }
         addTomorrow(o.laid, q, `${laym} · ${ds(d)}`);
-        rec(d, laym, o, "Laying", "–", q, "km", o.bomL, `Insulated core · ${s(src)}`);
+        rec(d, laym, o, "Laying", "–", q, "km", o.bomL, `Insulated core · ${s(src)}`, ruleI);
       }
     }
-    // Skip 1602 (SKIP 1600 - 2): AB cable laying · day shift only · 15 km/day
-    {
+    // Skip 1602 (SKIP 1600 - 2): AB cable laying · day shift only · 15 km/day (MD rule 11-Dec-26, I: ready cable runs)
+    if (!off("Skip 1602")) {
       let cap = 1.0;
-      for (const o of LTO.filter((o) => o.abc && o.lay !== "DT-9")) {
+      const sq = LTO.filter((o) => o.abc && o.lay !== "DT-9");
+      for (const o of sq) {
         if (o.L <= EPS || cap <= EPS) continue;
         const fk = o.oc ? "oc" : "ins";
         const ready = Math.min(...o.P.map((p) => p[fk].tot() / p.r));
         const q = Math.min(o.L, ready, cap * 15.0);
         if (q <= 0.004) continue;
+        const ruleI = R11 && sq.some((x) => x !== o && x.run < o.run && x.L > EPS && layReadyOf(x) <= 0.004) ? RULE_I : "";
         let src: string | null = null;
         for (const p of o.P) src = p[fk].take(q * p.r) ?? src;
         o.L -= q;
         cap -= q / 15.0;
-        rec(d, "Skip 1602", o, "AB cable laying", "–", q, "km", o.bomL, `${fk === "oc" ? "Outer core" : "Insulated core"} · ${s(src)}`);
+        rec(d, "Skip 1602", o, "AB cable laying", "–", q, "km", o.bomL, `${fk === "oc" ? "Outer core" : "Insulated core"} · ${s(src)}`, ruleI);
       }
     }
     // ---------- armouring ----------
+    // MD rule 11-Dec-26: A – big cable 7 km/day, small 10 (never the actual average). B – the armour size running stays while
+    // cable of that size is ready (inner-sheathed) or coming (laid cable the inner sheath will make); about half a day's stop
+    // for it is accepted. D – lots of the running size in run order; when nothing of it is ready or coming, the next size is the
+    // size of the earliest pending lot in run order (among sizes with cable ready or coming, so the machine is not held on a
+    // size with nothing on the way).
+    if (R11 && !off("Armouring 5")) {
+      const aq = LTO.filter((o) => o.A > EPS).toSorted(by((o) => [o.run, o.k]));
+      const ready = (a: string) => psum(aq.filter((o) => o.arm === a).map((o) => o.inn.tot()));
+      const coming = (a: string) => aq.some((o) => o.arm === a && (o.inn.pend > EPS || (o.N > EPS && o.laid.w() > 0.004)));
+      const live = (a: string | null) => a !== null && (ready(a) > 0.004 || coming(a));
+      let cur = state.armType;
+      if (!live(cur)) cur = aq.find((o) => live(o.arm))?.arm ?? cur;
+      const change = state.armType !== null && cur !== state.armType;
+      if (cur !== null && ready(cur) > 0.004) {
+        state.armType = cur;
+        let cap = 1.0;
+        let first = true;
+        for (const o of aq.filter((o) => o.arm === cur && o.inn.tot() > 0.004)) {
+          if (cap <= EPS) break;
+          const rate = o.big ? 7.0 : 10.0;
+          const q = Math.min(o.A, o.inn.tot(), cap * rate);
+          if (q <= 0.004) continue;
+          const ruleB = aq.some((x) => x !== o && x.arm === cur && x.run < o.run && x.inn.tot() <= 0.004) ? RULE_B : "";
+          const src = o.inn.take(q);
+          o.A -= q;
+          cap -= q / rate;
+          addTomorrow(o.armd, q, `Armouring 5 · ${ds(d)}`);
+          rec(d, "Armouring 5", o, `Armouring · ${o.arm}`, "–", q, "km", o.bomA, `Inner-sheathed · ${s(src)}`, change && first ? "Size change" : ruleB);
+          first = false;
+        }
+      } else if (cur !== state.armType && cur !== null) state.armType = cur; // nothing ready yet: the new size waits for its cable
+    }
     // MD 03-Dec-26: strictly in Club & Run lot run order – one lot (one armour type) till finished, then the next lot
-    {
+    else if (!R11) {
       let cap = 1.0;
       const aq = LTO.filter((o) => o.A > EPS);
       const r0 = aq.length ? Math.min(...aq.map((o) => o.run)) : 0;
@@ -622,9 +747,34 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
     // ---------- sheathing (Ext 51 / 52) ----------
     // MD rule 28-Nov-26: HDPE outer sheath cannot run on Extruder 51 (no hot-water arrangement) -> Extruder 52
     for (const o of LTO) if (o.osh === undefined) o.osh = bomOf(o.bomF).some(([m]) => m.includes("HDPE")) && o.sh === "Extruder 51" ? "Extruder 52" : o.sh;
+    // MD rule 11-Dec-26: C – cable of the armour size running on Armouring 5 gets inner sheath first; E – inner-sheathed stock
+    // ahead of Armouring 5 up to 20 km per armour size; I – lot run order, a later lot's ready cable runs when an earlier lot's
+    // is not ready.
+    const innStock = (arm: string) => psum(LTO.filter((x) => x.arm === arm && x.A > EPS).map((x) => x.inn.w()));
     for (const ext of ["Extruder 51", "Extruder 52"]) {
+      if (off(ext)) continue;
       const CAP = [ext === "Extruder 51" ? state.e51left : 1.0];
       const mine = LTO.filter((o) => o.sh === ext);
+      const inner11 = () => {
+        const nq = mine.filter((o) => o.N > EPS).toSorted(by((o) => [o.gr ? 0 : 1, o.arm === state.armType ? 0 : 1, o.run, o.k]));
+        for (const o of nq) {
+          if (CAP[0] <= EPS) return;
+          const stock = innStock(o.arm);
+          const rate = xrate(ext, o.bomN);
+          const qf = Math.min(o.N, o.laid.tot(), CAP[0] * rate);
+          const q = Math.min(qf, o.gr || o.A <= EPS ? 999 : 20 - stock);
+          if (q < qf - 0.004) xwhy(ext, d, "LIMIT");
+          else if (o.laid.tot() < Math.min(o.N, CAP[0] * rate) - 0.004) xwhy(ext, d, "FEED");
+          if (q <= 0.004) continue;
+          const ruleI = nq.some((x) => x !== o && x.run < o.run && x.N > EPS && x.laid.tot() <= 0.004) ? RULE_I : "";
+          const src = o.laid.take(q);
+          o.N -= q;
+          CAP[0] -= q / rate;
+          xuse(ext, d, q, rate, o.bomN);
+          addTomorrow(o.inn, q, `${ext} · ${ds(d)}`);
+          rec(d, ext, o, "Inner sheath", "–", q, "km", o.bomN, `Laid cable · ${s(src)}`, ruleI);
+        }
+      };
       const inner = (limit: number) => {
         const nq = mine.filter((o) => o.N > EPS);
         const r0 = nq.length ? Math.min(...nq.map((o) => o.run)) : 0;
@@ -655,7 +805,7 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
       const outer = () => {
         const fq = omine.filter((o) => o.F > EPS);
         const r0 = fq.length ? Math.min(...fq.map((o) => o.run)) : 0;
-        for (const o of fq.filter((o) => o.run === r0)) {
+        for (const o of R11 ? fq : fq.filter((o) => o.run === r0)) {
           const cap = CAP[0];
           if (cap <= EPS) return;
           if (o.F <= EPS) continue;
@@ -663,16 +813,23 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
           const q = Math.min(o.F, o.armd.tot(), cap * rate);
           if (o.armd.tot() < Math.min(o.F, cap * rate) - 0.004) xwhy(ext, d, "FEED");
           if (q <= 0.004) continue;
+          const ruleI = R11 && fq.some((x) => x !== o && x.run < o.run && x.F > EPS && x.armd.tot() <= 0.004) ? RULE_I : "";
           const src = o.armd.take(q);
           o.F -= q;
           CAP[0] -= q / rate;
           xuse(ext, d, q, rate, o.bomF);
-          rec(d, ext, o, "Outer sheath", "–", q, "km", o.bomF, `Armoured cable · ${s(src)}`);
+          rec(d, ext, o, "Outer sheath", "–", q, "km", o.bomF, `Armoured cable · ${s(src)}`, ruleI);
         }
       };
-      inner(9.0);
-      outer();
-      inner(16.0);
+      if (R11) {
+        inner11();
+        outer();
+        inner11();
+      } else {
+        inner(9.0);
+        outer();
+        inner(16.0);
+      }
     }
     // ---------- end of day: production usable next day ----------
     for (const [f, q, src] of PEND) {
@@ -712,11 +869,16 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
   const lotBreaks: No3Plan["lotBreaks"] = [];
   for (const st of ["Laying", "Armouring", "Inner", "Outer"]) {
     for (const m of [...new Set(out.filter((r) => r.job.startsWith(st)).map((r) => r.machine))].sort()) {
-      const seq = out.filter((r) => r.machine === m && r.job.startsWith(st) && r.qty > 0 && runOf.has(r.k)).sort((a, b) => a.d - b.d);
+      // MD rule 11-Dec-26: a "Rule I · ready cable run" line is not a break; Armouring 5 and inner sheath keep run order
+      // within each armour size (B, C, D), so the check runs per size.
+      const keyOf = (r: No3Row) => (R11 && (st === "Armouring" || st === "Inner") ? (O[r.k]?.arm ?? "") : "");
+      const all = out.filter((r) => r.machine === m && r.job.startsWith(st) && r.qty > 0 && runOf.has(r.k) && !(R11 && (r.extra === RULE_I || r.extra === RULE_B))).sort((a, b) => a.d - b.d);
+      for (const seq of Map.groupBy(all, keyOf).values()) {
       let mx: No3Row | null = null;
       for (const r of seq) {
         if (mx && runOf.get(r.k)! < runOf.get(mx.k)!) lotBreaks.push([m, st, ds(r.d), `${r.k} · ${r.lot}`, `${mx.k} · ${mx.lot}`]);
         if (!mx || runOf.get(r.k)! >= runOf.get(mx.k)!) mx = r;
+      }
       }
     }
   }
@@ -737,11 +899,11 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
   let ms11: No3Plan["ms11"];
   if (md.dec10) {
     const jobs = new Map<string, Ms11Job>();
-    for (const r of out.filter((r) => r.machine === "MS-11" && r.qty > 0)) {
+    for (const r of out.filter((r) => (r.machine === "MS-11" || r.machine === "MS-19") && r.qty > 0)) {
       const sz = r.core.split(" – ")[0];
       const ht = HTK[r.k];
       const cn = ht ? ht.cn : O[r.k]?.P.find((p) => p.sz === sz)?.cn;
-      const key = `${r.k}|${r.core}`;
+      const key = `${r.k}|${r.core}|${r.machine}`;
       const j = jobs.get(key);
       if (j) {
         j.qty += r.qty;
@@ -754,9 +916,10 @@ export function planNo3(input: No3Input, d0: string): No3Plan {
         wiresMin: wiresIsMin(sizeNo(sz)), wires, config: ms11Configs(wires, shape, taped).map((c, i) => (i ? ` (split mode: ${c})` : c)).join(""),
       });
     }
-    // shortcut: MS-11 is always planned single (7 core km a shift); split mode is only reported – MS-19 / split capacity is
-    // "to confirm" (Praveen). Plan MS-19 + MS-11 split once the capacities come.
-    ms11 = { jobs: [...jobs.values()], need37, mode: ms11Mode(need37) };
+    // Before MD rule 11-Dec-26 MS-11 was planned single at 7 core km a shift and split mode only reported.
+    ms11 = R11
+      ? { jobs: [...jobs.values()], need37, mode: `MS-11 full ${ms11Days.full} days · MS-19 + MS-11 split ${ms11Days.split} days`, days: ms11Days }
+      : { jobs: [...jobs.values()], need37, mode: ms11Mode(need37) };
   }
-  return { rows: out, last, left, lotBreaks, xchk, xday: XDAY, ...(ms11 ? { ms11 } : {}) };
+  return { rows: out, last, left, lotBreaks, xchk, xday: XDAY, ...(ms11 ? { ms11 } : {}), ...(R11 ? { dec11: true } : {}) };
 }

@@ -2,7 +2,7 @@
 // then the parts of the card, what is not planned, the values to confirm and the sources.
 import { dMon, esc, TO_CONFIRM, type Action } from "./html.ts";
 import { XCAP } from "../no3/plan.ts";
-import { MS11_CHECKS, MS11_CONFIG_TABLE, MS11_SINGLE_RULE } from "../no3/ms11.ts";
+import { MS11_CHECKS, MS11_CONFIG_TABLE, MS11_RULE_11DEC, MS11_SINGLE_RULE } from "../no3/ms11.ts";
 import type { Model } from "./model.ts";
 import { actionPanel, actionRef, b, chunk, doc, h2, sub, table, td, tiles, tr, type Col, type PageHead } from "./no3.ts";
 
@@ -86,7 +86,14 @@ export function renderSummary(m: Model): string {
       table(
         [{ head: "#", w: 4 }, { head: "Machine · rule", w: 62 }, { head: "Value used", w: 20 }, { head: "Status", w: 14 }],
         checks.proposed.map((x, i) => tr([td(String(i + 1)), td(esc(x.where)), td(esc(x.value)), td(b("Proposed"))])),
-      )
+      ) +
+      (checks.mdRules
+        ? h2("MD rules 11-Dec-26 – in force in this plan") +
+          table(
+            [{ head: "#", w: 4 }, { head: "Machine · rule", w: 62 }, { head: "Value used", w: 20 }, { head: "Status", w: 14 }],
+            checks.mdRules.map((x, i) => tr([td(String(i + 1)), td(esc(x.where)), td(esc(x.value)), td(b("MD rule 11-Dec-26"))])),
+          )
+        : "")
     : "";
   /** Rows the two checks take on page 2, so the to-confirm table there is cut shorter. */
   const checkRows = checks ? Math.max(1, checks.lotBreaks.length) + checks.extruders.length + 4 : 0;
@@ -105,14 +112,22 @@ export function renderSummary(m: Model): string {
           h2("Single / split") +
           table(
             [{ head: "Rule", w: 60 }, { head: "37-wire need", w: 20 }, { head: "Mode used", w: 20 }],
-            [tr([td(esc(MS11_SINGLE_RULE)), td(`${ms.need37} core km / day`, "r"), td(b(ms.mode))])],
+            [ms.days ? tr([td(esc(MS11_RULE_11DEC)), td("–", "r"), td(b(ms.mode))]) : tr([td(esc(MS11_SINGLE_RULE)), td(`${ms.need37} core km / day`, "r"), td(b(ms.mode))])],
           ) +
           h2("Machines") +
           table(
             [{ head: "Machine", w: 14 }, { head: "Rate", w: 56 }, { head: "Status", w: 30 }],
             [
-              ["MS-11", "7 core km a shift · 1 shift at 33 kV, 2 at 11 kV · ≤ 27 core km ahead of Sioplas 4", "Full / split capacity to confirm"],
-              ["MS-19", "37-wire, round, no taping", "Capacity to confirm · crew later"],
+              ...(ms.days
+                ? [
+                    ["MS-11", "Full 14 · split 12 core km a day (split: 19-wire input from Skip (12+7)-1 / -2) · ≤ 27 core km ahead of Sioplas 4", "MD rule 11-Dec-26"],
+                    ["MS-19", "12 core km a day · makes all 37 wires itself · round, no taping", "MD rule 11-Dec-26 · crew later"],
+                    ["MS-14", "12.6 core km a day", "MD rule 11-Dec-26"],
+                  ]
+                : [
+                    ["MS-11", "7 core km a shift · 1 shift at 33 kV, 2 at 11 kV · ≤ 27 core km ahead of Sioplas 4", "Full / split capacity to confirm"],
+                    ["MS-19", "37-wire, round, no taping", "Capacity to confirm · crew later"],
+                  ]),
               ["DT-9", "Shaped 8 · round 12 km/day · min 70 sq mm · above 4 cores min 16 sq mm", "Laying 5 work (except md list) · AB cable with PVC outer core"],
             ].map(([a, r, st]) => tr([td(b(a)), td(esc(r)), td(esc(st))])),
           ),

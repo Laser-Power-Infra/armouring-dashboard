@@ -47,3 +47,5 @@ export const MS11_CHECKS = [
   "Same day: MS-11 full OR (MS-19 + MS-11 split), never both",
 ];
 export const MS11_SINGLE_RULE = "MD: run MS-11 single; MS-19 + MS-11 split only if the 37-wire need is above 14 core km a day";
+/** MD rule 11-Dec-26 (J): replaces the single / split rule above on cards planned under it. */
+export const MS11_RULE_11DEC = "MD rule 11-Dec-26: MS-11 full 14 OR MS-19 12 + MS-11 split 12 core km a day, never both; the day's need is shared within each machine's limits";

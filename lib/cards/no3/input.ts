@@ -58,6 +58,10 @@ export type No3Md = {
   dec10?: boolean;
   /** MD 10-Dec-26: the only orders still laid on Laying 5; every other Laying 5 order goes to DT-9. */
   laying5?: string[];
+  /** MD rule 11-Dec-26 (A–L) in force: armour size campaign, stock limits, no idle machine, MS-11 / MS-19 capacities. */
+  dec11?: boolean;
+  /** MD rule 11-Dec-26 (L): the only machines that stop – the MD marked them "not to run". No breakdown is assumed. */
+  notToRun?: string[];
 };
 
 export type No3Input = {

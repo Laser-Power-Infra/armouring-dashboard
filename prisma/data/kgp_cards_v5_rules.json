@@ -1,7 +1,7 @@
 {
- "version": "cards-v5.7",
- "date": "2026-12-10",
- "note_for_devs": "Seed every array into its table. Values marked to confirm stay as they are. v5.1 (30-Nov-26, Card No. 2 templates): sections title/head/supervisors, machines inspection (checklist variant; null = no inspection card), actionBy, RUN_* / ERP_ENTRY labels, cardFormat.inspectionReviewTime. v5.2 (09-Dec-26, Raw material in the Card No. 2 layout): RM_ISSUE owner by name, RM_SHORTAGE owner, Raw material page label, cardFormat.stockCheckTime; RM_ISSUE_FIRST / RM_ISSUE_DAILY labels dropped. v5.3 (09-Dec-26, Card No. 3 layout): names, labels and times as on the issued Card No. 3; partFor = the 'For' of each part (label key for:<part>). v5.4 (09-Dec-26): RM supply plan and requirement-justification owners and times. v5.5 (09-Dec-26): SECTION_INCHARGE_<card no>, QC_DAY / QC_NIGHT owners; RUN_MACHINE_PAGES wording as on Card No. 3.",
+ "version": "cards-v5.8",
+ "date": "2026-12-11",
+ "note_for_devs": "Seed every array into its table. Values marked to confirm stay as they are. v5.1 (30-Nov-26, Card No. 2 templates): sections title/head/supervisors, machines inspection (checklist variant; null = no inspection card), actionBy, RUN_* / ERP_ENTRY labels, cardFormat.inspectionReviewTime. v5.2 (09-Dec-26, Raw material in the Card No. 2 layout): RM_ISSUE owner by name, RM_SHORTAGE owner, Raw material page label, cardFormat.stockCheckTime; RM_ISSUE_FIRST / RM_ISSUE_DAILY labels dropped. v5.3 (09-Dec-26, Card No. 3 layout): names, labels and times as on the issued Card No. 3; partFor = the 'For' of each part (label key for:<part>). v5.4 (09-Dec-26): RM supply plan and requirement-justification owners and times. v5.5 (09-Dec-26): SECTION_INCHARGE_<card no>, QC_DAY / QC_NIGHT owners; RUN_MACHINE_PAGES wording as on Card No. 3. v5.8 (11-Dec-26, MD rule 11-Dec-26): MS-11 full 14 / split 12, MS-19 12 core km a day; Armouring 5 big 7 / small 10 marked MD rule (never the actual average).",
  "sections": [
   {
    "seq": 1,
@@ -379,16 +379,23 @@
   {
    "machine": "MS-14",
    "seq": 1,
-   "condition": "All",
+   "condition": "All (MD rule 11-Dec-26)",
    "value": "12.6",
    "unit": "core km/day"
   },
   {
    "machine": "MS-11",
    "seq": 1,
-   "condition": "Per shift (full / split capacity to confirm – Praveen)",
-   "value": "7",
-   "unit": "core km/shift"
+   "condition": "Full (MD rule 11-Dec-26)",
+   "value": "14",
+   "unit": "core km/day"
+  },
+  {
+   "machine": "MS-11",
+   "seq": 2,
+   "condition": "Split · 19-wire input from Skip (12+7)-1 / -2 (MD rule 11-Dec-26)",
+   "value": "12",
+   "unit": "core km/day"
   },
   {
    "machine": "MS-18",
@@ -428,14 +435,14 @@
   {
    "machine": "Armouring 5",
    "seq": 1,
-   "condition": "Big",
+   "condition": "Big (MD rule 11-Dec-26)",
    "value": "7",
    "unit": "km/day"
   },
   {
    "machine": "Armouring 5",
    "seq": 2,
-   "condition": "Small",
+   "condition": "Small (MD rule 11-Dec-26)",
    "value": "10",
    "unit": "km/day"
   },
@@ -568,8 +575,8 @@
   {
    "machine": "MS-19",
    "seq": 1,
-   "condition": "37-wire, round, no taping",
-   "value": "to confirm",
+   "condition": "Makes all 37 wires itself (MD rule 11-Dec-26)",
+   "value": "12",
    "unit": "core km/day"
   },
   {

@@ -307,10 +307,11 @@ function renderDrums(m: Model, input: SupplyInput, check: string, approve: strin
   const byDay = Map.groupBy(input.drums, (r) => r.usedOn);
   const grid = (days: string[]) =>
     table(
-      [{ head: "Date (used)", w: 10 }, ...groups.map((g) => ({ head: g.size, cls: "r" as const })), { head: "Total", w: 7, cls: "r" as const }],
+      // MD 11-Dec-26: the Total column only when 2 or more drum-size columns (no repeated total).
+      [{ head: "Date (used)", w: 10 }, ...groups.map((g) => ({ head: g.size, cls: "r" as const })), ...(groups.length >= 2 ? [{ head: "Total", w: 7, cls: "r" as const }] : [])],
       days.map((d) => {
         const rs = byDay.get(d)!;
-        return tr([td(b(dd(d))), ...groups.map((g) => td(String(rs.filter((r) => keyOf(r) === (g.code ?? g.size)).reduce((s, r) => s + r.drumsNeeded, 0) || ""), "r")), td(b(rs.reduce((s, r) => s + r.drumsNeeded, 0)), "r")]);
+        return tr([td(b(dd(d))), ...groups.map((g) => td(String(rs.filter((r) => keyOf(r) === (g.code ?? g.size)).reduce((s, r) => s + r.drumsNeeded, 0) || ""), "r")), ...(groups.length >= 2 ? [td(b(rs.reduce((s, r) => s + r.drumsNeeded, 0)), "r")] : [])]);
       }),
       "--fs:6.75pt;--hfs:6.4pt;--ph:2pt;--pv:.6pt;--hh:26pt",
     );

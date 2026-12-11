@@ -1,6 +1,6 @@
 // The Card No. 3 cover checks stored with each card issue (CardIssue.checks): render.py "# 1 Summary".
 import type { No3Plan } from "./plan.ts";
-import { PROPOSED_LIMITS } from "./rows.ts";
+import { MD_RULES_11DEC, PROPOSED_AFTER_11DEC, PROPOSED_LIMITS } from "./rows.ts";
 
 export type ExtruderDay = { machine: string; day: string; used: number; why: string[]; status: "full" | "limit" | "feed" | "ERROR" };
 import type { EmbossingCheck } from "../embossing.ts";
@@ -18,6 +18,8 @@ export type No3Checks = {
   errorDays: ExtruderDay[];
   /** The planner's stock limits: "Proposed – awaiting MD OK". */
   proposed: { value: string; where: string }[];
+  /** MD rule 11-Dec-26 (A–L), on cards planned under it. */
+  mdRules?: { value: string; where: string }[];
   /** Balance the 120-day plan could not finish. */
   left: Record<string, number>;
   /** Required embossing of the card's orders (MD 09-Dec-26, E), from the GTP Embossing Register; set at card build. */
@@ -25,6 +27,8 @@ export type No3Checks = {
   /** MD 10-Dec-26: MS-11 jobs, 37-wire need a day and the MS-11 mode; on cards planned under that rule update. */
   ms11?: No3Plan["ms11"];
 };
+
+const WIRES = { value: "7 / 19 / 37 / 61 wires", where: "Conductor wires: smallest of 7 / 19 / 37 / 61 at or above the IS 8130 Table 2 minimum (MD OK pending)" };
 
 export function no3Checks(plan: No3Plan, d0: string, sfgAsOf: string, dayOf: (d: number) => string): No3Checks {
   const errorDays: ExtruderDay[] = [];
@@ -40,7 +44,8 @@ export function no3Checks(plan: No3Plan, d0: string, sfgAsOf: string, dayOf: (d:
     lotBreaks: plan.lotBreaks.map(([machine, stage, day, order, after]) => ({ machine, stage, day, order, after })),
     extruders: Object.entries(plan.xchk).sort(([a], [b]) => (a < b ? -1 : 1)).map(([machine, x]) => ({ machine, days: x.days, full: x.full, limit: x.limit, feed: x.feed, error: x.other, tPerDay: +(x.kg / x.days / 1000).toFixed(2) })),
     errorDays,
-    proposed: plan.ms11 ? [...PROPOSED_LIMITS, { value: "7 / 19 / 37 / 61 wires", where: "Conductor wires: smallest of 7 / 19 / 37 / 61 at or above the IS 8130 Table 2 minimum (MD OK pending)" }] : PROPOSED_LIMITS,
+    proposed: [...(plan.dec11 ? PROPOSED_AFTER_11DEC : PROPOSED_LIMITS), ...(plan.ms11 ? [WIRES] : [])],
+    ...(plan.dec11 ? { mdRules: MD_RULES_11DEC } : {}),
     left: plan.left,
     ...(plan.ms11 ? { ms11: plan.ms11 } : {}),
   };

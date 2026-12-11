@@ -15,8 +15,10 @@ export type LotIn = { lotNo: string; runOrder: number; approvedByMd: boolean; se
 export type LineIn = { prodOrder: string; fgType: string | null; stage: string; sfgItem: string; netQty: number; doneQty: number; balance: number; sfgBom: string | null };
 export type PlanIn = { day: Day; machine: string; process: string; prodOrder: string; lot: string; qty: number; unit: string; sizeCore: string; feed: string; feedStatus: string; job: string };
 
-/** Armouring 5, the bottleneck, km a day for big cable (plan 1.4 and 3.6). */
+/** Armouring 5, the bottleneck, km a day for big cable (plan 1.4 and 3.6); MD rule 11-Dec-26 (A): never the actual average. */
 export const ARMOUR_KM_DAY = 7;
+/** MD rule 11-Dec-26 (A): Armouring 5 km a day for small cable. */
+export const ARMOUR_SMALL_KM_DAY = 10;
 /** Skip 10 makes ACSR / AAAC about this many km a day (production card rate). */
 const STRAND_KM_DAY = 23;
 /** Lot size limit, CR-E-29: cable about 80 km, ACSR / AAAC up to 500 km. */
@@ -61,6 +63,10 @@ export type Profile = {
   /** Still to make at Kharagpur, in the same unit. */
   leftKm: number;
   conductorStarted: boolean;
+  /** Conductor still to make, % of the ordered core km (null: no conductor line). MD rule 11-Dec-26 (K). */
+  conductorLeftPct: number | null;
+  /** Cores per cable from the SFG finished item ("3 CORE X 300 SQ. MM."); null when it does not say. */
+  cores: number | null;
   anyDone: boolean;
   /** Per stage: made and ordered, from SFG. */
   stages: Partial<Record<Stage, { done: number; net: number }>>;
@@ -107,6 +113,14 @@ export function profileOf(prodOrder: string, lines: LineIn[], armourOf: Map<stri
     km: r2(km),
     leftKm: r2(leftKm),
     conductorStarted: cond.some((l) => l.doneQty > EPS),
+    conductorLeftPct: (() => {
+      const net = sum(cond, (l) => l.netQty);
+      return net > EPS ? r2((100 * sum(cond, (l) => Math.max(0, l.netQty - l.doneQty))) / net) : null;
+    })(),
+    cores: (() => {
+      const m = /(\d+(?:\.\d+)?)\s*CORE/i.exec(finish[0]?.sfgItem ?? "");
+      return m ? Number(m[1]) : null;
+    })(),
     anyDone: mine.some((l) => l.doneQty > EPS),
     stages,
     pending: firstLeft ? STAGE_NAME[firstLeft] : "Done",
@@ -141,16 +155,25 @@ export function lotChecks(o: Profile, lot: Profile[], running: boolean): Check[]
     same("CR-E-29", "Product (cable / HT core / ACSR / AAAC / covered)", (p) => p.product),
     same("CR-E-27", "SFG category (small / big)", (p) => p.category),
     same("CR-E-23", "Conductor size (sq mm)", (p) => p.conductorSize),
+    // K: same cores; checked when SFG names the cores of both (shown, not blocking, when it does not)
+    ...(conductorOnly
+      ? []
+      : [(() => {
+          const c = same("CR-E-22 cores", "Cores (MD rule 11-Dec-26)", (p) => p.cores);
+          return o.cores === null || (first && first.cores === null) ? { ...c, blocking: false } : c;
+        })()]),
     same("CR-E-24", "Armour (ERP BOM)", (p) => (p.armoured ? p.armour : "unarmoured")),
     { code: "CR-E-25", label: "Armour size confirmed in BOM", ok: !o.armoured || !!o.armour, order: o.armoured ? show(o.armour) : "unarmoured", lot: "–", blocking: true },
     same("CR-E-26", "Conductor type", (p) => p.conductorType),
     same("CR-E-28", "Insulation (XLPE / PVC)", (p) => p.insulation, false),
-    { code: "CR-E-29 km", label: `Lot km (limit ${limit})`, ok: total <= limit, order: `${o.km} km`, lot: `${total} km with this order`, blocking: true },
+    { code: "CR-E-29 km", label: `Lot km (${conductorOnly ? `limit ${limit}` : `70–${limit}`})`, ok: total <= limit, order: `${o.km} km`, lot: `${total} km with this order`, blocking: true },
+    // MD rule 11-Dec-26 (K), replaces "conductor started, or a running lot makes this size": the same cable joins the lot when
+    // its conductor has not started, or has started with at least 50 % still to make; more than 50 % made = it stays in its own lot.
     {
       code: "CR-E-22",
-      label: "Conductor started, or a running lot makes this size",
-      ok: o.conductorStarted || (running && !!first && first.conductorSize === o.conductorSize),
-      order: o.conductorStarted ? "started" : "not started",
+      label: "Conductor not started, or ≥ 50 % still to make (MD rule 11-Dec-26)",
+      ok: !o.conductorStarted || (o.conductorLeftPct ?? 0) >= 50,
+      order: !o.conductorStarted ? "not started" : `${show(o.conductorLeftPct)} % still to make`,
       lot: running ? "running" : "not running",
       blocking: true,
     },
@@ -209,7 +232,7 @@ export function expectedDates(orders: OrderIn[], lots: LotIn[], profiles: Map<st
     let fgReady = covered ? last(finishStage) : null;
     let estimated = false;
     if (!fgReady) {
-      const rate = strand ? STRAND_KM_DAY : ARMOUR_KM_DAY;
+      const rate = strand ? STRAND_KM_DAY : p.category === "SMALL" ? ARMOUR_SMALL_KM_DAY : ARMOUR_KM_DAY;
       const tail = strand ? 0 : 1; // outer sheath the day after armouring
       const rest = Math.max(0, p.leftKm - (finishStage === "FINISH" ? onCards : 0));
       if (jobs.length) {
@@ -218,8 +241,8 @@ export function expectedDates(orders: OrderIn[], lots: LotIn[], profiles: Map<st
         fgReady = addDays(lastJob, Math.ceil(rest / rate) + tail);
       } else {
         const k = strand ? "strand" : "cable";
-        backlog[k] += rest;
-        fgReady = addDays(streamEnd[k], Math.ceil(backlog[k] / rate) + tail);
+        backlog[k] += rest / rate; // days at the bottleneck (big and small cable go at their own rates)
+        fgReady = addDays(streamEnd[k], Math.ceil(backlog[k] - 1e-9) + tail);
       }
       estimated = true;
     }
@@ -231,7 +254,7 @@ export function expectedDates(orders: OrderIn[], lots: LotIn[], profiles: Map<st
 export const isStock = (o: Pick<OrderIn, "supplyFrom">) => /dead|old|free/i.test(o.supplyFrom ?? "");
 
 /** Days later lots move when `km` is added in front of them at the bottleneck (CR-E-32, plan 3.6). */
-export const delayDays = (km: number, strand = false) => Math.ceil(km / (strand ? STRAND_KM_DAY : ARMOUR_KM_DAY));
+export const delayDays = (km: number, strand = false, small = false) => Math.ceil(km / (strand ? STRAND_KM_DAY : small ? ARMOUR_SMALL_KM_DAY : ARMOUR_KM_DAY));
 
 // ── Lot status (plan 3.1) ───────────────────────────────────────────────────
 
@@ -331,7 +354,7 @@ export function suggestLots(o: Profile, lots: LotView[], orders: OrderIn[], prof
   const own = orders.find((x) => x.prodOrder === o.prodOrder)?.lotNo;
   const open = lots.filter((l) => l.state !== "DONE" && l.lotNo !== own && others.some((x) => x.lotNo === l.lotNo));
   const strand = o.product === "ACSR" || o.product === "AAAC";
-  const delay = delayDays(o.leftKm || o.km, strand);
+  const delay = delayDays(o.leftKm || o.km, strand, o.category === "SMALL");
   return open
     .map((l) => {
       const members = others.filter((x) => x.lotNo === l.lotNo).map((x) => profiles.get(x.prodOrder)!).filter(Boolean);
@@ -348,7 +371,7 @@ export function suggestLots(o: Profile, lots: LotView[], orders: OrderIn[], prof
 export function newLotDate(o: Profile, lots: LotView[], today: Day) {
   const strand = o.product === "ACSR" || o.product === "AAAC";
   const end = lots.map((l) => l.finish).filter((d): d is Day => !!d).sort().at(-1) ?? today;
-  return addDays(end, delayDays(o.leftKm || o.km, strand) + 1);
+  return addDays(end, delayDays(o.leftKm || o.km, strand, o.category === "SMALL") + 1);
 }
 
 /** Green before the customer's date, amber up to 5 days late, red later (plan 3.4). */

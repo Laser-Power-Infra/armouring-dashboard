@@ -11,7 +11,7 @@ import type { No3Plan, No3Row } from "./plan.ts";
 export const MOVE: Record<string, string> = { "Extruder 35": "Extruder 22", "Extruder 51": "Extruder 52" };
 /** WD14 / WD17 run on the days their machines run. */
 export const WD_FEEDS: [string, string[]][] = [
-  ["WD14", ["MS-14", "MS-11", "Skip (12+7)-1", "Skip (12+7)-2", "Skip 10", "Skip 11", "Buncher 4"]],
+  ["WD14", ["MS-14", "MS-11", "MS-19", "Skip (12+7)-1", "Skip (12+7)-2", "Skip 10", "Skip 11", "Buncher 4"]],
   ["WD17", ["Skip 8", "Skip 10"]],
 ];
 /** The planner's stock limits, on the cover as "Proposed – awaiting MD OK" (PLANNER_LOGIC.md section 3). */
@@ -29,6 +29,24 @@ export const PROPOSED_LIMITS: { value: string; where: string }[] = [
   { value: "0.1 core km / 0.06 km", where: "Small balance = 0: below 0.1 core km (conductor, insulation), below 0.06 km (laying, inner, armouring, outer)" },
   { value: "½ day", where: "Extruder 22 stays on one compound while it has at least half a day of work" },
 ];
+
+/** MD rule 11-Dec-26: the values the MD fixed (A–L); they replace the proposed limits they cover. */
+export const MD_RULES_11DEC: { value: string; where: string }[] = [
+  { value: "7 / 10 km/day", where: "A · Armouring 5: big cable 7, small cable 10 – never the actual production average" },
+  { value: "Size campaign", where: "B · Armouring 5 keeps the running armour size while cable of it is ready or coming (about half a day's stop accepted)" },
+  { value: "Running size first", where: "C · Extruder 51 / 52 inner sheath: cable of the armour size running on Armouring 5 first" },
+  { value: "Run order, B first", where: "D · Armouring lots in Club & Run run order within the running size; next size = earliest pending lot's" },
+  { value: "20 km per armour size", where: "E · Inner-sheathed stock ahead of Armouring 5" },
+  { value: "No limit", where: "F · Laid cable waiting" },
+  { value: "No limit", where: "G · Insulated core waiting" },
+  { value: "32 / 40 core km", where: "H · Conductor waiting: Extruder 22 32 · Extruder 35 40" },
+  { value: "Ready cable runs", where: "I · DT-9, Laying 5, Laying 7, Skip 1602, Extruder 51 / 52: no idle machine – \"Rule I · ready cable run\"" },
+  { value: "14 | 12 | 12 | 12.6", where: "J · Core km/day: MS-11 full | MS-19 | MS-11 split | MS-14 · same day MS-11 full OR (MS-19 + MS-11 split)" },
+  { value: "≥ 50 % left · 70–80 km / 500 km", where: "K · Lot clubbing at approval (Club & Run): same cable joins if conductor not started or ≥ 50 % still to make" },
+  { value: "MD \"not to run\" only", where: "L · No breakdown or maintenance assumed" },
+];
+/** The proposed limits still proposed under MD rule 11-Dec-26 (the rest are replaced by it). */
+export const PROPOSED_AFTER_11DEC = PROPOSED_LIMITS.filter((x) => /Small balance|compound/.test(x.where));
 
 export type No3Labels = { labels: string[] };
 export type CardRow = PlanRow & No3Labels & { d: number };
