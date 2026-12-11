@@ -464,8 +464,8 @@ export async function flowCostingCheck(): Promise<{ rows: CostingCheckRow[]; rul
     const useT = t && (t.mfgPct != null || t.profitPct != null);
     const side = useT ? t : cl;
     const vaPct = vaOf(side?.mfgPct, side?.profitPct);
-    // Below break-even (draft: ex-works below RM + drum, until Touhid / Puja fix which cost – Pending Decisions #4).
-    const floor = (side?.rmCostPerKm ?? 0) + (side?.drumPerKm ?? 0);
+    // Below break-even (draft: ex-works below the RM cost, until Touhid / Puja fix which cost – Pending Decisions #4).
+    const floor = side?.rmCostPerKm ?? 0;
     const below = !!side?.exWorksPerKm && floor > 0 && side.exWorksPerKm < floor;
     const e = enqOf.get(docketOf(c.docket)) ?? null;
     const start = e?.enquiryDate?.slice(0, 10) ?? null;
@@ -474,7 +474,7 @@ export async function flowCostingCheck(): Promise<{ rows: CostingCheckRow[]; rul
     const r = start ? recostState(start, sent, today, days) : null;
     return {
       itemId: c.itemId, docket: c.docket, party: c.party, quotationNo: c.quotationNo, itemName: c.itemName, qtyKm: c.qtyKm,
-      vaPct: vaPct === null ? null : Math.round(vaPct * 100) / 100, vaFrom: useT ? "Touhid" : cl ? "Claude" : "–", band: vaBand(vaPct, below, rules),
+      vaPct, vaFrom: useT ? "Touhid" : cl ? "Claude" : "–", band: vaBand(vaPct, below, rules),
       enquiryDate: start, priceBasis: e?.priceBasis ?? null, validityDays: days, expiresOn: r?.expiresOn ?? null,
       action: sent ? "Sent – never touched" : r ? r.action : "Enquiry date not known (enquiries not connected)",
       suggestion: uicSuggestion([c.party, c.itemName, e?.item].filter(Boolean).join(" "), rules),

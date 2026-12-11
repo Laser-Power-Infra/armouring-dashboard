@@ -75,7 +75,14 @@ export function vaBand(vaPct: number | null, belowBreakEven: boolean, r: FlowRul
   if (vaPct >= r.va.reviewPct) return "Puja review";
   return "MD approval";
 }
-export const vaOf = (mfgPct: number | null | undefined, profitPct: number | null | undefined) => (mfgPct == null && profitPct == null ? null : (mfgPct ?? 0) + (profitPct ?? 0));
+/** A costing sheet percent as a percent: the sheets keep 18 % as 0.18 (a fraction), so a value of 1 or less is scaled ×100. */
+export const asPct = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : Math.abs(v) <= 1 ? v * 100 : v);
+/** VA % = MFG % + profit %, in percent whatever the sheet's form. */
+export const vaOf = (mfgPct: number | null | undefined, profitPct: number | null | undefined) => {
+  const m = asPct(mfgPct);
+  const p = asPct(profitPct);
+  return m === null && p === null ? null : Math.round(((m ?? 0) + (p ?? 0)) * 100) / 100;
+};
 
 /** UIC earthwire / stay / barbed purchase enquiry: the VA suggestion line, else null. */
 export function uicSuggestion(text: string | null | undefined, r: FlowRules = DEFAULT_RULES): string | null {

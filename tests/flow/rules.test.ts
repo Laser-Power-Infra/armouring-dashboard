@@ -10,6 +10,8 @@ describe("flow rules (Puja 10-Dec-26, MD to confirm)", () => {
     expect(vaBand(12, true)).toBe("MD approval");
     expect(vaBand(null, false)).toBeNull();
     expect(vaOf(4, 2)).toBe(6);
+    expect(vaOf(0.18, null)).toBe(18); // sheets keep 18 % as 0.18
+    expect(vaOf(0.04, 0.02)).toBe(6);
     expect(vaOf(null, null)).toBeNull();
   });
   it("UIC suggestion only for UIC earthwire / stay / barbed", () => {
