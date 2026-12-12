@@ -95,7 +95,9 @@ export type HtOrderView = {
 export type NotPlanned = PlanMeta & { code: string; text: string };
 export type HtPlan = { d0: string; days: number; pulledAt: string; lots: string[]; rows: HtRow[]; held: HtHeld[]; orders: HtOrderView[]; notPlanned: NotPlanned[] };
 
-type St = { stage: HtStage; net: number; done: number; planned: number; route: Route | null; prev: HtStage | null; k: number };
+/** `made`: what the plan made of the stage, each lot of it with the first day the next stage may use it (J2, curing). */
+type Made = { q: number; from: number; machine: string; day: string };
+type St = { stage: HtStage; net: number; done: number; planned: number; made: Made[]; route: Route | null; prev: HtStage | null; k: number };
 type O = { meta: PlanMeta; lot: PlanLot; inp: HtOrderIn; item: HtItem; st: Map<HtStage, St>; chain: HtStage[]; armKey: string | null; group: string | null; kgpCore: boolean; view: HtOrderView };
 
 const armourKey = (a: Armour | null) => (a?.size ? `${a.aluminium ? "aluminium" : "steel"} ${a.kind} ${a.size}` : null);
@@ -103,6 +105,12 @@ const KGP_LINES = new Set(HT_RULES.insulation.kgpLines);
 const KV_HALT = HT_RULES.insulation.kvHaltLine;
 const LONG = HT_RULES.insulation.longRun;
 const LONG_LINES = new Set(LONG.lines);
+const CURE = HT_RULES.curing;
+const CURE_PP = new Set(CURE.polyPark.lines);
+const CURE_KGP = new Set(CURE.kharagpur.lines);
+/** Days after the day made before the next stage may use it: the next day (J2), plus curing of Poly Park Sioplas core
+ *  (Puja 12-Dec-26). Kharagpur curing and truck load wait for the recipe hours and drums per truck. */
+const waitDays = (stage: HtStage, machine: string) => 1 + (stage === "INSULATION" && CURE_PP.has(machine) ? CURE.polyPark.days : 0);
 const ARM_ORDER = ["Armouring No-1", "Armouring No-4", "Armouring No-6", "Multistrand 6"];
 const EXTRUDER_STAGES = new Set<HtStage>(["INNER", "FINISH"]);
 /** D9: the MST-1 jobs that come first (61 strands, HT 37–61). */
@@ -150,7 +158,7 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
     chain.forEach((s, i) => {
       const l = lines.get(s)!;
       const k = CORE_STAGES.has(s) ? (cableNet > 0 && l.net > 0 ? l.net / cableNet : (cores ?? 1)) : 1;
-      st.set(s, { stage: s, net: l.net / k, done: l.done / k, planned: 0, route: routes.find((r) => r.stage === s) ?? null, prev: i ? chain[i - 1] : null, k });
+      st.set(s, { stage: s, net: l.net / k, done: l.done / k, planned: 0, made: [], route: routes.find((r) => r.stage === s) ?? null, prev: i ? chain[i - 1] : null, k });
     });
     const cond = lines.get("CONDUCTOR");
     const group = item.kv !== null && cond ? `${item.kv} kV · ${cond.item} · ${conductorTaped(cond.bom) ? "taping over conductor" : "no taping"}` : null;
@@ -185,27 +193,27 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
   const lastKv = new Map<string, number>(); // E4: Sioplas 4 (KGP) halt per 33 ↔ 11 kV change
   const armSize = new Map<string, string>(); // I2
   const runGroup = new Map<string, string>(); // E5: the run group loaded on a long-run line
-  const before = new Map<string, number>();
   let idle = 0;
 
   for (let d = 0; d < days; d++) {
     const day = addDays(p.d0, d);
     const cap = (m: string) => 1 - (used.get(`${m}|${d}`) ?? 0);
     const occupy = (m: string, share: number) => used.set(`${m}|${d}`, (used.get(`${m}|${d}`) ?? 0) + share);
-    for (const o of os) for (const x of o.st.values()) before.set(holdKey(o, x.stage), x.done + x.planned);
     let planned = 0;
 
-    /** J2: what the stage before finished up to yesterday, less what this stage has taken. The first stage has no limit
-     *  (rod; or core from Kharagpur, taken as available, J4). */
-    const feed = (o: O, x: St) => (x.prev ? before.get(holdKey(o, x.prev))! - (x.done + x.planned) : Infinity);
+    /** J2: what the stage before finished and may be used today (up to yesterday; cured, for Sioplas core), less what
+     *  this stage has taken. The first stage has no limit (rod; or core from Kharagpur, taken as available, J4). */
+    const usable = (x: St) => x.done + x.made.reduce((s, m) => s + (m.from <= d ? m.q : 0), 0);
+    const feed = (o: O, x: St) => (x.prev ? usable(o.st.get(x.prev)!) - (x.done + x.planned) : Infinity);
     const feedText = (o: O, x: St, q: number) => {
       if (!x.prev) return x.stage === "CONDUCTOR" ? "Aluminium rod · store" : o.kgpCore ? "Core · Kharagpur (E2)" : "–";
       const pv = o.st.get(x.prev)!;
       const stock = pv.done - (x.done + x.planned);
-      const last = rows.findLast((r) => r.prodOrder === o.meta.prodOrder && r.stage === x.prev && r.d < d);
-      const made = last ? `${STAGE_LABEL[x.prev]} · ${last.machine} · ${last.day}` : null;
+      const last = pv.made.findLast((m) => m.from <= d);
+      const cured = last && x.prev === "INSULATION" && CURE_PP.has(last.machine) ? ` · cured ${CURE.polyPark.days} day` : "";
+      const made = last ? `${STAGE_LABEL[x.prev]} · ${last.machine} · ${last.day}${cured}` : null;
       if (q <= stock + EPS || !made) return `${STAGE_LABEL[x.prev]} · stock`;
-      return stock > EPS ? `${STAGE_LABEL[x.prev]} · stock + ${last!.machine} · ${last!.day}` : made;
+      return stock > EPS ? `${STAGE_LABEL[x.prev]} · stock + ${last!.machine} · ${last!.day}${cured}` : made;
     };
     const put = (o: O, x: St, machine: string, rate: number, qty: number, labels: string[]) => {
       const rc = rate / x.k;
@@ -214,6 +222,7 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
       const f = feedText(o, x, q);
       occupy(machine, q / rc);
       x.planned += q;
+      x.made.push({ q, from: d + waitDays(x.stage, machine), machine, day });
       rows.push({ d, day, machine, stage: x.stage, prodOrder: o.meta.prodOrder, lotNo: o.meta.lotNo!, party: partyText(o.inp.party), cable: o.inp.cable ?? "", qty: r3(q * x.k), unit: unitOf(x.stage), rate, share: r3(q / rc), feed: f, labels });
       planned += q;
       return q;
@@ -292,6 +301,8 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
           if (LONG_LINES.has(c.machine) && runGroup.get(c.machine) !== o.group) break; // E5d: no run is broken; the job waits
           const labels: string[] = [];
           if (KGP_LINES.has(c.machine)) labels.push("Kharagpur line · K2 to confirm");
+          if (s === "INSULATION" && CURE_KGP.has(c.machine)) labels.push("Kharagpur curing (recipe hours) and truck load to confirm – taping fed next day meanwhile");
+          if (s === "INSULATION" && CURE_PP.has(c.machine)) labels.push(`Curing ${CURE.polyPark.days} day before taping`);
           if (c.machine === KV_HALT && o.item.kv !== null) {
             const was = lastKv.get(c.machine);
             if (was !== undefined && was !== o.item.kv) {

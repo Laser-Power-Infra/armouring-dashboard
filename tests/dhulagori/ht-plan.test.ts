@@ -197,6 +197,17 @@ describe("J: the plan", () => {
     expect(change.map((r) => r.share)).toEqual([0.5]);
     expect(change[0].labels[0]).toContain("K3");
   });
+  it("curing (Puja 12-Dec-26): Sioplass-01 core goes to taping only after 1 day of curing; Kharagpur curing to confirm", () => {
+    const q = run([order("A", C11, 1, { CONDUCTOR: 1 })]);
+    const ins = q.rows.find((r) => r.stage === "INSULATION")!;
+    const tap = q.rows.find((r) => r.stage === "TAPING")!;
+    expect(ins).toMatchObject({ machine: "Sioplass-01", d: 0 });
+    expect(ins.labels).toContain("Curing 1 day before taping");
+    expect(tap.d).toBe(2);
+    expect(tap.feed).toBe("Insulation · Sioplass-01 · 2026-12-12 · cured 1 day");
+    const big = run([order("A", C11, 6), order("B", C11, 4)]);
+    for (const r of big.rows.filter((r) => r.machine === "Sioplas 3 (KGP)")) expect(r.labels.some((l) => l.startsWith("Kharagpur curing (recipe hours)"))).toBe(true);
+  });
   it("J5: every line says where its input comes from", () => {
     expect(p.rows.every((r) => r.feed.length > 1)).toBe(true);
     expect(p.rows.find((r) => r.stage === "CONDUCTOR")!.feed).toBe("Aluminium rod · store");

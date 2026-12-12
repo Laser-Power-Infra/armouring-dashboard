@@ -1335,5 +1335,24 @@
     "lotsTab": "Lots (Armour-wise)",
     "ordersTab": "Lot Orders (Armour-wise)",
     "approvedColumn": "K"
+  },
+  "curing": {
+    "note": "Puja, 12-Dec-26 (not in the MD's rule text): Sioplas core is cured before taping. Kharagpur: curing (recipe hours) and hot set test, dispatch by transfer challan when a truck load is ready, delivered at Poly Park the same day (within 5 h). Poly Park Sioplass-01 / Sioplass Line 2: 1 day of curing.",
+    "polyPark": {
+      "lines": [
+        "Sioplass-01",
+        "Sioplass Line 2"
+      ],
+      "days": 1
+    },
+    "kharagpur": {
+      "lines": [
+        "Sioplas 3 (KGP)",
+        "Sioplas 4 (KGP)"
+      ],
+      "recipeHours": null,
+      "truckDrums": null,
+      "transitSameDay": true
+    }
   }
 }
