@@ -40,7 +40,8 @@ function useItems(plant: PlantId, extra: SideExtra, own?: SideItem[]) {
   const pathname = usePathname();
   const search = useSearchParams();
   const on = (i: SideItem) => i.current ?? sideActive(plant, pathname, search, i);
-  const add = (i: SideItem): SideItem => ({ ...i, ...extra[i.path], children: (extra[i.path]?.children ?? i.children)?.map(add) });
+  // A page's own children are taken as given: views share their parent's path, so expanding them again never ends.
+  const add = (i: SideItem): SideItem => ({ ...i, ...extra[i.path], children: extra[i.path]?.children ?? i.children?.map(add) });
   let items = sideFor(plant, pathname)?.map(add) ?? null;
   if (own?.length) {
     // The views hang under the deepest entry shown: the sub-tab when the sub-process has sub-tabs, else the sub-process.
