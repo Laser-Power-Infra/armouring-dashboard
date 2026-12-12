@@ -37,6 +37,7 @@ export const PLANTS = {
       { path: "/capacity", label: "Capacity" },
       { path: "/check", label: "ERP vs Grid" },
       { path: "/strip-wire", label: "Strip-Wire Count" },
+      { path: "/ht-plan", label: "HT plan" },
     ],
   },
 } as const satisfies Record<string, Plant>;

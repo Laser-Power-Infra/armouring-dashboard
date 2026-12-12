@@ -8,6 +8,7 @@ import { OTHER_TABLES } from "./defs-other.ts";
 import { OFFERS_TABLES } from "./defs-offers.ts";
 import { FLOW_TABLES } from "./defs-flow.ts";
 import { MISC_TABLES } from "./defs-misc.ts";
+import { HT_TABLES } from "./defs-ht.ts";
 import { TENDER_TABLES } from "./defs-tender.ts";
 
 // The whitelist. Table names, column names and SQL sources reach the database only from this file;
@@ -283,6 +284,7 @@ export const TABLES = {
   ...OFFERS_TABLES,
   ...FLOW_TABLES,
   ...MISC_TABLES,
+  ...HT_TABLES,
   ...TENDER_TABLES,
 } satisfies Record<string, TableDef>;
 

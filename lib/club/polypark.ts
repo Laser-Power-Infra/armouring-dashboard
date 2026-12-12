@@ -11,7 +11,7 @@ export const PP_LOT_KM = { wire: 20, strip: 30 };
 export const COUNT_MAX = 84;
 
 export type Armour = { kind: "strip" | "wire" | "tape"; aluminium: boolean; /** "4×0.6", "1.6"; null = the BOM names no size */ size: string | null };
-export type PpExtra = { series: "L" | "SP" | null; armour: Armour | null; armLeftKm: number; feedMissing: boolean };
+export type PpExtra = { series: "L" | "SP" | null; armour: Armour | null; armLeftKm: number; feedMissing: boolean; /** Armouring machine from the wire / strip count (C1–C3); null = count not filled */ machine: string | null };
 
 /** "STEEL STRIP 4*0.60 MM (N)" -> steel strip 4×0.6. The grade in brackets is not part of the size. */
 export function parseArmour(material: string | null): Armour | null {
@@ -27,23 +27,33 @@ const EPS = 1e-6;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** What the Poly Park checks need beyond the shared profile. */
-export function ppExtra(mcNo: string | null, p: Profile): PpExtra {
+export function ppExtra(mcNo: string | null, p: Profile, count: number | null = null): PpExtra {
   const arm = p.stages.ARMOURING;
   const armLeftKm = arm ? r2(Math.max(0, arm.net - arm.done)) : 0;
   // Feed of armouring = what the stage before has made and armouring has not yet taken.
   const prev = p.stages.INNER ?? p.stages.LAYING;
+  const armour = parseArmour(p.armour);
   return {
     series: /^SP/i.test(mcNo ?? "") ? "SP" : /^L/i.test(mcNo ?? "") ? "L" : null,
-    armour: parseArmour(p.armour),
+    armour,
     armLeftKm,
     feedMissing: armLeftKm > EPS && (!prev || prev.done - (arm?.done ?? 0) <= EPS),
+    machine: armour && count ? machineFor(armour, count) : null,
   };
 }
 
 const show = (v: string | number | null | undefined) => (v === null || v === undefined || v === "" ? "not known" : String(v));
 
-/** The Poly Park check table before an order joins a lot. Conductor size is not a lot condition (PCR-D-02). */
-export function ppChecks(o: Profile, lot: Profile[], running: boolean): Check[] {
+/** MD rules of 11-Dec-26 (B3): 10 to 20 percent over the lot limit is allowed and is no reason to split a lot. */
+export const PP_LOT_TOLERANCE = 0.2;
+
+/**
+ * The Poly Park check table before an order joins a lot, by the MD's rules of 11-Dec-26 (section B). A lot is made only
+ * on armour size (B1): kV, insulation, LT / HT, conductor size and cores are no lot condition, so the 8-Dec-26 checks on
+ * MC series, small / big cable, insulation, conductor started and feed are no longer made. Aluminium armour now has its
+ * machines (C3) and is clubbed like any other armour.
+ */
+export function ppChecks(o: Profile, lot: Profile[]): Check[] {
   const x = o.pp!;
   const first = lot.find((p) => p.pp?.armour) ?? lot[0];
   const same = (code: string, label: string, pick: (p: Profile) => string | null): Check => {
@@ -53,37 +63,26 @@ export function ppChecks(o: Profile, lot: Profile[], running: boolean): Check[] 
   };
   const a = x.armour;
   const limit = a?.kind === "wire" ? PP_LOT_KM.wire : PP_LOT_KM.strip;
+  const max = r2(limit * (1 + PP_LOT_TOLERANCE));
   const total = r2(lot.reduce((s, p) => s + (p.pp?.armLeftKm ?? 0), 0) + x.armLeftKm);
-  // shortcut: an order is in one lot only, so an order bigger than the limit is let alone into a new lot and marked "to split"
-  // (PCR-E-05: 72 km = 3 lots of about 25 km); give orders a km per lot when the MD wants the parts as separate lots.
-  const parts = Math.ceil(x.armLeftKm / limit);
+  // shortcut: an order is in one lot only, so an order bigger than the limit with its tolerance is let alone into a new
+  // lot and marked "to split" (parts of about the limit); give orders a km per lot when the MD wants the parts as lots.
+  const parts = Math.ceil(x.armLeftKm / max);
   const alone = !lot.length && parts > 1;
-  const cats = new Set([o, ...lot].map((p) => p.category));
+  const machine = same("B5", "Armouring machine (an item No-1 can run goes into the No-1 lot of its size)", (p) => p.pp?.machine ?? null);
   return [
     // Strip and wire, and two sizes, are never together: the whole armour text must match. A size missing from the BOM fails.
-    same("PCR-D-01", "Armour size (ERP BOM): one per lot, strip and wire apart", (p) => (p.pp?.armour?.size && p.pp.armour.kind !== "tape" ? armourText(p.pp.armour) : null)),
-    { code: "PCR-G-03", label: "Not aluminium armour (those lots are discussed later)", ok: !a?.aluminium, order: a ? (a.aluminium ? "aluminium" : "steel") : "not known", lot: "–", blocking: true },
-    same("PCR-D-03", "MC series (L / SP never mixed)", (p) => p.pp?.series ?? null),
-    { code: "PCR-D-04", label: "Small and big cable never mixed", ok: !(cats.has("SMALL") && cats.has("BIG")), order: o.category, lot: lot.length ? [...new Set(lot.map((p) => p.category))].join(", ") : "new lot", blocking: true },
-    same("PCR-D-05", "Insulation: one kind per lot", (p) => p.insulation),
+    same("B1 / B2", "Armour size (ERP BOM): one per lot, strip and wire apart", (p) => (p.pp?.armour?.size && p.pp.armour.kind !== "tape" ? armourText(p.pp.armour) : null)),
     {
-      code: a?.kind === "wire" ? "PCR-E-03" : "PCR-E-04",
-      label: `Lot km to armour (limit ${limit}, ${a?.kind === "wire" ? "wire" : "strip"})`,
-      ok: total <= limit || alone,
+      code: "B3",
+      label: `Lot km to armour (limit ${limit} km ${a?.kind === "wire" ? "wire" : "strip"}, up to ${max} km with the tolerance)`,
+      ok: total <= max + EPS || alone,
       order: alone ? `${x.armLeftKm} km: split into ${parts} lots of about ${r2(x.armLeftKm / parts)} km` : `${x.armLeftKm} km`,
       lot: `${total} km with this order`,
       blocking: true,
     },
-    {
-      code: "PCR-D-06",
-      label: "Conductor started, or a running lot makes this conductor size",
-      ok: o.conductorStarted || (running && lot.some((p) => p.conductorSize === o.conductorSize)),
-      order: o.conductorStarted ? "started" : "not started",
-      lot: running ? "running" : "not running",
-      blocking: true,
-    },
-    // A feed-missing order gets a different lot number: it never shares a lot with orders whose feed is there.
-    same("PCR-J-01", "Feed for armouring (missing feed = a different lot)", (p) => (p.pp ? (p.pp.feedMissing ? "feed missing" : "feed ready") : null)),
+    // The machine is known once the MD has filled the wire / strip count (Strip-Wire Count tab); until then it is shown, not stopped.
+    x.machine && (!first || first.pp?.machine) ? machine : { ...machine, ok: true, blocking: false, order: x.machine ?? "count not filled" },
   ];
 }
 
@@ -101,5 +100,5 @@ export function machineFor(a: Armour, count: number): string | null {
   return mm <= 2.5 && count <= 48 ? NO1 : NO4;
 }
 
-/** A lot is never split by machine: when any item needs No-4, the items No-1 could make are clubbed with it on No-4 (PCR-H-03, H-04). */
-export const lotMachine = (machines: string[]) => (machines.includes(NO4) ? NO4 : (machines[0] ?? null));
+/** B5 (MD 11-Dec-26, replaces PCR-H-03 / H-04): an item No-1 can run goes into the No-1 lot of its size, so a lot has one machine; two = null. */
+export const lotMachine = (machines: string[]) => (new Set(machines).size === 1 ? machines[0] : null);

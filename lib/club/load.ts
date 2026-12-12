@@ -28,11 +28,12 @@ export async function loadClub(db: PrismaClient, now = new Date()) {
   const armourOf = new Map(armourRows.filter((r) => !/ROD/i.test(r.material)).map((r) => [r.sfgBom, r.material]));
   const plan: PlanIn[] = planRows.map((r) => ({ ...r, day: r.day.toISOString().slice(0, 10) }));
   const profiles = new Map<string, Profile>(orders.map((o) => [o.prodOrder, profileOf(o.prodOrder, lines as LineIn[], armourOf, o.finishBalKm ?? 0)]));
+  const counts = polyPark ? await ppCounts(db) : {};
   if (polyPark)
     for (const o of orders) {
       const p = profiles.get(o.prodOrder)!;
       p.insulation ??= o.insulation; // an HT core line does not name its insulation; the finished cable does
-      p.pp = ppExtra(o.mcNo, p);
+      p.pp = ppExtra(o.mcNo, p, counts[o.cable ?? ""] ?? null);
     }
   const etas: Map<string, Eta> = expectedDates(orders, lots, profiles, plan, today);
   const views = lotViews(lots, orders, profiles, etas, plan, today);
@@ -59,7 +60,10 @@ export async function ppLotMachine(db: PrismaClient, lotNo: string): Promise<{ m
   });
   const none = machines.filter((m) => !m.machine);
   if (none.length) return { error: `No armouring machine takes: ${none.map((m) => `${m.o.cable} (${m.o.armour ?? "armour not in the ERP BOM"}, count ${counts[m.o.cable!]})`).join("; ")}.` };
-  return { machine: lotMachine(machines.map((m) => m.machine!)) };
+  const machine = lotMachine(machines.map((m) => m.machine!));
+  // B5 (MD 11-Dec-26): an item Armouring No-1 can run goes into the No-1 lot of its armour size, never onto No-4 with others.
+  if (!machine) return { error: `One lot, one armouring machine (B5): ${machines.map((m) => `${m.o.cable} → ${m.machine}`).join("; ")}.` };
+  return { machine };
 }
 
 /** The latest snapshot of expected FG dates before today, so the page can show how far each date moved (plan 3.7). */
