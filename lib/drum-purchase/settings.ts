@@ -24,6 +24,8 @@ export type DpSettings = {
   approvers: string[];
   /** Plan-backed requisitions approve themselves (later, "based on BOM and delivery requirement"): off for now. */
   autoApprovePlanBacked: boolean;
+  /** Weekly consolidated mail of drum production-entry flags (Puja 12-Dec-26). */
+  flagMailTo: string[];
 };
 
 export const DEFAULT_SETTINGS: DpSettings = {
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: DpSettings = {
   graceDays: 2,
   approvers: [],
   autoApprovePlanBacked: false,
+  flagMailTo: ["deepak@laserpowerinfra.com", "sambhu@laserpowerinfra.com"],
 };
 
 export const withDefaults = (v: unknown): DpSettings => {

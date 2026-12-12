@@ -24,6 +24,7 @@ export const DRUM_TABLES = {
       { key: "toBuy", label: "To buy", kind: "number", format: "int" },
       { key: "open", label: "Open requisitions", kind: "number", format: "plain" },
       { key: "purchase", label: "Still to arrange", kind: "number", format: "int" },
+      { key: "awaiting", label: "System indent awaiting approval", kind: "number", format: "int" },
       { key: "spare", label: "Above need", kind: "number", format: "plain" },
       { key: "readyBy", label: "First drum ready by", kind: "day" },
       { key: "needBy", label: "Flanges needed by", kind: "day" },
@@ -36,7 +37,7 @@ export const DRUM_TABLES = {
     async (s) => {
       const { loadBoard } = await import("../drum-purchase/data.ts");
       return (await loadBoard(plantOf(s))).rows.map((r) => ({
-        flange: r.name, status: r.status, need: r.need, stock: r1(r.stock), sheetStock: r.sheetStock, otherStock: r1(r.otherStock), transferIn: r.transferIn, toBuy: r.toBuy, open: r1(r.open), purchase: r.purchase,
+        flange: r.name, status: r.status, need: r.need, stock: r1(r.stock), sheetStock: r.sheetStock, otherStock: r1(r.otherStock), transferIn: r.transferIn, toBuy: r.toBuy, open: r1(r.open), purchase: r.purchase, awaiting: r.awaiting || null,
         spare: r1(r.spare), readyBy: r.readyBy, needBy: r.needBy, leadDays: r.leadDays, orderBy: r.orderBy, orders: r.refs, code: r.code,
       }));
     },
@@ -74,9 +75,10 @@ export const DRUM_TABLES = {
       { key: "balance", label: "Balance", kind: "number", format: "plain" },
       { key: "status", label: "Status", kind: "text", tones: { PENDING: "warning", CLOSED: "good", "(blank)": "neutral" } },
       { key: "approval", label: "Approval", kind: "text", tones: { APPROVED: "good", CANCELLED: "critical", "Not approved": "warning" } },
-      { key: "check", label: "Against plan", kind: "text", tones: { "Plan-backed": "good", Extra: "warning", "No card need": "neutral", "Item not matched": "neutral" } },
+      { key: "check", label: "Against plan", kind: "text", tones: { "Plan-backed": "good", "Plan (system indent)": "good", Extra: "warning", "No card need": "neutral", "Item not matched": "neutral" } },
       { key: "approvedBy", label: "Approved by", kind: "text" },
       { key: "reason", label: "Reason (extra)", kind: "text", search: true },
+      { key: "remarks", label: "Remarks", kind: "text", search: true },
       { key: "note", label: "Import note", kind: "text", search: true },
       { key: "source", label: "Source", kind: "text" },
     ],
@@ -85,6 +87,27 @@ export const DRUM_TABLES = {
       const { requisitionRows } = await import("../drum-purchase/data.ts");
       return requisitionRows(plantOf(s));
     },
+  ),
+  "dp-approvals": def(
+    "dp-approvals",
+    "System indents awaiting approval",
+    [
+      { key: "reqNo", label: "Indent no", kind: "number", format: "plain" },
+      { key: "date", label: "Raised", kind: "day" },
+      { key: "item", label: "Flange", kind: "text", search: true },
+      { key: "itemCode", label: "Item code", kind: "text", search: true },
+      { key: "qty", label: "Qty", kind: "number", format: "plain" },
+      { key: "remarks", label: "When", kind: "text" },
+      { key: "check", label: "Against plan", kind: "text" },
+      { key: "status", label: "Status", kind: "text" },
+      { key: "approval", label: "Approval", kind: "text" },
+    ],
+    { key: "reqNo", dir: "asc" },
+    async (s) => {
+      const { requisitionRows } = await import("../drum-purchase/data.ts");
+      return (await requisitionRows(plantOf(s))).filter((r) => r.source === "auto" && r.approval === "Not approved");
+    },
+    10,
   ),
   "dp-vendor-rules": def(
     "dp-vendor-rules",
@@ -172,5 +195,87 @@ export const DRUM_TABLES = {
       // AU blank = not decided, never "not required" (guide 5B.3).
       return rows.map((r) => ({ key: r.key, packLength: r.packLength, drumType: r.drumType, drumCode: r.drumCode, drumName: r.drumName, outerFlag: r.outerFlag ?? "Not decided" }));
     },
+  ),
+  "dp-production": def(
+    "dp-production",
+    "Production entry check",
+    [
+      { key: "day", label: "Day", kind: "day" },
+      { key: "month", label: "Month", kind: "text" },
+      { key: "flange", label: "Flange", kind: "text", search: true },
+      { key: "status", label: "Status", kind: "text", tones: { Matched: "good", "Production entry missing": "critical", "Flanges not issued": "warning", "Entered at the other plant": "neutral" } },
+      { key: "flangesIssued", label: "Flanges issued (PROD)", kind: "number", format: "plain" },
+      { key: "perDrum", label: "Per drum", kind: "number", format: "plain" },
+      { key: "byFlanges", label: "Drums by flanges", kind: "number", format: "plain" },
+      { key: "drums", label: "Drums entered (PROD)", kind: "number", format: "plain" },
+      { key: "withoutEntry", label: "Drums without entry", kind: "number", format: "plain" },
+      { key: "drumCodes", label: "Drum codes entered", kind: "text", search: true },
+      { key: "code", label: "Flange code", kind: "text", search: true },
+    ],
+    null, // latest day first
+    async (s) => {
+      const { loadProductionCheck } = await import("../drum-purchase/production.ts");
+      return (await loadProductionCheck(plantOf(s))).rows.map((r) => ({
+        day: r.day, month: r.month, flange: r.flangeName, status: r.status, flangesIssued: r.flangesIssued, perDrum: r.perDrum, byFlanges: r.byFlanges, drums: r.drums, withoutEntry: r.withoutEntry, drumCodes: r.drumCodes || "–", code: r.flange,
+      }));
+    },
+    50,
+  ),
+  "dp-flags": def(
+    "dp-flags",
+    "Wrong entries flagged",
+    [
+      { key: "day", label: "Day", kind: "day" },
+      { key: "plant", label: "Plant", kind: "text" },
+      { key: "status", label: "Flag", kind: "text", tones: { "Production entry missing": "critical", "Flanges not issued": "warning", "Entered at the other plant": "neutral" } },
+      { key: "flange", label: "Flange", kind: "text", search: true },
+      { key: "drums", label: "Drums entered", kind: "number", format: "plain" },
+      { key: "drumCodes", label: "Drum codes", kind: "text", search: true },
+      { key: "flangesIssued", label: "Flanges issued", kind: "number", format: "plain" },
+      { key: "perDrum", label: "Per drum", kind: "number", format: "plain" },
+      { key: "withoutEntry", label: "Drums off", kind: "number", format: "plain" },
+      { key: "what", label: "What it means", kind: "text" },
+      { key: "month", label: "Month", kind: "text" },
+    ],
+    null, // latest day first
+    async () => {
+      const { loadProductionCheck } = await import("../drum-purchase/production.ts");
+      const { PLANT_NAME } = await import("../drum-purchase/settings.ts");
+      const all = [...(await loadProductionCheck("kgp")).rows, ...(await loadProductionCheck("dhulagori")).rows].filter((r) => r.status !== "Matched");
+      all.sort((a, b) => b.day.localeCompare(a.day) || a.flangeName.localeCompare(b.flangeName));
+      const other = (p: DpPlant) => PLANT_NAME[p === "kgp" ? "dhulagori" : "kgp"];
+      return all.map((r) => ({
+        day: r.day, plant: PLANT_NAME[r.plant], status: r.status, flange: r.flangeName, drums: r.drums, drumCodes: r.drumCodes || "–", flangesIssued: r.flangesIssued, perDrum: r.perDrum, withoutEntry: r.withoutEntry, month: r.month,
+        what:
+          r.status === "Entered at the other plant"
+            ? r.withoutEntry < 0 ? `Drums entered here; their flanges issued at ${other(r.plant)}` : `Flanges issued here; the drums entered at ${other(r.plant)}`
+            : r.status === "Flanges not issued" ? `Drums entered without their flanges issued, or the drum BOM is not ${r.perDrum} per drum (Sambhu to confirm)`
+            : "Flanges issued to drum assembly with no drum production entry",
+      }));
+    },
+    50,
+  ),
+  "dp-production-unmapped": def(
+    "dp-production-unmapped",
+    "Drums made with no flange in the BOM",
+    [
+      { key: "plant", label: "Plant", kind: "text" },
+      { key: "code", label: "Drum code", kind: "text", search: true },
+      { key: "name", label: "Drum", kind: "text", search: true },
+      { key: "drums", label: "Drums entered", kind: "number", format: "plain" },
+      { key: "first", label: "First", kind: "day" },
+      { key: "last", label: "Last", kind: "day" },
+      { key: "erp", label: "ERP flange issues point to", kind: "text", search: true },
+      { key: "status", label: "Status", kind: "text" },
+    ],
+    { key: "drums", dir: "desc" },
+    async (s) => {
+      const { loadProductionCheck } = await import("../drum-purchase/production.ts");
+      const { WRONG_BOM } = await import("../drum-purchase/data.ts");
+      const { PLANT_NAME } = await import("../drum-purchase/settings.ts");
+      const list = s.machine === "ALL" ? [...(await loadProductionCheck("kgp")).unmapped, ...(await loadProductionCheck("dhulagori")).unmapped] : (await loadProductionCheck(plantOf(s))).unmapped;
+      return list.map((u) => ({ plant: PLANT_NAME[u.plant], code: u.code, name: u.name, drums: r1(u.drums), first: u.first, last: u.last, erp: u.suggestedName ? `${u.suggestedName} (${u.explained} of ${r1(u.drums)} drums; counted on it above)` : "no clear flange: not checked", status: WRONG_BOM }));
+    },
+    10,
   ),
 } satisfies Record<string, RowsTableDef>;

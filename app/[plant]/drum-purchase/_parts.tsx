@@ -4,7 +4,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { ServerDataTable, type ServerDataTableProps } from "@/components/table/server-data-table";
-import { addRequisition, decideRequisition, draftRequisition, saveSettings, saveVendorRule, type ReqForm, type RuleForm, type SettingsForm } from "./actions";
+import { decideRequisition, saveSettings, saveVendorRule, type RuleForm, type SettingsForm } from "./actions";
 
 /** Error / done line under a form or a row action. */
 function Said({ error, done }: { error: string | null; done?: string | null }) {
@@ -34,7 +34,7 @@ function useForm<T extends Record<string, string>>(start: T, save: (f: T) => Pro
       if (why) return setError(why);
       setDone(doneText);
     });
-  return { f, set, submit, pending, error, done, reset: () => setF(start) };
+  return { f, set, submit, pending, error, done };
 }
 
 function Form({ onSubmit, children, button, pending, error, done }: { onSubmit: () => void; children: ReactNode; button: string; pending: boolean; error: string | null; done: string | null }) {
@@ -54,66 +54,6 @@ function Form({ onSubmit, children, button, pending, error, done }: { onSubmit: 
         <Said error={error} done={done} />
       </div>
     </form>
-  );
-}
-
-/** Raise a requisition at this plant. The item is matched to the item master (flanges by diameter × thickness × C). */
-export function NewRequisition({ items }: { items: string[] }) {
-  const empty: ReqForm = { item: "", qty: "", mcNo: "", remarks: "" };
-  const x = useForm(empty, addRequisition, "Requisition raised. It shows in the list below, plan-backed or extra.");
-  return (
-    <Form onSubmit={x.submit} button="Raise requisition" pending={x.pending} error={x.error} done={x.done}>
-      <Field label="Item (flange or batten size)">
-        <Input value={x.f.item} onChange={(e) => x.set({ item: e.target.value })} list="dp-items" required placeholder="e.g. WOODEN FLANGE 43 X 2.25 X C13" />
-        <datalist id="dp-items">
-          {items.map((i) => (
-            <option key={i} value={i} />
-          ))}
-        </datalist>
-      </Field>
-      <Field label="Quantity">
-        <Input type="number" min="0" step="any" value={x.f.qty} onChange={(e) => x.set({ qty: e.target.value })} required inputMode="decimal" />
-      </Field>
-      <Field label="MC no (optional)">
-        <Input value={x.f.mcNo} onChange={(e) => x.set({ mcNo: e.target.value })} />
-      </Field>
-      <Field label="Remarks (optional)">
-        <Input value={x.f.remarks} onChange={(e) => x.set({ remarks: e.target.value })} maxLength={500} />
-      </Field>
-    </Form>
-  );
-}
-
-/** The flange board with "Draft requisition" on rows that still have something to arrange. */
-export function BoardTable({ table, signedIn }: { table: ServerDataTableProps; signedIn: boolean }) {
-  return (
-    <ServerDataTable
-      {...table}
-      rowActions={
-        signedIn
-          ? {
-              header: "",
-              width: 170,
-              cell: (r) => (Number(r.purchase) > 0 ? <DraftButton code={String(r.code)} qty={Number(r.purchase)} /> : null),
-            }
-          : undefined
-      }
-    />
-  );
-}
-
-function DraftButton({ code, qty }: { code: string; qty: number }) {
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const [pending, go] = useTransition();
-  if (done) return <Said error={null} done="Drafted" />;
-  return (
-    <span className="flex flex-col gap-1">
-      <Button loading={pending} onClick={() => go(async () => { const why = await draftRequisition(code); setError(why); setDone(!why); })}>
-        {`Draft ${qty}`}
-      </Button>
-      <Said error={error} />
-    </span>
   );
 }
 

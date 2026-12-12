@@ -2764,6 +2764,22 @@ model DpStock {
   @@map("dp_stock")
 }
 
+/// Drum production receipts (kind drum: made = PROD received) and flange issues to drum assembly (kind flange: issued =
+/// PROD issued) per plant, day and item, from ERP STK_MOVEMENT_FY. For the production-entry check. A sync replaces it.
+model DpProduction {
+  plant    String
+  day      DateTime @db.Date
+  itemCode String   @map("item_code")
+  itemName String   @map("item_name")
+  kind     String // drum | flange
+  made     Float    @default(0)
+  issued   Float    @default(0)
+  asOf     DateTime @map("as_of") @db.Timestamptz
+
+  @@id([plant, day, itemCode])
+  @@map("dp_production")
+}
+
 /// Requisitions, numbers continuing from the sheet's. balance = qty − delivered (col M). status: null (blank) |
 /// PENDING | CLOSED; approval: null (not approved) | APPROVED | CANCELLED.
 model DpRequisition {

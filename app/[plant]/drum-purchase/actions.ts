@@ -2,17 +2,17 @@
 
 // Drum purchase actions (guide 6.2, phase 2). Every change is logged in dp_changes with who and when (section 8).
 // Approval: Sanjay or Sambhu for now (Puja 12-Dec-26), named by email in the settings, or anyone with the MD's
-// "approve" right. Requesters: anyone signed in. Plan-backed rows need one click; extra rows need a reason.
+// "approve" right. Indents are raised by the system from the plan, never by hand (Puja 12-Dec-26: lib/drum-purchase/auto.ts);
+// plan-backed ones need one click, an imported one above the plan needs a reason.
 import { auth } from "@/auth";
 import { can } from "@/lib/access/roles";
 import { changed } from "@/lib/cached";
 import { dbFor } from "@/lib/db";
-import { loadBoard, matchItem, dpSettings } from "@/lib/drum-purchase/data";
+import { loadBoard, dpSettings } from "@/lib/drum-purchase/data";
+import { AUTO_SOURCE } from "@/lib/drum-purchase/auto";
 import { DP_SETTINGS, withDefaults, type DpPlant } from "@/lib/drum-purchase/settings";
-import { actionPlant } from "@/lib/plant-request";
 
 const db = () => dbFor("kgp");
-const dpPlant = async (): Promise<DpPlant> => ((await actionPlant()) === "dhulagori" ? "dhulagori" : "kgp");
 const who = async () => {
   const user = (await auth())?.user;
   return user ? { user, email: user.email ?? user.name ?? "signed-in user" } : null;
@@ -27,50 +27,6 @@ async function mayApprove() {
   return can(me.user, "approve") || s.approvers.map((a) => a.toLowerCase()).includes(me.email.toLowerCase()) ? me : null;
 }
 
-/** Next requisition number, continuing the sheet's. */
-const nextNo = async () => ((await db().dpRequisition.aggregate({ _max: { reqNo: true } }))._max.reqNo ?? 0) + 1;
-
-export type ReqForm = { item: string; qty: string; mcNo: string; remarks: string };
-
-/** A new requisition at this page's plant. Plan-backed when the plan still needs that much of the item. */
-export async function addRequisition(f: ReqForm): Promise<string | null> {
-  const me = await who();
-  if (!me) return "Sign in to raise a requisition.";
-  const plant = await dpPlant();
-  const itemText = String(f.item ?? "").trim();
-  const qty = Number(f.qty);
-  if (!itemText) return "Name the item (flange or batten size).";
-  if (!(qty > 0)) return "Give the quantity.";
-  const items = await db().dpItem.findMany();
-  const itemCode = matchItem(itemText, items);
-  const board = await loadBoard(plant);
-  const row = itemCode ? board.rows.find((r) => r.code === itemCode) : undefined;
-  const planBacked = !!row && qty <= row.purchase + 1e-9;
-  const reqNo = await nextNo();
-  const s = await dpSettings();
-  const auto = planBacked && s.autoApprovePlanBacked;
-  await db().dpRequisition.create({
-    data: { reqNo, date: new Date(), requester: me.email, plant, itemText, itemCode, mcNo: String(f.mcNo ?? "").trim() || null, qty, planBacked, remarks: String(f.remarks ?? "").trim() || null, source: "app", createdBy: me.email, ...(auto ? { approval: "APPROVED", approvedBy: "auto (plan-backed)", approvedAt: new Date() } : {}) },
-  });
-  await log(me.email, "requisition", String(reqNo), "created", null, `${qty} × ${itemText} (${planBacked ? "plan-backed" : "extra"})`);
-  changed();
-  return null;
-}
-
-/** Draft requisition for what the board still has to arrange for one flange (guide 5: card need with no requisition). */
-export async function draftRequisition(itemCode: string): Promise<string | null> {
-  const me = await who();
-  if (!me) return "Sign in to draft a requisition.";
-  const plant = await dpPlant();
-  const row = (await loadBoard(plant)).rows.find((r) => r.code === itemCode);
-  if (!row || row.purchase <= 0) return "Nothing left to arrange for this flange.";
-  const reqNo = await nextNo();
-  await db().dpRequisition.create({ data: { reqNo, date: new Date(), requester: "DRUM ASSEMBLY (draft from plan)", plant, itemText: row.name, itemCode, qty: row.purchase, planBacked: true, remarks: row.needBy ? `Needed by ${row.needBy}; order by ${row.orderBy ?? "–"}` : null, source: "draft", createdBy: me.email } });
-  await log(me.email, "requisition", String(reqNo), "drafted", null, `${row.purchase} × ${row.name}`);
-  changed();
-  return null;
-}
-
 /** Approve or cancel an open requisition. An extra one (above the current plan) needs a reason to be approved. */
 export async function decideRequisition(reqNo: number, decision: "APPROVED" | "CANCELLED", reason: string): Promise<string | null> {
   const me = await mayApprove();
@@ -78,7 +34,7 @@ export async function decideRequisition(reqNo: number, decision: "APPROVED" | "C
   const r = await db().dpRequisition.findUnique({ where: { reqNo: Number(reqNo) } });
   if (!r) return "No such requisition.";
   if (r.status === "CLOSED") return "This requisition is closed.";
-  const backed = (await loadBoard(r.plant as DpPlant)).backed.get(r.reqNo) ?? false;
+  const backed = r.source === AUTO_SOURCE || ((await loadBoard(r.plant as DpPlant)).backed.get(r.reqNo) ?? false);
   const why = String(reason ?? "").trim();
   if (decision === "APPROVED" && !backed && !why) return "This requisition is above the current plan: give a reason to approve it.";
   await db().dpRequisition.update({ where: { reqNo: r.reqNo }, data: { approval: decision, approvedBy: me.email, approvedAt: new Date(), planBacked: backed, reason: why || r.reason, status: r.status ?? (decision === "APPROVED" ? "PENDING" : null) } });

@@ -50,6 +50,8 @@ const CLUB_SIDE: SideItem[] = [
 const DRUM_SIDE: SideItem[] = [
   { label: "Requirement", path: "/drum-purchase", icon: "cylinder", exact: true },
   { label: "Requisitions", path: "/drum-purchase/requisitions", icon: "inbox" },
+  { label: "Production entry", path: "/drum-purchase/production", icon: "factory" },
+  { label: "Wrong entries", path: "/drum-purchase/flags", icon: "help" },
   { label: "Masters", path: "/drum-purchase/masters", icon: "book" },
 ];
 /** The Business Flow overview pages; each stage's own flow page is in that stage. */

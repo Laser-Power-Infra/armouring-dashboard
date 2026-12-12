@@ -70,7 +70,7 @@ async function cardNeed(items: ItemLite[], bom: { drumCode: string; itemCode: st
 }
 
 export type Board = {
-  plant: DpPlant; rows: (BoardRow & { sheetStock: number | null })[]; missing: Awaited<ReturnType<typeof cardNeed>>["missing"];
+  plant: DpPlant; rows: (BoardRow & { sheetStock: number | null; awaiting: number; awaitingNos: number[] })[]; missing: Awaited<ReturnType<typeof cardNeed>>["missing"];
   issue: string | null; stockAsOf: string | null; settings: DpSettings; backed: Map<number, boolean>;
 };
 
@@ -89,14 +89,23 @@ export async function loadBoard(plant: DpPlant, today = plantToday()): Promise<B
   const haveStock = stock.length > 0;
   const qty = new Map(stock.map((s) => [`${s.plant}|${s.itemCode}`, s.qty]));
   const flanges: FlangeIn[] = items.filter((i) => i.kind === "flange").map((i) => ({ code: i.code, name: i.name, stock: { kgp: haveStock ? (qty.get(`kgp|${i.code}`) ?? 0) : null, dhulagori: haveStock ? (qty.get(`dhulagori|${i.code}`) ?? 0) : null } }));
-  const open: OpenReq[] = reqs.map((r) => ({ reqNo: r.reqNo, plant: r.plant as DpPlant, flange: r.itemCode!, balance: r.qty - r.delivered }));
+  // System indents awaiting approval are proposals, not supply: the board leaves them out and shows them apart.
+  const proposal = (r: (typeof reqs)[number]) => r.source === "auto" && r.approval === null;
+  const awaiting = new Map<string, { qty: number; reqNos: number[] }>();
+  for (const r of reqs.filter((r) => proposal(r) && r.plant === plant)) {
+    const a = awaiting.get(r.itemCode!) ?? { qty: 0, reqNos: [] };
+    a.qty += r.qty;
+    a.reqNos.push(r.reqNo);
+    awaiting.set(r.itemCode!, a);
+  }
+  const open: OpenReq[] = reqs.filter((r) => !proposal(r)).map((r) => ({ reqNo: r.reqNo, plant: r.plant as DpPlant, flange: r.itemCode!, balance: r.qty - r.delivered }));
   const rule = (code: string) => {
     const r = rules.find((x) => x.plant === plant && (x.itemGroup === code || x.itemGroup === "flange"));
     return r ? { leadDays: r.leadDays, perQty: r.perQty } : null;
   };
   const all = DP_PLANTS.map((p) => netFlanges(p, flanges, need.lines, open, { today, settings, rule }));
   const toBuy = new Map(all.flatMap((rows, i) => rows.map((r) => [`${DP_PLANTS[i]}|${r.code}`, r.toBuy] as const)));
-  const rows = all[DP_PLANTS.indexOf(plant)].map((r) => ({ ...r, sheetStock: need.sheet.get(r.code)?.[plant] ?? null }));
+  const rows = all[DP_PLANTS.indexOf(plant)].map((r) => ({ ...r, sheetStock: need.sheet.get(r.code)?.[plant] ?? null, awaiting: awaiting.get(r.code)?.qty ?? 0, awaitingNos: awaiting.get(r.code)?.reqNos ?? [] }));
   const asOf = stock.reduce<Date | null>((m, s) => (!m || s.asOf > m ? s.asOf : m), null);
   // One line per drum and order: drums added up, earliest ready-by.
   const missing = [...Map.groupBy(need.missing.filter((m) => m.plant === plant), (m) => `${m.drumCode ?? m.drumSize}|${m.orders}`).values()].map((ms) => ({ ...ms[0], drums: ms.reduce((a, m) => a + m.drums, 0), readyBy: ms.map((m) => m.readyBy).sort()[0] }));
@@ -111,7 +120,7 @@ export async function requisitionRows(plant: DpPlant) {
     const backed = board.backed.get(r.reqNo);
     return {
       reqNo: r.reqNo, date: day(r.date), requester: r.requester, item: r.itemText, itemCode: r.itemCode ?? "not matched", mcNo: r.mcNo, qty: r.qty, delivered: r.delivered, balance: Math.round((r.qty - r.delivered) * 1000) / 1000,
-      status: r.status ?? "(blank)", approval: r.approval ?? "Not approved", approvedBy: r.approvedBy, check: !open ? "–" : backed === undefined ? (r.itemCode ? "No card need" : "Item not matched") : backed ? "Plan-backed" : "Extra", reason: r.reason, note: r.importNote, source: r.source,
+      status: r.status ?? "(blank)", approval: r.approval ?? "Not approved", approvedBy: r.approvedBy, check: !open ? "–" : r.source === "auto" ? "Plan (system indent)" : backed === undefined ? (r.itemCode ? "No card need" : "Item not matched") : backed ? "Plan-backed" : "Extra", reason: r.reason, note: r.importNote, source: r.source, remarks: r.remarks,
     };
   });
 }

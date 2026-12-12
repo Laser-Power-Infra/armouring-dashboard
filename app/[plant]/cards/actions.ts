@@ -8,6 +8,7 @@ import { buildCards } from "@/lib/cards/load";
 import { SFG_PICK_DAYS } from "@/lib/cards/snapshot";
 import { noSources, PLANTS } from "@/lib/plants";
 import { makePpCards } from "@/lib/dhulagori/make-cards";
+import { raiseAllAutoIndents } from "@/lib/drum-purchase/auto";
 
 /** Syncs every source table and stores a new version of the cards from that data. Returns the reason when it cannot. */
 export async function regenerateCards(_prev: string | null, input: { note?: string; name?: string; sfgAt?: string | null }): Promise<string | null> {
@@ -19,6 +20,7 @@ export async function regenerateCards(_prev: string | null, input: { note?: stri
   if (plant === "dhulagori") {
     try {
       const r = await makePpCards(db, user.email ?? user.name ?? "signed-in user");
+      if (r.issue) await raiseAllAutoIndents(); // drum indents follow the new plan (never throws)
       changed();
       if (!r.issue) return "The Poly Park plan has not changed since the last version: no new version made.";
     } catch (e) {
@@ -33,6 +35,7 @@ export async function regenerateCards(_prev: string | null, input: { note?: stri
     return `Pick a time in the last ${SFG_PICK_DAYS} days.`;
   try {
     await buildCards(db, { note: String(input?.note ?? "").slice(0, 500), name: String(input?.name ?? "").slice(0, 80), sfgAt, by: user.email ?? user.name ?? "signed-in user" });
+    await raiseAllAutoIndents(); // drum indents follow the new plan (never throws)
   } catch (e) {
     // The sheets may still have been read and stored before the cards failed.
     changed();
