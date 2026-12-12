@@ -73,6 +73,11 @@ export default async function HtPlanPage({ params, searchParams }: { params: Pro
             </li>
             <li>Core made at Kharagpur (HOD Mukesh Sharma / Kamalesh Sharma up to core): conductor and insulation not planned here; the plan starts at taping and the core is taken as available (E2, J4).</li>
             <li>CCV Line, Sioplass-01, Sioplass Line 2 run long runs by run group with a ½ day change (E5). Wire / strip count: the Strip-Wire Count tab (B5).</li>
+            <li>
+              Kharagpur core at Poly Park: ERP STOCK TRANSFER, Kharagpur → Poly Park challans per core item
+              {d.transfers.readAt ? ` (read ${d.transfers.readAt.slice(0, 16).replace("T", " ")} UTC)` : " (not read yet: Kharagpur core is taken as available, J4)"}
+              {d.transfers.error && ` – last read failed: ${d.transfers.error}`}. Core at Poly Park feeds taping from the first plan day; the rest from the second.
+            </li>
             <li>Curing (Puja, 12-Dec-26): Sioplass-01 / Sioplass Line 2 core goes to taping after 1 day of curing. Kharagpur core goes by transfer challan once cured and a truck load is ready, delivered the same day; the recipe hours and drums per truck are still to come, so Kharagpur-line core feeds taping the next day meanwhile.</li>
             <li>Every calendar day is a working day, as on the Kharagpur cards.</li>
           </ul>

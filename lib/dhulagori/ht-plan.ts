@@ -9,6 +9,7 @@ import { addDays } from "../cards/calendar.ts";
 import { doneOf, lineKey, stageOf, type Clone } from "../cards/clone.ts";
 import { parseArmour, type Armour } from "../club/polypark.ts";
 import { PP_SERIES } from "./club-sync.ts";
+import type { CoreTransfer } from "./kgp-transfers.ts";
 import { conductorTaped, coresOf, HOLD, isOfItem, HOLD_TEXT, HT_RULES, HT_STAGES, htRoutes, kgpHod, kvOf, sqmmOf, STAGE_LABEL, unitOf, CORE_STAGES, type HtItem, type HtStage, type Route } from "./ht-rules.ts";
 
 /** Settings key of the HT plan input, stored by the Poly Park sync from a fresh SFG read (A2). */
@@ -98,7 +99,9 @@ export type HtPlan = { d0: string; days: number; pulledAt: string; lots: string[
 /** `made`: what the plan made of the stage, each lot of it with the first day the next stage may use it (J2, curing). */
 type Made = { q: number; from: number; machine: string; day: string };
 type St = { stage: HtStage; net: number; done: number; planned: number; made: Made[]; route: Route | null; prev: HtStage | null; k: number };
-type O = { meta: PlanMeta; lot: PlanLot; inp: HtOrderIn; item: HtItem; st: Map<HtStage, St>; chain: HtStage[]; armKey: string | null; group: string | null; kgpCore: boolean; view: HtOrderView };
+type O = { meta: PlanMeta; lot: PlanLot; inp: HtOrderIn; item: HtItem; st: Map<HtStage, St>; chain: HtStage[]; armKey: string | null; group: string | null; kgpCore: boolean;
+  /** Kharagpur core of the order already at Poly Park by transfer challan (core km), when the transfers have been read. */
+  atPP: { km: number; challan: CoreTransfer["last"] | null } | null; view: HtOrderView };
 
 const armourKey = (a: Armour | null) => (a?.size ? `${a.aluminium ? "aluminium" : "steel"} ${a.kind} ${a.size}` : null);
 const KGP_LINES = new Set(HT_RULES.insulation.kgpLines);
@@ -122,7 +125,10 @@ const partyText = (p: string | null) => (/LASER POWER/i.test(p ?? "") ? `${p} ·
  * The plan. `counts` = the wire / strip count per cable name (Strip-Wire Count tab, B5). Orders are taken from the lots
  * ticked "Approved by MD" only, unless `allLots` (the MD said to include others).
  */
-export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[]; counts: Record<string, number>; allLots?: boolean; d0: string; days?: number }): HtPlan {
+export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[]; counts: Record<string, number>; allLots?: boolean; d0: string; days?: number;
+  /** Kharagpur HT core sent to Poly Park per core item (ERP STOCK TRANSFER); without it Kharagpur core is taken as available (J4). */
+  transfers?: Record<string, CoreTransfer> | null;
+}): HtPlan {
   const days = p.days ?? 120;
   const lots = new Map(p.lots.filter((l) => p.allLots || l.approvedByMd).map((l) => [l.lotNo, l]));
   const byNo = new Map(p.input.orders.map((o) => [o.prodOrder, o]));
@@ -167,8 +173,30 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
       prodOrder: meta.prodOrder, lotNo, party: partyText(inp.party), cable: inp.cable ?? "", kv: item.kv, sqmm: item.sqmm, cores,
       armour: armourKey(armour) ?? material, core: hod ? `Kharagpur (HOD ${hod})` : "Poly Park", routes, outerEnd: null,
     };
-    return { meta, lot: lots.get(lotNo)!, inp, item, st, chain, armKey: armourKey(armour), group, kgpCore: !!hod, view };
+    return { meta, lot: lots.get(lotNo)!, inp, item, st, chain, armKey: armourKey(armour), group, kgpCore: !!hod, atPP: null, view };
   });
+
+  // Kharagpur core at Poly Park (Puja 12-Dec-26, ERP STOCK TRANSFER): per core item, core sent less what Poly Park has
+  // taped of the open Kharagpur-core orders, at most what Kharagpur insulated and Poly Park has not taped yet; shared
+  // out to the orders in lot order. The challan has no order number, so this goes by item.
+  if (p.transfers) {
+    const lineOf = (o: HtOrderIn, s: HtStage) => o.lines.find((l) => l.stage === s);
+    const kgpOrders = p.input.orders.filter((o) => [lineOf(o, "CONDUCTOR")?.hod, lineOf(o, "INSULATION")?.hod].some((h) => kgpHod(h)));
+    const left = new Map<string, number>();
+    for (const [item, os_] of Map.groupBy(kgpOrders, (o) => lineOf(o, "INSULATION")?.item ?? "")) {
+      const ins = os_.reduce((s, o) => s + (lineOf(o, "INSULATION")?.done ?? 0), 0);
+      const tap = os_.reduce((s, o) => s + (lineOf(o, "TAPING")?.done ?? 0), 0);
+      left.set(item, Math.min(Math.max(0, (p.transfers[item]?.km ?? 0) - tap), Math.max(0, ins - tap)));
+    }
+    for (const o of os.filter((x) => x.kgpCore)) {
+      const item = lineOf(o.inp, "INSULATION")?.item ?? "";
+      const pending = Math.max(0, (lineOf(o.inp, "INSULATION")?.done ?? 0) - (lineOf(o.inp, "TAPING")?.done ?? 0));
+      const km = Math.min(pending, left.get(item) ?? 0);
+      left.set(item, (left.get(item) ?? 0) - km);
+      o.atPP = { km, challan: p.transfers[item]?.last ?? null };
+      o.view.core += ` · at Poly Park by challan: ${r3(km)} core km`;
+    }
+  }
 
   const rows: HtRow[] = [];
   const held: HtHeld[] = [];
@@ -204,8 +232,17 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
     /** J2: what the stage before finished and may be used today (up to yesterday; cured, for Sioplas core), less what
      *  this stage has taken. The first stage has no limit (rod; or core from Kharagpur, taken as available, J4). */
     const usable = (x: St) => x.done + x.made.reduce((s, m) => s + (m.from <= d ? m.q : 0), 0);
-    const feed = (o: O, x: St) => (x.prev ? usable(o.st.get(x.prev)!) - (x.done + x.planned) : Infinity);
+    /** Kharagpur core: what is at Poly Park by challan today; the rest from the second plan day (cured, a truck load
+     *  and the same-day transfer – recipe hours and drums per truck to confirm). */
+    const kgpFeed = (o: O, x: St) => (d >= 1 ? Infinity : o.atPP!.km / x.k - x.planned);
+    const feed = (o: O, x: St) => (x.prev ? usable(o.st.get(x.prev)!) - (x.done + x.planned) : o.atPP && x.stage === "TAPING" ? kgpFeed(o, x) : Infinity);
     const feedText = (o: O, x: St, q: number) => {
+      if (!x.prev && o.atPP && x.stage === "TAPING") {
+        const at = o.atPP.km / x.k - x.planned;
+        const ch = o.atPP.challan ? `Core · Kharagpur · challan ${o.atPP.challan.voucher} (${o.atPP.challan.date})` : "Core · Kharagpur · challan";
+        const later = "Core · Kharagpur · not at Poly Park yet (curing, truck load to confirm)";
+        return q <= at + EPS ? ch : at > EPS ? `${ch} + not at Poly Park yet` : later;
+      }
       if (!x.prev) return x.stage === "CONDUCTOR" ? "Aluminium rod · store" : o.kgpCore ? "Core · Kharagpur (E2)" : "–";
       const pv = o.st.get(x.prev)!;
       const stock = pv.done - (x.done + x.planned);

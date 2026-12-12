@@ -5,6 +5,7 @@ import { dbFor } from "../lib/db.ts";
 import { polyParkTables, syncPolyParkClub } from "../lib/dhulagori/club-sync.ts";
 import { htInputFromClone, storeHtInput } from "../lib/dhulagori/ht-plan.ts";
 import { syncLotSheet } from "../lib/dhulagori/lot-sheet.ts";
+import { syncKgpTransfers } from "../lib/dhulagori/kgp-transfers.ts";
 import { PP_SERIES } from "../lib/dhulagori/club-sync.ts";
 import { latestConductorRules, polyParkConductorJobs, routeJobs, storeConductorJobs } from "../lib/dhulagori/conductor-rules.ts";
 
@@ -31,6 +32,8 @@ if (process.argv.includes("--dry")) {
   console.log({ htOrders: ht.orders.length });
   // A5: the lots of the Club & Run working sheet (read only).
   console.log({ lotSheet: await syncLotSheet(db, PP_SERIES) });
+  // Kharagpur HT core sent to Poly Park by transfer challan (ERP STOCK TRANSFER, Puja 12-Dec-26).
+  console.log({ kgpTransfers: await syncKgpTransfers(db) });
   console.log({ conductorJobs: jobs.length, byCode: Object.fromEntries([...Map.groupBy(routed, (j) => j.machine ?? j.code ?? "?")].map(([k, v]) => [k, v.length])) });
   await db.$disconnect();
 }

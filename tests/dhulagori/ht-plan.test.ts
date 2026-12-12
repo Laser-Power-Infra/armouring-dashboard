@@ -186,6 +186,18 @@ describe("J: the plan", () => {
     expect(q.orders[0].core).toBe("Kharagpur (HOD MUKESH SHARMA)");
     expect(q.orders[0].outerEnd).not.toBeNull();
   });
+  it("Kharagpur core by transfer challan: taping takes what is at Poly Park on day 1, the rest from day 2", () => {
+    const o = order("K", C11, 2, { CONDUCTOR: 2, INSULATION: 2 }, { hod: "MUKESH SHARMA" });
+    const item = o.lines.find((l) => l.stage === "INSULATION")!.item;
+    const q = planHt({
+      input: { pulledAt: "x", orders: [o] }, lots: [{ lotNo: "PL-1", runOrder: 1, approvedByMd: true }], orders: [{ prodOrder: "K", lotNo: "PL-1", runOrderInLot: 1 }],
+      counts: { [C11]: 30 }, d0: "2026-12-12", days: 60, transfers: { [item]: { km: 1.5, rows: 1, last: { voucher: "L126D11-007", date: "2026-12-11" } } },
+    });
+    const tap = q.rows.filter((r) => r.stage === "TAPING");
+    expect(tap[0]).toMatchObject({ d: 0, qty: 1.5, feed: "Core · Kharagpur · challan L126D11-007 (2026-12-11)" });
+    expect(tap[1]).toMatchObject({ d: 1, feed: "Core · Kharagpur · not at Poly Park yet (curing, truck load to confirm)" });
+    expect(q.orders[0].core).toBe("Kharagpur (HOD MUKESH SHARMA) · at Poly Park by challan: 1.5 core km");
+  });
   it("E5: a long-run line finishes the ready core of its run group, then changes with half a day", () => {
     const gen = "185 SQ. MM. COMPACT CONDUCTOR - GENERAL";
     const is = "185 SQ. MM. COMPACT CONDUCTOR - IS";
