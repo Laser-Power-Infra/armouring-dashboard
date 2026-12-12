@@ -46,6 +46,12 @@ const CLUB_SIDE: SideItem[] = [
   { label: "Lots & orders", path: "/club-run/lots", icon: "layers" },
   { label: "Rules", path: "/club-run/rules", icon: "book" },
 ];
+/** Drum purchase (guide 6.2): the requirement board, requisitions with approval, and the masters. */
+const DRUM_SIDE: SideItem[] = [
+  { label: "Requirement", path: "/drum-purchase", icon: "cylinder", exact: true },
+  { label: "Requisitions", path: "/drum-purchase/requisitions", icon: "inbox" },
+  { label: "Masters", path: "/drum-purchase/masters", icon: "book" },
+];
 /** The Business Flow overview pages; each stage's own flow page is in that stage. */
 const FLOW_SIDE: SideItem[] = [
   { label: "Flow home", path: "/flow", icon: "home", abs: true, exact: true },
@@ -93,6 +99,7 @@ export const stages = (): Stage[] => [
     subs: [
       { label: "Cards", path: "/cards", icon: "card", side: CARDS_SIDE },
       { label: "Club & Run", path: "/club-run", icon: "calendar", side: CLUB_SIDE },
+      { label: "Drum purchase", path: "/drum-purchase", icon: "cylinder", side: DRUM_SIDE },
       { label: "PPC", path: "/ppc", icon: "layers" },
       { label: "Material in", path: "/factory/material", icon: "inbox" },
       { label: "Steel to bobbin", path: "/factory/steel", icon: "cylinder" },

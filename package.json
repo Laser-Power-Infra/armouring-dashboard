@@ -16,6 +16,8 @@
     "sync:polypark": "node scripts/polypark-club-sync.ts",
     "import:polypark-sheet": "node scripts/polypark-sheet-import.ts",
     "cards:polypark": "node scripts/polypark-cards.ts",
+    "import:drum-purchase": "node scripts/drum-purchase-import.ts",
+    "sync:drum-stock": "node scripts/drum-stock-sync.ts",
     "flow:sync": "node scripts/flow-sync.ts",
     "tender:copy": "node scripts/tender-copy.ts",
     "sync:tender": "node scripts/tender-sync.ts",

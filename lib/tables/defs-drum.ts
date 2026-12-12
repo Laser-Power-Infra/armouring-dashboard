@@ -1,0 +1,176 @@
+// Drum purchase tables (docs/club-and-run-drum-purchase-developer-guide.md, phases 1–2). Signed-in readers only.
+// `scope.machine` is the plant upper-cased ("KGP" / "DHULAGORI").
+import type { ColumnDef, RowsTableDef, TableScope } from "./defs.ts";
+import type { PageSize, Row } from "./shared.ts";
+import type { DpPlant } from "../drum-purchase/settings.ts";
+
+const plantOf = (s: TableScope): DpPlant => (s.machine.toLowerCase() === "dhulagori" ? "dhulagori" : "kgp");
+const def = (name: string, title: string, columns: ColumnDef[], defaultSort: RowsTableDef["defaultSort"], rows: (s: TableScope) => Promise<Row[]>, defaultSize: PageSize = 25): RowsTableDef => ({ name, title, columns, defaultSort, defaultSize, roles: [], rows });
+const r1 = (n: number | null) => (n === null ? null : Math.round(n * 100) / 100);
+const STATUS = { tones: { "Short – late": "critical", "Short – order today": "critical", Short: "warning", "Stock unknown": "warning", "Above plan": "neutral", Covered: "good" } } as const;
+
+export const DRUM_TABLES = {
+  "dp-board": def(
+    "dp-board",
+    "Flange requirement",
+    [
+      { key: "flange", label: "Flange", kind: "text", search: true },
+      { key: "status", label: "Status", kind: "text", ...STATUS },
+      { key: "need", label: "Need (flanges)", kind: "number", format: "int" },
+      { key: "stock", label: "Stock here (ERP)", kind: "number", format: "plain" },
+      { key: "sheetStock", label: "Drum Stock sheet", kind: "number", format: "plain" },
+      { key: "otherStock", label: "Other plant (ERP)", kind: "number", format: "plain" },
+      { key: "transferIn", label: "Transfer in", kind: "number", format: "int" },
+      { key: "toBuy", label: "To buy", kind: "number", format: "int" },
+      { key: "open", label: "Open requisitions", kind: "number", format: "plain" },
+      { key: "purchase", label: "Still to arrange", kind: "number", format: "int" },
+      { key: "spare", label: "Above need", kind: "number", format: "plain" },
+      { key: "readyBy", label: "First drum ready by", kind: "day" },
+      { key: "needBy", label: "Flanges needed by", kind: "day" },
+      { key: "leadDays", label: "Delivery days", kind: "number", format: "int" },
+      { key: "orderBy", label: "Order by", kind: "day" },
+      { key: "orders", label: "Orders", kind: "text", search: true },
+      { key: "code", label: "Item code", kind: "text", search: true },
+    ],
+    null, // late first, as the board ranks them
+    async (s) => {
+      const { loadBoard } = await import("../drum-purchase/data.ts");
+      return (await loadBoard(plantOf(s))).rows.map((r) => ({
+        flange: r.name, status: r.status, need: r.need, stock: r1(r.stock), sheetStock: r.sheetStock, otherStock: r1(r.otherStock), transferIn: r.transferIn, toBuy: r.toBuy, open: r1(r.open), purchase: r.purchase,
+        spare: r1(r.spare), readyBy: r.readyBy, needBy: r.needBy, leadDays: r.leadDays, orderBy: r.orderBy, orders: r.refs, code: r.code,
+      }));
+    },
+  ),
+  "dp-missing": def(
+    "dp-missing",
+    "Wrong BOM",
+    [
+      { key: "drumSize", label: "Drum", kind: "text", search: true },
+      { key: "drumCode", label: "Drum code", kind: "text", search: true },
+      { key: "drums", label: "Drums to make", kind: "number", format: "int" },
+      { key: "readyBy", label: "Ready by", kind: "day" },
+      { key: "orders", label: "Order", kind: "text", search: true },
+      { key: "who", label: "Status", kind: "text" },
+    ],
+    { key: "readyBy", dir: "asc" },
+    async (s) => {
+      const { loadBoard } = await import("../drum-purchase/data.ts");
+      return (await loadBoard(plantOf(s))).missing.map((m) => ({ drumSize: m.drumSize, drumCode: m.drumCode ?? "–", drums: m.drums, readyBy: m.readyBy, orders: m.orders, who: m.who }));
+    },
+    10,
+  ),
+  "dp-requisitions": def(
+    "dp-requisitions",
+    "Requisitions",
+    [
+      { key: "reqNo", label: "Req. no", kind: "number", format: "plain" },
+      { key: "date", label: "Date", kind: "day" },
+      { key: "requester", label: "Requested by", kind: "text", search: true },
+      { key: "item", label: "Item", kind: "text", search: true },
+      { key: "itemCode", label: "Item code", kind: "text", search: true },
+      { key: "mcNo", label: "MC no", kind: "text", search: true },
+      { key: "qty", label: "Qty", kind: "number", format: "plain" },
+      { key: "delivered", label: "Delivered", kind: "number", format: "plain" },
+      { key: "balance", label: "Balance", kind: "number", format: "plain" },
+      { key: "status", label: "Status", kind: "text", tones: { PENDING: "warning", CLOSED: "good", "(blank)": "neutral" } },
+      { key: "approval", label: "Approval", kind: "text", tones: { APPROVED: "good", CANCELLED: "critical", "Not approved": "warning" } },
+      { key: "check", label: "Against plan", kind: "text", tones: { "Plan-backed": "good", Extra: "warning", "No card need": "neutral", "Item not matched": "neutral" } },
+      { key: "approvedBy", label: "Approved by", kind: "text" },
+      { key: "reason", label: "Reason (extra)", kind: "text", search: true },
+      { key: "note", label: "Import note", kind: "text", search: true },
+      { key: "source", label: "Source", kind: "text" },
+    ],
+    { key: "reqNo", dir: "desc" },
+    async (s) => {
+      const { requisitionRows } = await import("../drum-purchase/data.ts");
+      return requisitionRows(plantOf(s));
+    },
+  ),
+  "dp-vendor-rules": def(
+    "dp-vendor-rules",
+    "Vendors and delivery times",
+    [
+      { key: "vendor", label: "Vendor", kind: "text", search: true },
+      { key: "itemGroup", label: "Item", kind: "text", search: true },
+      { key: "plant", label: "Plant", kind: "text" },
+      { key: "priority", label: "Priority", kind: "number", format: "int" },
+      { key: "speed", label: "Speed", kind: "text" },
+      { key: "lead", label: "Delivery time", kind: "text" },
+      { key: "capPerDay", label: "Capacity / day", kind: "number", format: "plain" },
+      { key: "moq", label: "MOQ", kind: "text" },
+      { key: "note", label: "Note", kind: "text", search: true },
+      { key: "updatedBy", label: "Updated by", kind: "text" },
+    ],
+    null,
+    async () => {
+      const { dbFor } = await import("../db.ts");
+      const { PLANT_NAME } = await import("../drum-purchase/settings.ts");
+      const rows = await dbFor("kgp").dpVendorRule.findMany({ orderBy: [{ itemGroup: "asc" }, { plant: "asc" }, { priority: "asc" }] });
+      return rows.map((r) => ({
+        vendor: r.vendor, itemGroup: r.itemGroup, plant: PLANT_NAME[r.plant as DpPlant] ?? r.plant, priority: r.priority, speed: r.speed, capPerDay: r.capPerDay,
+        lead: r.leadDays === null ? "default" : r.perQty ? `${r.leadDays} days per ${r.perQty}` : `${r.leadDays} days`, moq: r.moq === null ? null : `${r.moq} ${r.moqUnit ?? ""}`.trim(), note: r.note, updatedBy: r.updatedBy,
+      }));
+    },
+  ),
+  "dp-drum-bom": def(
+    "dp-drum-bom",
+    "Drum BOM",
+    [
+      { key: "drumCode", label: "Drum code", kind: "text", search: true },
+      { key: "drumName", label: "Drum", kind: "text", search: true },
+      { key: "itemCode", label: "Item code", kind: "text", search: true },
+      { key: "item", label: "Item", kind: "text", search: true },
+      { key: "kind", label: "Kind", kind: "text" },
+      { key: "qtyPerDrum", label: "Per drum", kind: "number", format: "plain" },
+      { key: "confirmedBy", label: "Confirmed by", kind: "text" },
+    ],
+    { key: "drumCode", dir: "asc" },
+    async () => {
+      const { dbFor } = await import("../db.ts");
+      const d = dbFor("kgp");
+      const [bom, items] = await Promise.all([d.dpDrumBom.findMany(), d.dpItem.findMany()]);
+      const item = new Map(items.map((i) => [i.code, i]));
+      return bom.map((b) => ({ drumCode: b.drumCode, drumName: b.drumName, itemCode: b.itemCode, item: item.get(b.itemCode)?.name ?? "–", kind: item.get(b.itemCode)?.kind ?? "–", qtyPerDrum: b.qtyPerDrum, confirmedBy: b.confirmedBy ?? "to confirm (Sambhu)" }));
+    },
+  ),
+  "dp-items": def(
+    "dp-items",
+    "Items and ERP stock",
+    [
+      { key: "code", label: "Item code", kind: "text", search: true },
+      { key: "name", label: "Item", kind: "text", search: true },
+      { key: "kind", label: "Kind", kind: "text" },
+      { key: "flange", label: "Flange (dia × thick C)", kind: "text", search: true },
+      { key: "kgp", label: "Kharagpur stock", kind: "number", format: "plain" },
+      { key: "pp", label: "Poly Park stock", kind: "number", format: "plain" },
+      { key: "unit", label: "Unit", kind: "text" },
+    ],
+    { key: "code", dir: "asc" },
+    async () => {
+      const { dbFor } = await import("../db.ts");
+      const d = dbFor("kgp");
+      const [items, stock] = await Promise.all([d.dpItem.findMany(), d.dpStock.findMany({ where: { source: "erp" } })]);
+      const q = new Map(stock.map((s) => [`${s.plant}|${s.itemCode}`, s.qty]));
+      return items.map((i) => ({ code: i.code, name: i.name, kind: i.kind, flange: i.flangeKey, kgp: r1(q.get(`kgp|${i.code}`) ?? null), pp: r1(q.get(`dhulagori|${i.code}`) ?? null), unit: i.unit }));
+    },
+  ),
+  "dp-order-drums": def(
+    "dp-order-drums",
+    "Drum per contract + item",
+    [
+      { key: "key", label: "Contract + item", kind: "text", search: true },
+      { key: "packLength", label: "Pack length (m)", kind: "number", format: "plain" },
+      { key: "drumType", label: "Drum type", kind: "text" },
+      { key: "drumCode", label: "Drum code", kind: "text", search: true },
+      { key: "drumName", label: "Drum", kind: "text", search: true },
+      { key: "outerFlag", label: "Outer batten", kind: "text", tones: { "Not decided": "warning", "NOT REQUIRED": "neutral" } },
+    ],
+    { key: "key", dir: "desc" },
+    async () => {
+      const { dbFor } = await import("../db.ts");
+      const rows = await dbFor("kgp").dpOrderDrum.findMany();
+      // AU blank = not decided, never "not required" (guide 5B.3).
+      return rows.map((r) => ({ key: r.key, packLength: r.packLength, drumType: r.drumType, drumCode: r.drumCode, drumName: r.drumName, outerFlag: r.outerFlag ?? "Not decided" }));
+    },
+  ),
+} satisfies Record<string, RowsTableDef>;

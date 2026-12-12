@@ -2669,3 +2669,140 @@ model CostingItemInput {
 
   @@map("costing_item_input")
 }
+
+// ── Drum purchase (docs/club-and-run-drum-purchase-developer-guide.md, phases 1–2; Puja 12-Dec-26) ─────────────────
+// The app is the system of record (section 1A): sheets are imported once, never written. Kept in the main schema with
+// a plant column ("kgp" | "dhulagori"), because stock and transfers span both plants.
+
+/// Drum material items: flange, inner / outer batten (legging), packing gutka, tie rod, bush plate. Flanges carry
+/// diameter × thickness × C, read from the name: stock and need are matched by flange, not by drum (4.3).
+model DpItem {
+  code      String   @id // ERP item code (SP07…), or "TXT:<name>" when the item has none
+  name      String
+  kind      String // CHECK: flange | inner_batten | outer_batten | gutka | tie_rod | bush_plate | other
+  unit      String   @default("NO")
+  dia       Float?
+  thick     Float?
+  c         Float?
+  seg       Int      @default(0)
+  flangeKey String?  @map("flange_key")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([flangeKey])
+  @@map("dp_items")
+}
+
+/// The drum BOM: per drum code, each item and its quantity per drum (2 flanges, 4–8 tie rods, inner batten CFT…).
+model DpDrumBom {
+  id          Int      @id @default(autoincrement())
+  drumCode    String   @map("drum_code")
+  drumName    String   @map("drum_name")
+  itemCode    String   @map("item_code")
+  qtyPerDrum  Float    @map("qty_per_drum")
+  source      String
+  confirmedBy String?  @map("confirmed_by")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([drumCode, itemCode])
+  @@map("dp_drum_bom")
+}
+
+model DpVendor {
+  name    String   @id
+  aliases String[] @default([])
+  active  Boolean  @default(true)
+
+  @@map("dp_vendors")
+}
+
+/// Vendor matrix (4.2) and the delivery-time master (Puja 12-Dec-26): per vendor × item group (or item) × plant.
+/// Lead days = leadDays × ceil(qty / perQty) when perQty is set, else leadDays; blank = the default in settings.
+model DpVendorRule {
+  id        Int      @id @default(autoincrement())
+  vendor    String
+  itemGroup String   @map("item_group") // flange | inner_batten | outer_batten | gutka | tie_rod | bush_plate, or an item code
+  plant     String
+  priority  Int      @default(1)
+  speed     String? // fast | slow
+  leadDays  Float?   @map("lead_days")
+  perQty    Float?   @map("per_qty")
+  capPerDay Float?   @map("cap_per_day")
+  moq       Float?
+  moqUnit   String?  @map("moq_unit")
+  note      String?
+  active    Boolean  @default(true)
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([vendor, itemGroup, plant])
+  @@map("dp_vendor_rules")
+}
+
+/// Per contract + item, from the Samrat–Vinay–Dhiraj sheet (RAW MATERIALS REQUIREMENT): pack length AO, drum type AQ,
+/// drum code AR, drum name AS, outer batten flag AU (blank = not decided). FINANCIAL CLEARANCE (BL) is not read.
+model DpOrderDrum {
+  key        String   @id // column A "Contract No+ item"
+  packLength Float?   @map("pack_length")
+  drumType   String?  @map("drum_type")
+  drumCode   String?  @map("drum_code")
+  drumName   String?  @map("drum_name")
+  outerFlag  String?  @map("outer_flag")
+  importedAt DateTime @default(now()) @map("imported_at") @db.Timestamptz
+
+  @@map("dp_order_drums")
+}
+
+/// Stock per plant × item: ERP STOCK_REPORT (by godown, KGP sheds = Kharagpur, S1–S10 = Poly Park).
+model DpStock {
+  plant    String
+  itemCode String   @map("item_code")
+  qty      Float
+  source   String // erp
+  asOf     DateTime @map("as_of") @db.Timestamptz
+
+  @@id([plant, itemCode, source])
+  @@map("dp_stock")
+}
+
+/// Requisitions, numbers continuing from the sheet's. balance = qty − delivered (col M). status: null (blank) |
+/// PENDING | CLOSED; approval: null (not approved) | APPROVED | CANCELLED.
+model DpRequisition {
+  reqNo       Int       @id @map("req_no")
+  date        DateTime? @db.Date
+  requester   String
+  plant       String
+  itemText    String    @map("item_text")
+  itemCode    String?   @map("item_code")
+  mcNo        String?   @map("mc_no")
+  qty         Float
+  delivered   Float     @default(0)
+  status      String?
+  approval    String?
+  approvedBy  String?   @map("approved_by")
+  approvedAt  DateTime? @map("approved_at") @db.Timestamptz
+  planBacked  Boolean?  @map("plan_backed")
+  reason      String?
+  remarks     String?
+  source      String    @default("app") // sheet | app | draft
+  importNote  String?   @map("import_note")
+  createdBy   String?   @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([plant, itemCode])
+  @@map("dp_requisitions")
+}
+
+/// Who changed what and when (section 8: every approval, transfer and receipt).
+model DpChange {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now()) @db.Timestamptz
+  by       String
+  tbl      String
+  key      String
+  field    String
+  oldValue String?  @map("old_value")
+  newValue String?  @map("new_value")
+
+  @@index([tbl, key])
+  @@map("dp_changes")
+}

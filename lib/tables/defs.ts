@@ -9,6 +9,7 @@ import { OFFERS_TABLES } from "./defs-offers.ts";
 import { FLOW_TABLES } from "./defs-flow.ts";
 import { MISC_TABLES } from "./defs-misc.ts";
 import { HT_TABLES } from "./defs-ht.ts";
+import { DRUM_TABLES } from "./defs-drum.ts";
 import { TENDER_TABLES } from "./defs-tender.ts";
 import { COSTING_TABLES } from "./defs-costing.ts";
 import { PRICE_MOVE_TABLES } from "./defs-price-move.ts";
@@ -295,6 +296,7 @@ export const TABLES = {
   ...FLOW_TABLES,
   ...MISC_TABLES,
   ...HT_TABLES,
+  ...DRUM_TABLES,
   ...TENDER_TABLES,
   ...COSTING_TABLES,
   ...PRICE_MOVE_TABLES,

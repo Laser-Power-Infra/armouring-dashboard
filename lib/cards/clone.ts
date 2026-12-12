@@ -38,7 +38,7 @@ export const readSfg = () => (process.env.SFG_DATA_API_URL ? readSfgApi(process.
 const API_TABLES = { feed: "feed", inputs: "input_api", bom: "oracle_bom_rm_master", bomData: "load_bom_data", rmStock: "oracle_rm_stock" } as const;
 const PAGE = 100_000; // the API's largest page
 
-async function apiTable(base: string, table: string): Promise<Row[]> {
+export async function apiTable(base: string, table: string): Promise<Row[]> {
   const rows: Row[] = [];
   for (let offset = 0; ; offset += PAGE) {
     const r = await fetch(new URL(`${table}?limit=${PAGE}&offset=${offset}`, base), { cache: "no-store", signal: AbortSignal.timeout(120_000) });
