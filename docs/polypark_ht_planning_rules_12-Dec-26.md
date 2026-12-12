@@ -57,6 +57,7 @@ D10. MST-6: 37-str 15.
 D11. When two rates fit (MD, 12-Dec-26):
      - MST-2, 19-strand HT conductor with tape over it → 10 (not 15).
      - MST-1, 37-strand HT conductor → 12 (not 15).
+     - MST-1, 61-strand HT conductor → 12 (not 16).
 
 ## E. HT insulation
 E1. Poly Park lines: CCV Line, Sioplass-01, Sioplass Line 2 (covered conductor only).
@@ -139,4 +140,5 @@ L6. Taping rules revised (F).
 L7. Conductor taping on conductor machine; CONDUCTING TAPE stage not on taping machines (C12).
 L8. PP filler on DT-3 and DT-4 (G3).
 L9. Long-run rule for CCV / Sioplass-01 / Sioplass Line 2 and Kharagpur-HOD core rule (E2, E5).
+L11. MST-1, 61-strand HT conductor: 12 km/day (D11).
 L10. Aluminium armour count and size from IS standard: IS/Part from item name, diameter under armour from the item's IS specification (B6).

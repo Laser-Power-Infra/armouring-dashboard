@@ -23,10 +23,10 @@ describe("A7, C, D: conductor", () => {
   it("A7: up to 150 sq mm 19 wires, 185 to 300 37, 400 and above 61", () => {
     expect([95, 150, 185, 300, 400, 630].map((s) => conductorClasses(s, false).wires)).toEqual([19, 19, 37, 37, 61, 61]);
   });
-  it("C1: 61 strands on MST-1 only; 61-strand and HT 37–61 rates differ (16 / 12) – to confirm", () => {
+  it("C1 + D11: 61 strands on MST-1 only, at 12 (not 16)", () => {
     const r = routeOf(item(C(400, 33)), "CONDUCTOR");
-    expect(r.choices.map((c) => c.machine)).toEqual(["MST-1"]);
-    expect(r.hold?.code).toBe("Q1");
+    expect(ms(item(C(400, 33)), "CONDUCTOR")).toEqual(["MST-1 12"]);
+    expect(r.hold).toBeNull();
   });
   it("C4 + D11: 300 sq mm MST-2 then MST-1; MST-1 37-strand HT at 12", () => {
     expect(ms(item(C(300)), "CONDUCTOR")).toEqual(["MST-2 15", "MST-1 12"]);
@@ -202,11 +202,17 @@ describe("J: the plan", () => {
     expect(p.rows.find((r) => r.stage === "CONDUCTOR")!.feed).toBe("Aluminium rod · store");
     expect(p.rows.find((r) => r.stage === "INSULATION")!.feed).toBe("Conductor · MST-2 · 2026-12-12");
   });
-  it("a stage with a rate to confirm is not planned, and what waits on it says so", () => {
+  it("a stage on hold is not planned, and what waits on it says so", () => {
+    const o = order("A", C11, 2, { CONDUCTOR: 2, INSULATION: 2 });
+    o.lines.find((l) => l.stage === "TAPING")!.bom = ["Polyster Tape 50 MM * 0.05"];
+    const q = run([o]);
+    expect(q.rows.some((r) => r.stage === "TAPING")).toBe(false);
+    expect(q.held.find((h) => h.stage === "TAPING")!.code).toBe("Q3");
+    expect(q.held.find((h) => h.stage === "FINISH")!.text).toMatch(/^Waits for Taping/);
+  });
+  it("D11: 400 sq mm conductor is planned on MST-1 at 12", () => {
     const q = run([order("A", C(400, 33), 2)]);
-    expect(q.rows.some((r) => r.stage === "CONDUCTOR")).toBe(false);
-    expect(q.held.find((h) => h.stage === "CONDUCTOR")!.code).toBe("Q1");
-    expect(q.held.find((h) => h.stage === "FINISH")!.text).toMatch(/^Waits for Conductor/);
+    expect(q.rows.find((r) => r.stage === "CONDUCTOR")).toMatchObject({ machine: "MST-1", rate: 12 });
   });
   it("B6: aluminium armour without a size is not armoured until its IS size is worked out", () => {
     const q = run([order("A", "1 CORE X 630 SQ. MM. AL/ARM (XLPE) - 33 KV", 2, { CONDUCTOR: 2, INSULATION: 2, TAPING: 2, INNER: 2 }, { arm: ["Aluminium Wire Rod"] })]);
