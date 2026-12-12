@@ -18,13 +18,13 @@ for (const f of [".env.local", ".env"]) {
   } catch {}
 }
 
-/** Tables (and the free-standing sequences) of migration 20261211120000_laser_tender_enquiry. */
+/** Tables (and the free-standing sequences) of migrations 20261211120000_laser_tender_enquiry and 20261212100000 (costing_item_input). */
 export const TENDER_TABLES = [
   "CostingScanRun", "SalesContract", "SmartsheetTender", "SupplyHistory", "_CertSupplyHistory", "app_setting", "attachment",
   "audit_log", "car", "costing_review", "costing_run", "drum_master", "drums_per_truck", "enquiry", "enquiry_item",
   "enquiry_mail", "erp_snapshot", "freight_rate", "item_costing", "logistics_history", "non_chain_bom", "page_summary",
   "performance_certificates", "price_quote", "price_quote_event", "ref_erp_item", "ref_party", "ref_picklist",
-  "ref_utility", "rm_detail", "rm_rate", "sheet_snapshot", "sync_log", "sync_state",
+  "ref_utility", "rm_detail", "rm_rate", "sheet_snapshot", "sync_log", "sync_state", "costing_item_input",
 ];
 const SEQUENCES = ["docket_counter", "pending_docket_counter"];
 

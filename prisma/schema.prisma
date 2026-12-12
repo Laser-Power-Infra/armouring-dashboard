@@ -2153,6 +2153,7 @@ model EnquiryItem {
   deleted_at                           DateTime? @db.Timestamptz(6)
   item_costings                        ItemCosting[]
   attachments                          Attachment[]
+  costing_input                        CostingItemInput?
 
   @@index([docket_no], map: "enquiry_item_docket_idx")
   @@index([propose_erp_item], map: "enquiry_item_erp_idx")
@@ -2638,7 +2639,25 @@ model PriceQuoteEvent {
   discount_total Decimal    @db.Decimal
   message_ids    String
   mail_error     String?
+  status         String     @default("SENT") // DRAFT (waits for approval), SENT, REJECTED
+  mails          Json?      // the drafted mails, sent as they are on approval
+  decision       Json?      // what approval applies to the quotation
+  approved_by    String?    // approver's email, or "auto" when auto-send is on
+  approved_at    DateTime?  @db.Timestamptz(6)
 
   @@index([quote_id])
   @@map("price_quote_event")
+}
+
+/// Costing inputs an admin types per item (laser-tender, 11-Dec-26). layers: [{ rm_name, kg }] kg per km; pct: { mfg, prof, intt, insp, ttr, extra } fractions; drum_per_km overrides the STD DRUM calculation.
+model CostingItemInput {
+  item_id     BigInt      @id
+  layers      Json        @default("[]")
+  pct         Json        @default("{}")
+  drum_per_km Decimal?    @db.Decimal
+  updated_by  String?
+  updated_at  DateTime    @default(now()) @db.Timestamptz(6)
+  item        EnquiryItem @relation(fields: [item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("costing_item_input")
 }
