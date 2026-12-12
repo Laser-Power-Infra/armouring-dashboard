@@ -1,10 +1,13 @@
-import { Skeleton } from "@/components/ui/feedback";
+import { PageLoading, SkPanel, SkTable, SkTiles } from "@/components/dash/page-loading";
 
-// Shown at once on navigation while a page whose data was just changed reads it again.
 export default function Loading() {
   return (
-    <main className="w-full flex-1 px-4 pt-6 sm:px-6">
-      <Skeleton rows={8} />
-    </main>
+    <PageLoading actions={2}>
+      <SkTiles n={7} />
+      <SkPanel height={120} />
+      <SkPanel lines={6} />
+      <SkPanel height={280} />
+      <SkPanel><SkTable cols={8} /></SkPanel>
+    </PageLoading>
   );
 }

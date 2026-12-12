@@ -1,0 +1,11 @@
+import { PageLoading, SkPanel, SkTable, SkTiles } from "@/components/dash/page-loading";
+import { flowThemeStyle } from "@/components/flow/theme";
+
+export default function Loading() {
+  return (
+    <PageLoading style={flowThemeStyle} actions={2}>
+      <SkTiles n={6} />
+      <SkPanel><SkTable cols={8} /></SkPanel>
+    </PageLoading>
+  );
+}

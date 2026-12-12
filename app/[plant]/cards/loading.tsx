@@ -1,10 +1,10 @@
-import { Skeleton } from "@/components/ui/feedback";
+import { PageLoading, SkSheet } from "@/components/dash/page-loading";
 
-// Shown at once on navigation while a card whose data was just changed reads it again.
+// The card shell has no page title: the printed card sheet is the page.
 export default function Loading() {
   return (
-    <main className="w-full flex-1 px-4 pt-6 sm:px-6">
-      <Skeleton rows={8} />
-    </main>
+    <PageLoading title={false}>
+      <SkSheet />
+    </PageLoading>
   );
 }
