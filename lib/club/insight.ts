@@ -13,7 +13,7 @@ export type OrderIn = {
 };
 export type LotIn = { lotNo: string; runOrder: number; approvedByMd: boolean; sentToPlant: boolean | null; status: string | null; whatClubbed: string | null };
 export type LineIn = { prodOrder: string; fgType: string | null; stage: string; sfgItem: string; netQty: number; doneQty: number; balance: number; sfgBom: string | null };
-export type PlanIn = { day: Day; machine: string; process: string; prodOrder: string; lot: string; qty: number; unit: string; sizeCore: string; feed: string; feedStatus: string; job: string };
+export type PlanIn = { day: Day; machine: string; process: string; prodOrder: string; lot: string; qty: number; unit: string; sizeCore: string; feed: string; feedStatus: string; job: string; jobSpec?: string | null };
 
 /** Armouring 5, the bottleneck, km a day for big cable (plan 1.4 and 3.6); MD rule 11-Dec-26 (A): never the actual average. */
 export const ARMOUR_KM_DAY = 7;
@@ -379,4 +379,24 @@ export function lateness(fgReady: Day | null, customer: Day | null): { days: num
   if (!fgReady || !customer) return { days: null, tone: null };
   const days = daysBetween(customer, fgReady);
   return { days, tone: days <= 0 ? "ok" : days <= 5 ? "warn" : "late" };
+}
+
+/**
+ * Club & Run gain (user, 12-Dec-26): machine setups on the card plan, clubbed, against each order set up on its own.
+ * With = runs of one job spec in a row on a machine (plan order); without = one setup per machine, order and job spec.
+ * A row for several orders (wire drawing "A, B") is one setup with clubbing, one per order without.
+ */
+export function setupGain(plan: PlanIn[]): { withClub: number; without: number; saved: number; pct: number | null } {
+  const last = new Map<string, string>();
+  const own = new Set<string>();
+  let withClub = 0;
+  for (const r of plan) {
+    if (r.qty <= 0) continue;
+    const spec = r.jobSpec ?? r.job;
+    if (last.get(r.machine) !== spec) withClub++;
+    last.set(r.machine, spec);
+    for (const o of r.prodOrder.split(", ")) own.add(`${r.machine}|${o}|${spec}`);
+  }
+  const without = own.size;
+  return { withClub, without, saved: without - withClub, pct: without ? ((without - withClub) / without) * 100 : null };
 }

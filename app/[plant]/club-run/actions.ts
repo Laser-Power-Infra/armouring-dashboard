@@ -10,6 +10,7 @@ import { approveLot, changeClub, pendingFrom, SUPPLY_FROM } from "@/lib/club/clu
 import { failed, isStock, lotChecks, newLotDate, suggestLots } from "@/lib/club/insight";
 import { isPolyPark, loadClub, plantToday, ppCounts, ppLotMachine } from "@/lib/club/load";
 import { COUNT_MAX, PP_COUNTS } from "@/lib/club/polypark";
+import { runClub } from "@/lib/club/run";
 
 const yesNo = (v: string) => (v === "true" ? true : v === "false" ? false : null);
 
@@ -56,6 +57,20 @@ export async function editClubOrder(prodOrder: string, key: string, value: strin
   if (user?.role !== "admin") return "Only the MD can change an order.";
   if (key !== "supplyFrom" || !(SUPPLY_FROM as readonly string[]).includes(value)) return `Cannot set ${key} to "${value}".`;
   if (!(await changeClub(db, user.email ?? "unknown", "order", String(prodOrder), { supplyFrom: value }))) return `No order ${prodOrder}.`;
+  changed();
+  return null;
+}
+
+/**
+ * Run Club & Run: the app lots every order in no lot by the plant's rules and proposes the lots; the MD approves each.
+ * Replaces the proposals not approved yet. The admin and IT (edit.connections, as a sync). Logged.
+ */
+export async function runClubNow(): Promise<string | null> {
+  const user = (await auth())?.user;
+  if (!user || !can(user, "edit.connections")) return "Only the admin or IT can run Club & Run.";
+  const db = await actionDb();
+  const r = await runClub(db, user.email ?? "unknown");
+  await logUsage(user, { kind: "edit", screen: `/${await actionPlant()}/club-run/lots`, what: "run-club", field: "lots", old: null, new: `${r.lots} lots, ${r.orders} orders proposed; ${r.replaced} replaced` });
   changed();
   return null;
 }

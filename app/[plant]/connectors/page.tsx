@@ -1,13 +1,11 @@
 import { connection } from "next/server";
 import { MainNav } from "@/components/dash/main-nav";
 import { PageHeader } from "@/components/ui/page-header";
-import { SettingsSheet } from "@/components/ui/sheet";
 import { dbFor } from "@/lib/db";
 import { LAST_SYNC_MS } from "@/lib/cards/load";
 import { auth } from "@/auth";
 import { can } from "@/lib/access/roles";
-import { MasterButton, SyncButton } from "./sync-button";
-import { CLUB_MASTER } from "@/lib/club/club";
+import { SyncButton } from "./sync-button";
 import { noSources, PLANTS } from "@/lib/plants";
 import { Empty } from "@/components/ui/feedback";
 import { plantOf } from "@/lib/plant-request";
@@ -25,15 +23,9 @@ export default async function ConnectorsPage({ params }: { params: Promise<{ pla
   await connection();
   const plant = await plantOf(params);
   const db = dbFor(plant);
-  const [took, session, master] = await Promise.all([
-    db.setting.findUnique({ where: { key: LAST_SYNC_MS }, select: { value: true } }),
-    auth(),
-    db.setting.findUnique({ where: { key: CLUB_MASTER } }),
-  ]);
-  const isMaster = master?.value === "dashboard";
+  const [took, session] = await Promise.all([db.setting.findUnique({ where: { key: LAST_SYNC_MS }, select: { value: true } }), auth()]);
   const estimateMs = typeof took?.value === "number" ? took.value : null;
   const canSync = can(session?.user, "edit.connections");
-  const canMaster = can(session?.user, "edit.settings");
   const sources = !!PLANTS[plant].sources;
 
   return (
@@ -47,16 +39,7 @@ export default async function ConnectorsPage({ params }: { params: Promise<{ pla
           subtitle={`Google Sheets the sync reads. Last refreshed is the last time a sheet was read without error (IST). The sheets also sync on a schedule${canSync ? "" : "; sign in as the admin or IT to sync now"}.`}
           actions={
             sources &&
-            canSync && (
-              <>
-                <SyncButton estimateMs={estimateMs} />
-                {!isMaster && canMaster && (
-                  <SettingsSheet title="Club & Run master">
-                    <MasterButton />
-                  </SettingsSheet>
-                )}
-              </>
-            )
+            canSync && <SyncButton estimateMs={estimateMs} />
           }
         />
         {sources ? (

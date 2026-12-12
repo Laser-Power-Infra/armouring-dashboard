@@ -5,7 +5,7 @@ import { dbFor } from "@/lib/db";
 import { clubData } from "@/lib/cached";
 import { dateTime, shortDay } from "@/lib/format";
 import { BOTTLENECK, MACHINE_ORDER } from "@/lib/cards/machines";
-import { addDays, stageOfJob, type LotState, type LotView, type PlanIn } from "@/lib/club/insight";
+import { addDays, setupGain, stageOfJob, type LotState, type LotView, type PlanIn } from "@/lib/club/insight";
 import { deliveryRows, ON_TIME } from "@/lib/tables/defs-misc";
 import { tableProps } from "@/components/table/server-table";
 import { DeliveryTable } from "./_delivery-table";
@@ -63,6 +63,7 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
   const lateCount = rows.filter((r) => Number(r.gap ?? 0) > 0).length;
   const cable = rows.filter((r) => r.product === "Cable");
   const cableLeft = cable.reduce((a, r) => a + Number(r.km), 0);
+  const gain = setupGain(plan);
   const weekEnd = addDays(today, 6);
   const thisWeek = cable.filter((r) => r.fgReady && String(r.fgReady) <= weekEnd).reduce((a, r) => a + Number(r.km), 0);
 
@@ -99,6 +100,19 @@ export default async function ClubRunPlanPage({ params, searchParams }: { params
         </section>
 
         {/* 1. Lot line, in run order */}
+        <Panel id="gain" title="Club & Run gain" subtitle={`Machine setups on production cards ${issue?.version ?? ""}: with clubbing, against each order set up on its own (without Club & Run).`}>
+          {gain.pct === null ? (
+            <Empty>No production cards yet.</Empty>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <Stat label="Improvement" value={gain.pct.toFixed(1)} unit="%" note="fewer setups" />
+              <Stat label="Setups with Club & Run" value={String(gain.withClub)} />
+              <Stat label="Setups without" value={String(gain.without)} note="one per machine, order and job" />
+              <Stat label="Setups saved" value={String(gain.saved)} />
+            </div>
+          )}
+        </Panel>
+
         <Panel id="lots" title="Lots in run order" subtitle="Left to right as they run. Colour shows each lot's state.">
           <ol className="flex snap-x gap-3 overflow-x-auto pb-2">
             {active.map((v, i) => (

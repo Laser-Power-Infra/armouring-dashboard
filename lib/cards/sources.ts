@@ -3,17 +3,17 @@
 import type { PrismaClient } from "../generated/prisma/client.ts";
 import { batchGet } from "../sheets/client.ts";
 import { sizeText } from "./build-drums.ts";
-import { CLUB_COMPARE, CLUB_MASTER, compareSheet, refreshClub, type SfgOrder } from "../club/club.ts";
+import { refreshClub, type SfgOrder } from "../club/club.ts";
 
 export const SHEETS = {
-  S1: { id: "1fOY-x0tEh20S8jC2cHg2LkaF8N1bGAcHYGaKJNlF_30", name: "KGP Production Lots – Club & Run Together", ranges: ["Lots!A2:L", "Orders!A2:V"] },
   S4: { id: "1EiRA3GUfM0aI7Mp1IpPDqnK41L3PBWN-nvje7AK3dWg", name: "KHG Machines to Run Daily", ranges: ["Machines!A7:N"] },
 } as const;
 // S3 (Opening Stock), S8 (SFG Dashboard Data) and RM (RAW MATERIAL REQUIREMENT) are no longer read: order lines, BOM,
 // drums and RM stock come from the SFG clone alone, never mixed with a sheet (user's decision, 27-Nov-26).
+// S1 (the Club & Run sheet) is no longer read: its one-time sync is kept, and lots are made in the app (user, 12-Dec-26).
 
 type Grid = unknown[][];
-export type Grids = { lots: Grid; orders: Grid; rm: Grid; men: Grid; lines: Grid; bom: Grid; readme: string; rmReq?: Grid };
+export type Grids = { rm: Grid; men: Grid; lines: Grid; bom: Grid; readme: string; rmReq?: Grid };
 
 /** The Club & Run columns kept only for display; the planner never reads them. */
 type LotRest = { whatClubbed: string | null; created: Date | null; orders: number | null; balanceKm: number | null; conductorPendingCoreKm: number | null; insulationPendingCoreKm: number | null; sentToPlant: boolean; status: string | null; remarks: string | null };
@@ -41,9 +41,9 @@ export async function readSources(): Promise<Grids> {
   const got = await Promise.allSettled(keys.map((k) => batchGet(SHEETS[k].id, [...SHEETS[k].ranges])));
   const failed = keys.flatMap((k, i) => (got[i].status === "rejected" ? [`${k} "${SHEETS[k].name}" (${SHEETS[k].id}): ${(got[i] as PromiseRejectedResult).reason?.message ?? got[i]}`] : []));
   if (failed.length) throw new Error(`Cannot read ${failed.length} sheet(s) – share them with ${process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL} as Viewer:\n  ${failed.join("\n  ")}`);
-  const [[lots, orders], [men]] = got.map((g) => (g as PromiseFulfilledResult<Grid[]>).value);
+  const [[men]] = got.map((g) => (g as PromiseFulfilledResult<Grid[]>).value);
   // Order lines, BOM, drums, RM stock and the pull time come from the SFG clone (load.ts).
-  return { lots, orders, rm: [], men, lines: [], bom: [], readme: "", rmReq: [] };
+  return { rm: [], men, lines: [], bom: [], readme: "", rmReq: [] };
 }
 
 const text = (v: unknown) => String(v ?? "").trim();
@@ -77,20 +77,9 @@ export function parseSources(g: Grids): Tables {
   const has = (col: number) => (r: unknown[]) => text(r[col]) !== "";
   return {
     drums: drumsOf(g.lines, g.rmReq ?? []),
-    lots: g.lots.filter(has(1)).map((r) => {
-      const n = num(r[4]);
-      return {
-        lotNo: text(r[1]), runOrder: num(r[0]) ?? 0 /* decimal: MD lots 25.1–25.4, MD 08-Dec-26 */, approvedByMd: yes(r[8]),
-        whatClubbed: textOrNull(r[2]), created: day(r[3]), orders: n === null ? null : Math.round(n), balanceKm: num(r[5]), conductorPendingCoreKm: num(r[6]), insulationPendingCoreKm: num(r[7]), sentToPlant: yes(r[9]), status: textOrNull(r[10]), remarks: textOrNull(r[11]),
-      };
-    }),
-    orders: g.orders.filter(has(0)).map((r) => {
-      const run = num(r[18]);
-      return {
-        prodOrder: text(r[0]), mcNo: textOrNull(r[1]), party: textOrNull(r[2]), cable: textOrNull(r[3]), sizeSqmm: num(r[4]), cores: num(r[5]), insulation: textOrNull(r[7]), lotNo: textOrNull(r[17]), runOrderInLot: run, supplyFrom: textOrNull(r[20]),
-        armour: textOrNull(r[6]), orderDate: day(r[8]), approved: textOrNull(r[9]), conductorBalCoreKm: num(r[10]), insulationBalCoreKm: num(r[11]), layingBalKm: num(r[12]), innerBalKm: num(r[13]), armouringBalKm: num(r[14]), finishBalKm: num(r[15]), pendingFrom: textOrNull(r[16]), remarks: textOrNull(r[19]), suggestedLot: textOrNull(r[21]),
-      };
-    }),
+    // Lots and orders are the dashboard's own (storeSources reads them back).
+    lots: [],
+    orders: [],
     // The SFG pull sometimes repeats a line (same order, stage and item). One line per key; adding the copies would count it twice.
     lines: [
       ...new Map(
@@ -137,34 +126,19 @@ export function istTime(s: string): Date | null {
 }
 
 /**
- * Replaces each table whole and logs the sync. Once the dashboard is the Club & Run master, lots and orders are
- * not replaced: SFG refreshes their balances and adds new orders, and the sheet is only compared against them.
- * Returns the tables to plan from: lots and orders come from the dashboard once it is the master.
+ * Replaces each SFG/sheet table whole and logs the sync. Club & Run lots and orders are the dashboard's own: SFG
+ * refreshes their balances and adds new orders (refreshClub); nothing else touches them.
+ * Returns the tables to plan from, with the dashboard's lots and orders.
  */
 export async function storeSources(db: PrismaClient, t: Tables, s8PulledAt: string): Promise<Tables> {
-  const master = (await db.setting.findUnique({ where: { key: CLUB_MASTER } }))?.value === "dashboard";
   return db.$transaction(
     async (tx) => {
-      if (master) {
-        const value = { at: new Date().toISOString(), diffs: compareSheet(t, { lots: await tx.kgpLot.findMany(), orders: await tx.kgpOrder.findMany() }) };
-        await tx.setting.upsert({ where: { key: CLUB_COMPARE }, create: { key: CLUB_COMPARE, value, updatedBy: "sync" }, update: { value, updatedBy: "sync" } });
-      } else {
-        // The MD's Complete marks (CR-B-08) live only in the dashboard: carried over the sheet's rewrite of the orders.
-        const marks = new Map((await tx.kgpOrder.findMany({ where: { mdComplete: { isEmpty: false } }, select: { prodOrder: true, mdComplete: true } })).map((o) => [o.prodOrder, o.mdComplete]));
-        t = { ...t, orders: t.orders.map((o) => (marks.has(o.prodOrder) ? { ...o, mdComplete: marks.get(o.prodOrder) } : o)) };
-        await tx.kgpLot.deleteMany();
-        await tx.kgpOrder.deleteMany();
-      }
       await tx.kgpOrderLine.deleteMany();
       await tx.bomLine.deleteMany();
       await tx.rmStock.deleteMany();
       await tx.machineMen.deleteMany();
       await tx.raccoonDrum.deleteMany();
-      if (master) await refreshClub(tx, t.lines, t.sfgOrders);
-      else {
-        await tx.kgpLot.createMany({ data: t.lots });
-        await tx.kgpOrder.createMany({ data: t.orders });
-      }
+      await refreshClub(tx, t.lines, t.sfgOrders);
       const pulledAt = istTime(s8PulledAt);
       await tx.kgpOrderLine.createMany({ data: t.lines.map((l) => ({ ...l, pulledAt })) });
       await tx.bomLine.createMany({ data: t.bom });
@@ -173,9 +147,8 @@ export async function storeSources(db: PrismaClient, t: Tables, s8PulledAt: stri
       await tx.raccoonDrum.createMany({ data: t.drums });
       const log = (source: string, tab: string, rows: number) => ({ source, tab, rows, ok: true, s8PulledAt });
       await tx.syncRun.createMany({
-        data: [log("S1", "Lots", t.lots.length), log("S1", "Orders", t.orders.length), log(t.via ?? "S8", t.via ? "feed + input_api + ed-prod" : "Order lines", t.lines.length), log(t.via ?? "S8", t.via ? "BOM_RM_MASTER" : "Material per item", t.bom.length), log(t.via ?? "S3", t.via ? "RM_STOCK" : "Opening Stock", t.rm.length),log("S4", "Machines", t.men.length), log(t.via ?? "RM", t.via ? "BOM Data" : "RAW MATERIALS REQUIREMENT", t.drums.length)],
+        data: [log(t.via ?? "S8", t.via ? "feed + input_api + ed-prod" : "Order lines", t.lines.length), log(t.via ?? "S8", t.via ? "BOM_RM_MASTER" : "Material per item", t.bom.length), log(t.via ?? "S3", t.via ? "RM_STOCK" : "Opening Stock", t.rm.length),log("S4", "Machines", t.men.length), log(t.via ?? "RM", t.via ? "BOM Data" : "RAW MATERIALS REQUIREMENT", t.drums.length)],
       });
-      if (!master) return t;
       const lots = (await tx.kgpLot.findMany()).map((l) => ({ ...l, sentToPlant: l.sentToPlant ?? false }));
       return { ...t, lots, orders: await tx.kgpOrder.findMany() };
     },

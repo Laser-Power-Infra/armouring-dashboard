@@ -1,13 +1,8 @@
-// Club & Run in the dashboard (plan of 23-Nov, Part 1). Until the cutover the sheet is the master and each sync
-// replaces our copy; after it the dashboard is the master and a sync only refreshes what the system owns:
-// stage balances, "pending from", lot totals and new Kharagpur orders. It never touches Lot no, Run order,
-// Approved by MD or Supply from.
+// Club & Run in the dashboard (plan of 23-Nov, Part 1). The sheet's one-time sync is kept; from 12-Dec-26 the dashboard
+// alone keeps Club & Run (user). A sync only refreshes what the system owns: stage balances, "pending from", lot totals
+// and new Kharagpur orders. It never touches Lot no, Run order, Approved by MD or Supply from.
 import { Prisma, type PrismaClient } from "../generated/prisma/client.ts";
 
-/** Settings key: "dashboard" once Club & Run is kept here; anything else = the sheet is still the master. */
-export const CLUB_MASTER = "club_run_master";
-/** Settings key: the latest check of the sheet against the dashboard, while both run side by side. */
-export const CLUB_COMPARE = "club_compare";
 /** Settings key: Kharagpur orders in SFG not yet approved in ERP (shown apart, never lotted). */
 export const CLUB_UNAPPROVED = "club_unapproved";
 
@@ -136,37 +131,6 @@ export function lotTotals(lots: LotRow[], orders: ({ lotNo: string | null; pendi
   });
 }
 
-type SheetLot = { lotNo: string; runOrder: number; approvedByMd: boolean; sentToPlant?: boolean | null };
-type SheetOrder = { prodOrder: string; lotNo: string | null; runOrderInLot: number | null; supplyFrom: string | null; finishBalKm?: number | null };
-
-/** Side-by-side check during the cutover: every place the sheet and the dashboard disagree. */
-export function compareSheet(sheet: { lots: SheetLot[]; orders: SheetOrder[] }, ours: { lots: SheetLot[]; orders: SheetOrder[] }): string[] {
-  const out: string[] = [];
-  const diff = <T, K extends keyof T>(label: string, id: string, a: T, b: T, keys: [K, string][]) => {
-    for (const [k, name] of keys) if ((a[k] ?? null) !== (b[k] ?? null)) out.push(`${label} ${id} ${name}: sheet ${a[k] ?? "blank"}, dashboard ${b[k] ?? "blank"}`);
-  };
-  const ourLots = new Map(ours.lots.map((l) => [l.lotNo, l]));
-  for (const l of sheet.lots) {
-    const o = ourLots.get(l.lotNo);
-    if (!o) out.push(`Lot ${l.lotNo}: in the sheet only`);
-    else diff("Lot", l.lotNo, l, o, [["runOrder", "run order"], ["approvedByMd", "approved by MD"], ["sentToPlant", "sent to plant"]]);
-    ourLots.delete(l.lotNo);
-  }
-  for (const l of ourLots.keys()) out.push(`Lot ${l}: in the dashboard only`);
-  const ourOrders = new Map(ours.orders.map((o) => [o.prodOrder, o]));
-  for (const s of sheet.orders) {
-    const o = ourOrders.get(s.prodOrder);
-    if (!o) out.push(`Order ${s.prodOrder}: in the sheet only`);
-    else {
-      diff("Order", s.prodOrder, s, o, [["lotNo", "lot"], ["runOrderInLot", "run order"], ["supplyFrom", "supply from"]]);
-      if (Math.abs((s.finishBalKm ?? 0) - (o.finishBalKm ?? 0)) > 0.05) out.push(`Order ${s.prodOrder} finish balance: sheet ${s.finishBalKm ?? 0}, dashboard ${o.finishBalKm ?? 0}`);
-    }
-    ourOrders.delete(s.prodOrder);
-  }
-  for (const o of ourOrders.keys()) out.push(`Order ${o}: in the dashboard only`);
-  return out;
-}
-
 const str = (v: unknown) => (v === null || v === undefined ? null : v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === "object" ? JSON.stringify(v) : String(v));
 
 /** Updates one lot or order and logs each field that changed. Returns false when there is no such row. */
@@ -195,7 +159,7 @@ export async function approveLot(db: Pick<PrismaClient, "$transaction" | "kgpLot
   return null;
 }
 
-/** Hourly refresh once the dashboard is the master. Runs inside the sync's transaction. */
+/** Hourly refresh of the dashboard's Club & Run from SFG. Runs inside the sync's transaction. */
 export async function refreshClub(tx: Prisma.TransactionClient, lines: Line[], sfg: SfgOrder[]) {
   // Orders the MD removed are not brought back (plan 1.2: removed only on the MD's word).
   const removed = (await tx.clubChange.findMany({ where: { tbl: "order", field: "removed" }, select: { key: true } })).map((c) => c.key);

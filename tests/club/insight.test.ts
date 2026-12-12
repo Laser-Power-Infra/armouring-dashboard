@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { delayDays, expectedDates, failed, lateness, lotChecks, lotViews, newLotDate, profileOf, suggestLots, trafficJam, type LineIn, type LotIn, type OrderIn, type PlanIn } from "../../lib/club/insight";
+import { proposeLots } from "../../lib/club/run";
+import { delayDays, expectedDates, setupGain, failed, lateness, lotChecks, lotViews, newLotDate, profileOf, suggestLots, trafficJam, type LineIn, type LotIn, type OrderIn, type PlanIn } from "../../lib/club/insight";
 
 const ln = (prodOrder: string, stage: string, sfgItem: string, netQty: number, doneQty: number, fgType = "BIG POWER CABLE - ARD", sfgBom: string | null = null): LineIn => ({ prodOrder, fgType, stage, sfgItem, netQty, doneQty, balance: netQty - doneQty, sfgBom });
 /** A 3.5C x 300 strip cable of `km`, conductor and insulation done, laying `laid` km. */
@@ -109,5 +110,42 @@ describe("traffic jam and lateness", () => {
     expect(lateness("2026-12-05", "2026-12-03")).toEqual({ days: 2, tone: "warn" });
     expect(lateness("2026-12-10", "2026-12-03")).toEqual({ days: 7, tone: "late" });
     expect(lateness("2026-12-10", null)).toEqual({ days: null, tone: null });
+  });
+});
+
+describe("setupGain", () => {
+  const p = (machine: string, prodOrder: string, jobSpec: string, qty = 1): PlanIn => ({ day: "2026-12-12", machine, process: "", prodOrder, lot: "L1", qty, unit: "km", sizeCore: "", feed: "", feedStatus: "ok", job: `${jobSpec} – change`, jobSpec });
+  it("counts clubbed runs against one setup per order", () => {
+    // M1: A, B same spec in a row (1 setup, 2 without); then C other spec. M2: shared wire drawing for A, B.
+    const g = setupGain([p("M1", "A", "S1"), p("M1", "B", "S1"), p("M1", "C", "S2"), p("M2", "A, B", "Wire"), p("M1", "D", "S2", 0)]);
+    expect(g).toEqual({ withClub: 3, without: 5, saved: 2, pct: 40 });
+  });
+  it("no plan, no figure", () => expect(setupGain([]).pct).toBeNull());
+});
+
+describe("Run Club & Run: proposeLots", () => {
+  const prof = (o: string, km: number, size = 300, bom = "ARM-A") => profileOf(o, fresh(cable(o, km, 0, size, bom)), armour);
+  const profiles = new Map([
+    ["A", prof("A", 30)], ["B", prof("B", 30)], ["C", prof("C", 30)], // same cable: 2 fit in 80 km, the 3rd starts a lot
+    ["D", prof("D", 10, 240)], // other size: its own lot
+    ["E", prof("E", 10)], ["F", prof("F", 10)], ["G", prof("G", 10)],
+  ]);
+  it("clubs orders that pass the rules, new lot when they do not; leaves lotted, held and approved alone", () => {
+    const orders = [
+      order("A", null), order("B", null, 1, { urgent: true }), order("C", null), order("D", null),
+      order("E", "PL-001"), // in an existing lot: untouched
+      order("F", null, 1, { onHold: true }), // on hold: not lotted
+      order("G", "PL-009"), // in an earlier proposal: lotted again
+    ];
+    const lots = [lot("PL-001", 1), { ...lot("PL-009", 2, false), status: "Proposed" }];
+    const got = proposeLots(orders, lots, profiles);
+    expect(got.map((l) => l.orders)).toEqual([["B", "A", "G"], ["C"], ["D"]]);
+    expect(got.every((l) => l.alone === null)).toBe(true);
+  });
+  it("an order failing a rule alone gets a lot of its own, closed to others", () => {
+    const half = new Map([["H", profileOf("H", fresh(cable("H", 10), 0.6), armour)], ["I", prof("I", 10)]]); // conductor 60 % made (CR-E-22)
+    const got = proposeLots([order("H", null), order("I", null)], [], half);
+    expect(got.map((l) => l.orders)).toEqual([["H"], ["I"]]);
+    expect(got[0].alone?.map((c) => c.code)).toEqual(["CR-E-22"]);
   });
 });

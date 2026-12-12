@@ -46,7 +46,7 @@ export async function liveInputs(db: Pick<Db, "machineMen" | "syncRun">, loadedA
     men: men.map((m) => [m.machine, m.menPerShift]),
     readAt: {
       sfg: last((r) => (r.source === "SFG clone" && r.tab.startsWith("feed")) || (r.source === "S8" && r.tab === "Order lines")),
-      club: last((r) => r.source === "S1"),
+      club: last((r) => r.source === "S1" || (r.source === "SFG clone" && r.tab.startsWith("feed"))), // S1 until 12-Dec-26; then SFG refreshes Club & Run
       men: last((r) => r.source === "S4" && r.tab === "Machines"),
       bom: last((r) => (r.source === "SFG clone" && r.tab === "BOM_RM_MASTER") || (r.source === "S8" && r.tab === "Material per item")),
     },

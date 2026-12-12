@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { makeDashboardMaster, syncNow } from "./actions";
+import { syncNow } from "./actions";
 
 const secs = (ms: number) => (ms < 90_000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60_000)} min`);
 
@@ -53,21 +53,3 @@ export function SyncButton({ estimateMs }: { estimateMs: number | null }) {
   );
 }
 
-/** Cutover button: Club & Run is kept in the dashboard from now on. */
-export function MasterButton() {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button loading={pending} onClick={() => start(async () => setError(await makeDashboardMaster()))}>
-        Keep Club &amp; Run in the dashboard
-      </Button>
-      <span className="text-label text-ink-2">Starts from the last sync of the sheet. After this, syncs no longer overwrite lots and orders.</span>
-      {error && !pending && (
-        <span role="alert" className="text-caption text-critical">
-          {error}
-        </span>
-      )}
-    </div>
-  );
-}

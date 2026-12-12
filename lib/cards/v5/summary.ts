@@ -190,7 +190,7 @@ export function renderSummary(m: Model): string {
     [{ head: "Source", w: 45.1 }, { head: "Used for", w: 39.6 }, { head: "Read at", w: 15.3 }],
     [
       ["SFG dashboard (ERP)", "Order balances – written to Club & Run Orders", at(d.readAt.sfg)],
-      ["Club & Run sheet – Lots", "Approved lots · run order", at(d.readAt.club)],
+      ["Club & Run – Lots", "Approved lots · run order", at(d.readAt.club)],
       ["KHG Machines to Run Daily", "Men per shift", at(d.readAt.men)],
       ["SFG dashboard – BOM", "Material kg per km", at(d.readAt.bom)],
       // The read time of the drum sheet is not stored with an issue.

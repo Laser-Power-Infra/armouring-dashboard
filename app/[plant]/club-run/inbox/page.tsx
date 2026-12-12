@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { dbFor } from "@/lib/db";
 import { clubData, life } from "@/lib/cached";
 import { dateTime, shortDay } from "@/lib/format";
-import { CLUB_MASTER, CLUB_UNAPPROVED } from "@/lib/club/club";
+import { CLUB_UNAPPROVED } from "@/lib/club/club";
 import { failed, isStock, newLotDate, SMALL_KM, suggestLots, trafficJam } from "@/lib/club/insight";
 import { ClubRunHeader } from "../_header";
 import { ActionButton, CustomerDate, ReadAloudButton, StockPicker } from "../_controls";
@@ -11,7 +11,6 @@ import { addToLot, holdOrder, newLotFor, removeOrder } from "../actions";
 import { Panel, Badge } from "@/components/ui/panel";
 import { Empty } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
-import Link from "next/link";
 import type { SideItem } from "@/lib/nav";
 import { plantOf } from "@/lib/plant-request";
 import { ServerTable, tableProps } from "@/components/table/server-table";
@@ -29,15 +28,14 @@ async function inboxData(plant: PlantId) {
   "use cache: remote";
   life();
   const db = dbFor(plant);
-  const [master, unapprovedSetting, finishLines, stockCount] = await Promise.all([
-    db.setting.findUnique({ where: { key: CLUB_MASTER } }),
+  const [unapprovedSetting, finishLines, stockCount] = await Promise.all([
     db.setting.findUnique({ where: { key: CLUB_UNAPPROVED } }),
     db.kgpOrderLine.findMany({ where: { stage: "FINISH" }, select: { prodOrder: true, sfgCode: true } }),
     db.stock.count(),
   ]);
   const codes = [...new Set(finishLines.map((l) => l.sfgCode))];
   const stock = stockCount ? await db.stock.findMany({ where: { itemCode: { in: codes } } }) : [];
-  return { master, unapprovedSetting, finishLines, stockCount, stock };
+  return { unapprovedSetting, finishLines, stockCount, stock };
 }
 
 const VIEWS = [
@@ -52,7 +50,7 @@ type View = (typeof VIEWS)[number]["key"];
 export default async function ClubRunInboxPage({ params, searchParams }: { params: Promise<{ plant: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
   await connection();
   const plant = await plantOf(params);
-  const [session, data, { master, unapprovedSetting, finishLines, stockCount, stock }] = await Promise.all([auth(), clubData(plant), inboxData(plant)]);
+  const [session, data, { unapprovedSetting, finishLines, stockCount, stock }] = await Promise.all([auth(), clubData(plant), inboxData(plant)]);
   const isMd = session?.user?.role === "admin";
   const { orders, profiles, views, etas, lines, today } = data;
   const unapproved = (unapprovedSetting?.value ?? []) as { prodOrder: string; party: string | null; cable: string | null; orderDate: string | null }[];
@@ -79,15 +77,6 @@ export default async function ClubRunInboxPage({ params, searchParams }: { param
       <ClubRunHeader plant={plant} active="/inbox" views={sideViews} />
       <main className="w-full flex-1 space-y-6 px-4 pb-16 pt-6 sm:px-6">
         <PageHeader title="New orders" subtitle="Every Kharagpur order without a decision, with stock, lot proposals and their checks. Only the MD decides." />
-        {master?.value !== "dashboard" && (
-          <p role="status" className="rounded-panel border border-warning bg-warning-bg px-4 py-3 text-label text-warning">
-            Club &amp; Run still comes from the Google Sheet, so a decision made here is lost at the next sync. Switch on &quot;Keep Club &amp; Run in the dashboard&quot; on{" "}
-            <Link href={`/${plant}/connectors`} className="font-medium underline">
-              Connectors
-            </Link>{" "}
-            first.
-          </p>
-        )}
 
         {view === "waiting" && (
         <Panel

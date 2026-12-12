@@ -177,26 +177,22 @@ export const doneNoLotRows = (d: Pick<Club, "orders" | "profiles">): Row[] =>
 
 /** The sheets the sync reads, as the connectors page lists them. */
 async function connectorRows(plant: PlantId): Promise<Row[]> {
-  const [{ dbFor }, { SHEETS }, { ROSTER_TITLE, S6, S10 }, { DRUM_SHEETS }, { CLUB_MASTER }, { PLANTS }] = await Promise.all([
+  const [{ dbFor }, { SHEETS }, { ROSTER_TITLE, S6, S10 }, { DRUM_SHEETS }, { PLANTS }] = await Promise.all([
     import("../db.ts"),
     import("../cards/sources.ts"),
     import("../cards/build-labour.ts"),
     import("../cards/build-drums.ts"),
-    import("../club/club.ts"),
     import("../plants.ts"),
   ]);
   if (!PLANTS[plant].sources) return [];
   const db = dbFor(plant);
-  const [last, roster, master] = await Promise.all([
+  const [last, roster] = await Promise.all([
     db.syncRun.groupBy({ by: ["source"], where: { ok: true }, _max: { at: true } }),
     db.syncRun.findFirst({ where: { source: "S5", ok: true }, orderBy: { at: "desc" }, select: { tab: true } }),
-    db.setting.findUnique({ where: { key: CLUB_MASTER } }),
   ]);
-  const isMaster = master?.value === "dashboard";
   const at = new Map(last.map((r) => [r.source, r._max.at]));
   const sheet = (id: string) => `https://docs.google.com/spreadsheets/d/${id}/edit`;
   const sources = [
-    { code: "S1", name: SHEETS.S1.name, href: sheet(SHEETS.S1.id), use: isMaster ? "Club & Run: compared only (kept in the dashboard)" : "Club & Run lots and orders" },
     { code: "S4", name: SHEETS.S4.name, href: sheet(SHEETS.S4.id), use: "Machines and men per shift" },
     // The roster's ID changes with every revision: the sync takes the newest sheet with this text in its title.
     { code: "S5", name: roster?.tab ?? `Newest sheet titled “${ROSTER_TITLE}”`, href: `https://drive.google.com/drive/search?q=${encodeURIComponent(ROSTER_TITLE)}`, use: "Machine roster" },

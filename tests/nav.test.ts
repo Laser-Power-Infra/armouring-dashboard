@@ -10,7 +10,7 @@ describe("navigation", () => {
     expect(locate("kgp", "/flow").stage).toBeNull();
     expect(sideTabOf("kgp", "/flow/profit")?.label).toBe("Flow overview");
     expect(sideTabOf("kgp", "/flow/enquiries")).toBeNull();
-    expect(locate("dhulagori", "/dhulagori/capacity").stage?.key).toBe("production");
+    expect(locate("dhulagori", "/dhulagori/capacity").stage).toBeNull(); // extra pages hidden from nav (user, 12-Dec-26)
     expect(locate("kgp", "/kgp/connectors").stage).toBeNull();
   });
 
@@ -24,7 +24,7 @@ describe("navigation", () => {
   });
 
   it("lists a page once: no sub-process repeats a label within its stage", () => {
-    for (const s of stages("kgp")) {
+    for (const s of stages()) {
       const labels = s.subs.flatMap((t) => [t.label, ...(t.side ?? []).map((i) => i.label)]);
       expect(new Set(labels).size, s.key).toBe(labels.length);
     }

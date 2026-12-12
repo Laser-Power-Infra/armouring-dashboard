@@ -2,7 +2,7 @@
 // top bar: the order's 8 stages (the Business Flow). Level 2, the sidebar: the stage's sub-processes, each with its own
 // sub-tabs under it. Level 3, a tab row on the page itself (components/dash/sidebar.tsx PageTabs): a sub-tab's own pages.
 // A page is listed once. Paths are under /<plant> unless `abs` (Business Flow and admin pages are company-wide).
-import { PLANTS, type PlantId } from "./plants.ts";
+import type { PlantId } from "./plants.ts";
 import { tenderSide } from "./tender/pages.ts";
 
 /** Icon names the sidebar knows (components/dash/sidebar.tsx maps them to lucide icons). */
@@ -64,8 +64,8 @@ const ADMIN_SIDE: SideItem[] = [
 
 const flow = (label: string, path: string): SubTab => ({ label, path, abs: true, icon: "trophy" });
 
-/** The stages for one plant: Production lists that plant's own extra pages too. */
-export const stages = (plant: PlantId): Stage[] => [
+/** The stages for one plant: the same for every plant (user, 12-Dec-26); a plant's extra pages (lib/plants.ts) are hidden, reachable by URL. */
+export const stages = (): Stage[] => [
   { key: "enquiry", label: "1 Enquiry", subs: [{ label: "Enquiry desk", path: "/enquiry", abs: true, icon: "inbox", side: tenderSide("enquiry") }, flow("Enquiry flow", "/flow/enquiries"), { label: "Order mails", path: "/factory/mails", icon: "mail" }] },
   { key: "quotation", label: "2 Quotation", subs: [{ label: "Quotation desk", path: "/quotation", abs: true, icon: "file-signature", side: tenderSide("quotation") }, flow("Quotation flow", "/flow/quotations"), { label: "Stage cost", path: "/factory/cost", icon: "trophy" }] },
   {
@@ -94,7 +94,6 @@ export const stages = (plant: PlantId): Stage[] => [
       { label: "Cards", path: "/cards", icon: "card", side: CARDS_SIDE },
       { label: "Club & Run", path: "/club-run", icon: "calendar", side: CLUB_SIDE },
       { label: "PPC", path: "/ppc", icon: "layers" },
-      ...PLANTS[plant].extraTabs.map((t) => ({ icon: "factory" as const, ...t })),
       { label: "Material in", path: "/factory/material", icon: "inbox" },
       { label: "Steel to bobbin", path: "/factory/steel", icon: "cylinder" },
       { label: "Factory home", path: "/factory", icon: "home", exact: true },
@@ -122,7 +121,7 @@ const matches = (plant: PlantId, pathname: string, t: Place) =>
 /** The stage and sub-tab a path belongs to; the longest matching sub-tab wins. */
 export function locate(plant: PlantId, pathname: string): { stage: Stage | null; sub: SubTab | null } {
   let best: { stage: Stage; sub: SubTab } | null = null;
-  for (const stage of stages(plant))
+  for (const stage of stages())
     for (const sub of stage.subs) if (matches(plant, pathname, sub) && (!best || sub.path.length > best.sub.path.length)) best = { stage, sub };
   return best ?? { stage: null, sub: null };
 }

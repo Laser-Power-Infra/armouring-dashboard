@@ -1,6 +1,6 @@
 // SFG clone: the LAN snapshot of laser-sfg (viewer.html; files under /data/, made by its refresh.py). Where it holds a
 // Card 1 source, that source is taken from it instead of the sheets, which lag behind SFG. What it lacks stays on the sheets:
-// Club & Run (S1), men per shift (S4), P1 orders the sheet chose, and any BOM, drum or RM item it has no row for.
+// men per shift (S4), P1 orders the sheet chose, and any BOM, drum or RM item it has no row for.
 // RM stock is the ERP balance (RM_STOCK), not the planner's Opening Stock (user's decision, 26-Nov-26).
 import { sizeText } from "./build-drums.ts";
 import type { Tables } from "./sources.ts";

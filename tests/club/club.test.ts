@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bigJump, compareSheet, lotTotals, newOrders, parseFgItem, pendingFrom, refreshOrders, sfgBalances } from "../../lib/club/club";
+import { bigJump, lotTotals, newOrders, parseFgItem, pendingFrom, refreshOrders, sfgBalances } from "../../lib/club/club";
 
 const line = (prodOrder: string, stage: string, balance: number) => ({ prodOrder, stage, balance });
 
@@ -67,11 +67,5 @@ describe("Club & Run refresh from SFG", () => {
     const [l1, l2] = lotTotals(lots, orders);
     expect(l1.data).toMatchObject({ orders: 1, status: "Closed" });
     expect(l2.data).toEqual({ orders: 2, balanceKm: 2.5, conductorPendingCoreKm: 1, insulationPendingCoreKm: 0 });
-  });
-
-  it("lists every difference between sheet and dashboard", () => {
-    const sheet = { lots: [{ lotNo: "L1", runOrder: 1, approvedByMd: true }, { lotNo: "L9", runOrder: 9, approvedByMd: false }], orders: [{ prodOrder: "A", lotNo: "L1", runOrderInLot: 1, supplyFrom: null, finishBalKm: 2 }] };
-    const ours = { lots: [{ lotNo: "L1", runOrder: 2, approvedByMd: true }], orders: [{ prodOrder: "A", lotNo: "L1", runOrderInLot: 1, supplyFrom: null, finishBalKm: 2.01 }, { prodOrder: "B", lotNo: null, runOrderInLot: null, supplyFrom: null }] };
-    expect(compareSheet(sheet, ours)).toEqual(["Lot L1 run order: sheet 1, dashboard 2", "Lot L9: in the sheet only", "Order B: in the dashboard only"]);
   });
 });

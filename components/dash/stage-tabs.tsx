@@ -30,7 +30,7 @@ export function StageTabs({ plant, query = "", account }: { plant: PlantId; quer
           <img src={BRAND.logo} alt="Laser Power & Infra" height={28} className="h-7 w-auto rounded-sm bg-white px-1.5 py-0.5" referrerPolicy="no-referrer" />
         </Link>
         <nav aria-label="Stages" className="flex min-w-0 flex-1 items-center overflow-x-auto">
-          {stages(plant).map((s) => {
+          {stages().map((s) => {
             const on = s.key === stage?.key;
             return (
               <Link key={s.key} href={href(stageHref(plant, s))} aria-current={on ? "page" : undefined} className={`${STAGE} ${on ? "font-semibold text-white" : "text-white/70 hover:text-white"}`}>

@@ -3,10 +3,10 @@ import { auth } from "@/auth";
 import { dbFor } from "@/lib/db";
 import { life } from "@/lib/cached";
 import { Prisma } from "@/lib/generated/prisma/client";
-import { CLUB_COMPARE, CLUB_MASTER } from "@/lib/club/club";
 import { ClubRunHeader } from "../_header";
-import { AcceptSfgButton } from "../_controls";
-import { editClubLot, editClubOrder } from "../actions";
+import { AcceptSfgButton, ActionButton } from "../_controls";
+import { editClubLot, editClubOrder, runClubNow } from "../actions";
+import { can } from "@/lib/access/roles";
 import { ServerTable } from "@/components/table/server-table";
 import { Panel } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,7 +14,7 @@ import type { SideItem } from "@/lib/nav";
 import { plantOf } from "@/lib/plant-request";
 import type { PlantId } from "@/lib/plants";
 
-// Club & Run lots and orders. Kept here once the dashboard is the master; until then, as the sync last stored the sheet.
+// Club & Run lots and orders, kept in the dashboard (the sheet's one-time sync is retired, user 12-Dec-26).
 export const metadata = { title: "Club & Run – Lots & orders" };
 export const instant = false;
 
@@ -23,8 +23,6 @@ async function lotsData(plant: PlantId) {
   life();
   const db = dbFor(plant);
   return Promise.all([
-    db.setting.findUnique({ where: { key: CLUB_MASTER } }),
-    db.setting.findUnique({ where: { key: CLUB_COMPARE } }),
     db.kgpOrder.findMany({ where: { toConfirm: { not: Prisma.DbNull } }, select: { prodOrder: true, party: true, toConfirm: true }, orderBy: { prodOrder: "asc" } }),
   ]);
 }
@@ -33,10 +31,8 @@ export default async function ClubRunLotsPage({ params, searchParams }: { params
   await connection();
   const plant = await plantOf(params);
   // The actions check the role again: admin = MD's rights, plant = Sent to plant only.
-  const [session, [master, compare, toConfirm]] = await Promise.all([auth(), lotsData(plant)]);
+  const [session, [toConfirm]] = await Promise.all([auth(), lotsData(plant)]);
   const role = session?.user?.role;
-  const isMaster = master?.value === "dashboard";
-  const cmp = compare?.value as { at: string; diffs: string[] } | undefined;
   // Lots or orders, picked in the sidebar (user, 10-Dec-26); lots needs no query.
   const view = (await searchParams).view === "orders" ? "orders" : "lots";
   const views: SideItem[] = [
@@ -50,7 +46,8 @@ export default async function ClubRunLotsPage({ params, searchParams }: { params
       <main className="w-full flex-1 space-y-6 px-4 pb-16 pt-6 sm:px-6">
         <PageHeader
           title="Lots & orders"
-          subtitle={isMaster ? "Kept in the dashboard. SFG refreshes balances and adds new Kharagpur orders every sync." : "Copied from the Club & Run sheet on every sync. Changes here are lost at the next sync."}
+          subtitle="Kept in the dashboard. SFG refreshes balances and adds new orders every sync. Run Club & Run lots every order in no lot by the rules and proposes the lots; the MD approves each, and approved lots go to the plan."
+          actions={can(session?.user, "edit.connections") ? <ActionButton action={runClubNow} variant="primary">Run Club &amp; Run</ActionButton> : undefined}
         />
         {view === "orders" && toConfirm.length > 0 && (
           <Panel id="to-confirm" title="To confirm" subtitle="SFG figures far from ours. Ours are kept until the MD accepts">
@@ -64,17 +61,6 @@ export default async function ClubRunLotsPage({ params, searchParams }: { params
                 </li>
               ))}
             </ul>
-          </Panel>
-        )}
-        {view === "lots" && isMaster && cmp && (
-          <Panel id="compare" title="Sheet vs dashboard" subtitle={`Checked ${new Date(cmp.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} · ${cmp.diffs.length ? `${cmp.diffs.length} differences` : "all match"}`}>
-            {cmp.diffs.length > 0 && (
-              <ul className="list-disc space-y-1 pl-5 text-label">
-                {cmp.diffs.map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ul>
-            )}
           </Panel>
         )}
         {/* The tables are plant-wide; the machine code only satisfies the shared table API. */}

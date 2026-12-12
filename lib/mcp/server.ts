@@ -44,7 +44,7 @@ const INSTRUCTIONS =
   "Each screen has its own read tool that returns what that screen shows: club_overview, club_lot, club_orders, club_delivery_plan, club_timeline, club_new_orders, " +
   "list_card_versions, production_card, labour_card, drum_requirement_card, drum_assembly_card. Prefer them; list_data and read_data read the raw synced tables. " +
   "Only Club & Run planning fields can be changed (update_club_lot, update_club_order); every change is logged. " +
-  "Until the cutover the next sync from the sheet overwrites them; after it the dashboard is the master and syncs never touch them. " +
+  "Club & Run is kept in the dashboard (no sheet): syncs only refresh SFG balances and add new orders. " +
   "Card 1 (machine production card) rules are read with list_card_rules and changed only on the MD's word with change_card_rule, " +
   "set_machine_run_order, set_order_decision and set_machine_orders; each change is a new version with the reason, old values kept. " +
   "Production cards are never made automatically: generate_cards makes a new version from the data at that moment, earlier versions kept.";
