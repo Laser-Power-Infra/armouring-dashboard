@@ -10,6 +10,7 @@ export const PERMISSIONS = [
   { key: "view.comparatives", label: "View comparatives", hint: "Competitor rates and comparatives" },
   { key: "view.costing", label: "View costing", hint: "Cost sheets, GTP, drum and freight" },
   { key: "view.usage", label: "View usage log", hint: "Who signed in, viewed and changed what (/admin/usage)" },
+  { key: "view.asset", label: "View asset", hint: "Car maintenance (Asset pages)" },
   { key: "edit.costing", label: "Edit costing", hint: "Enter and review cost sheets" },
   { key: "edit.gtp", label: "Edit GTP / CSD", hint: "GTP and CSD entry and review" },
   { key: "edit.drum", label: "Edit drum", hint: "Drum choice and drum cost" },
@@ -48,6 +49,8 @@ export const ROLE_DEFS: readonly RoleDef[] = [
   { key: "tender", label: "Tender", who: "Chandan Paul", description: "Tender quotations update; the rest view only.", permissions: ["view.costing", "edit.tender"] },
   { key: "enquiry", label: "Enquiry entry", who: "Marketing and laser entry staff", description: "Enquiry entry and the marketing-input columns only.", permissions: ["edit.enquiry", "edit.marketingInput"] },
   { key: "it", label: "IT", who: "Bidyut, Asmita, Minmoy, Mohanish", description: "System set-up and data connections; business data view only.", permissions: ["edit.system", "edit.connections"] },
+  // laser-tender ASSET role (proxy.ts:1): car maintenance only; every other signed-in page and table is closed to it.
+  { key: "asset", label: "Asset", who: "Car maintenance staff", description: "Car maintenance only (Asset pages); nothing else.", permissions: ["view.asset"] },
   { key: "viewer", label: "Viewer", who: "Anyone else signed in", description: "Read only.", permissions: [] },
   // Before 10-Dec-26: what they may enter is their Factory rights (lib/factory/rights.ts); Club & Run and the assistant read the role itself.
   { key: "planner", label: "Planner", who: "", description: "Factory: drawings, order mails, offers. Assistant: planning questions.", permissions: [], legacy: true },
@@ -77,6 +80,9 @@ export const NO_PERMISSION = (permission: Permission) =>
 
 /** The roles that have a permission, for table `roles` lists (lib/tables). */
 export const rolesWith = (permission: Permission) => ROLE_DEFS.filter((r) => r.permissions.includes(permission)).map((r) => r.key);
+
+/** A role kept to one desk (laser-tender proxy.ts:7-13): its path, or null when the role is not limited. */
+export const onlyPath = (role: string | null | undefined): string | null => (role === "asset" ? "/asset" : null);
 
 /** /admin pages (proxy.ts): the usage log for those who may view it, every other admin page for those who manage users. */
 export const adminPermission = (pathname: string): Permission => (pathname === "/admin/usage" || pathname.startsWith("/admin/usage/") ? "view.usage" : "edit.users");

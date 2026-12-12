@@ -98,6 +98,8 @@ export interface DataTableProps<Row> {
   noun?: string;
   /** Accessible name of the table. */
   caption?: string;
+  /** A click on a row (not on a link, button or field in it) opens it. */
+  onRowClick?: (row: Row) => void;
 }
 
 export function isFilterActive(state: FilterState | undefined): boolean {

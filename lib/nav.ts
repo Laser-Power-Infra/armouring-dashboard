@@ -59,6 +59,7 @@ const ADMIN_SIDE: SideItem[] = [
   { label: "Unanswered questions", path: "/admin/assistant", icon: "help", abs: true },
   { label: "Users", path: "/admin/users", icon: "user-cog", abs: true },
   { label: "Usage log", path: "/admin/usage", icon: "history", abs: true },
+  { label: "Page status", path: "/admin/page-status", icon: "file-text", abs: true },
 ];
 
 const flow = (label: string, path: string): SubTab => ({ label, path, abs: true, icon: "trophy" });

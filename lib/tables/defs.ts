@@ -10,6 +10,9 @@ import { FLOW_TABLES } from "./defs-flow.ts";
 import { MISC_TABLES } from "./defs-misc.ts";
 import { HT_TABLES } from "./defs-ht.ts";
 import { TENDER_TABLES } from "./defs-tender.ts";
+import { COSTING_TABLES } from "./defs-costing.ts";
+import { PRICE_MOVE_TABLES } from "./defs-price-move.ts";
+import { ENQUIRY_WRITE_TABLES } from "./defs-enquiry-write.ts";
 
 // The whitelist. Table names, column names and SQL sources reach the database only from this file;
 // request input is only ever matched against it and bound as values.
@@ -67,7 +70,8 @@ export type ColumnDef = {
   words?: readonly [string, string];
   /** Editable by an admin through a dropdown of these values (a bool column: "true" / "false"). */
   edit?: readonly string[];
-  /** The cell links to `/<plant>${href}/<value>` (href without the plant, e.g. "/factory/orders"). */
+  /** The cell links to `/<plant>${href}/<value>` (href without the plant, e.g. "/factory/orders"); an href without the leading
+   *  slash is from the site root, no plant (e.g. "quotation/costing" -> /quotation/costing/<value>). */
   href?: string;
   /** With `href`: link by this column's value instead of the cell's own (e.g. an id behind a readable label). */
   hrefKey?: string;
@@ -97,6 +101,8 @@ type BaseDef = {
   defaultSize: PageSize;
   /** Who may read it through /api/tables. Absent: anyone (the dashboard is public). [] = any signed-in user; a list = only these roles. */
   roles?: readonly string[];
+  /** The full column list, read when the table is served (e.g. headers a Google Sheet adds later); `columns` are the known ones. */
+  columnsFor?: () => Promise<ColumnDef[]>;
 };
 
 export type SqlTableDef = BaseDef & {
@@ -106,6 +112,8 @@ export type SqlTableDef = BaseDef & {
   defaultOrder: Prisma.Sql;
   /** Appended to every ORDER BY so paging is stable. Constant SQL. */
   tiebreak: Prisma.Sql;
+  /** Figures over the rows that match (search and filters), shown as tiles above the table: an aggregate over `t`, constant SQL. */
+  stats?: readonly { label: string; sql: Prisma.Sql }[];
 };
 
 export type RowsTableDef = BaseDef & {
@@ -115,6 +123,8 @@ export type RowsTableDef = BaseDef & {
 
 export type TableDef = SqlTableDef | RowsTableDef;
 export const isRowsDef = (def: TableDef): def is RowsTableDef => "rows" in def;
+/** The definition with its columns as of now (`columnsFor`), for every request and the first page. */
+export const withColumns = async <D extends TableDef>(def: D): Promise<D> => (def.columnsFor ? { ...def, columns: await def.columnsFor() } : def);
 
 const orderColumns: ColumnDef[] = [
   { key: "prodOrder", label: "Order", kind: "text", search: true },
@@ -286,6 +296,9 @@ export const TABLES = {
   ...MISC_TABLES,
   ...HT_TABLES,
   ...TENDER_TABLES,
+  ...COSTING_TABLES,
+  ...PRICE_MOVE_TABLES,
+  ...ENQUIRY_WRITE_TABLES,
 } satisfies Record<string, TableDef>;
 
 export type TableName = keyof typeof TABLES;

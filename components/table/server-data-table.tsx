@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Download } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ClientColumn } from "@/lib/tables/defs";
 import type { TableParams } from "@/lib/tables/params";
 import { clampPage, createLatest, createSync, debounce, tableUrl } from "@/lib/tables/client";
 import { BLANK, FACET_PAGE, PAGE_SIZES, type FacetOption, type Row, type Tone } from "@/lib/tables/shared";
 import { int, km, shortDay, time } from "@/lib/format";
+import { Stat } from "@/components/ui/panel";
 import { DataTable } from "./data-table";
-import { cn, Dash, FIELD, Spinner } from "./ui";
+import { Button, cn, Dash, FIELD, Spinner } from "./ui";
 import type { ColumnFilterType, DataTableColumn, FilterOptions, FilterState } from "./types";
 
-type Page = { rows: Row[]; total: number };
+type Page = { rows: Row[]; total: number; stats?: { label: string; value: number }[] };
 type State = Omit<TableParams, "machine">;
 type Facet = { options: FacetOption[]; hasMore: boolean; loading: boolean; failed: boolean; oq: string };
 
@@ -57,7 +60,7 @@ function LinkedCell({ column, row, plant }: { column: ClientColumn; row: Row; pl
   const target = column.hrefKey ? row[column.hrefKey] : value;
   if (column.href && target !== null && target !== undefined && target !== "")
     return (
-      <Link href={`/${plant}${column.href}/${encodeURIComponent(String(target))}`} className="font-medium text-accent-ink hover:underline">
+      <Link href={`${column.href.startsWith("/") ? `/${plant}` : "/"}${column.href}/${encodeURIComponent(String(target))}`} className="font-medium text-accent-ink hover:underline">
         {cell}
       </Link>
     );
@@ -146,6 +149,8 @@ export type ServerDataTableProps = {
   start?: StartView;
   /** Plant for `href` links; defaults to `machine` lower-cased. */
   plant?: string;
+  /** A row click opens `${path}/<the row's `key` value>` (e.g. an enquiry's docket page). */
+  rowLink?: { path: string; key: string };
 };
 
 /**
@@ -167,6 +172,7 @@ export function ServerDataTable({
   scopeKey = "",
   start,
   plant,
+  rowLink,
   edit,
   cells,
   rowActions,
@@ -177,6 +183,7 @@ export function ServerDataTable({
   /** A last column with the row's buttons or forms. */
   rowActions?: { header: string; width?: number; cell: (row: Row) => ReactNode };
 }) {
+  const router = useRouter();
   const fresh: State = { key: scopeKey, page: 1, size: defaultSize, sort: null, dir: "desc", q: "", filters: {}, text: {}, range: {}, ...start };
   const freshKey = JSON.stringify(fresh);
   const [state, setState] = useState(fresh);
@@ -293,52 +300,71 @@ export function ServerDataTable({
     });
 
   const sortKey = state.sort ?? defaultSort?.key;
-  const { rows, total } = shown.data;
+  const { rows, total, stats } = shown.data;
 
   return (
-    <DataTable<Row>
-      caption={title}
-      columns={tableColumns}
-      rows={rows}
-      getRowId={(r, i) => (edit ? String(r[edit.key]) : String(i))}
-      total={total}
-      page={state.page}
-      pageSize={state.size}
-      pageSizeOptions={PAGE_SIZES}
-      onPageChange={(page) => setState((s) => ({ ...s, page }))}
-      onPageSizeChange={(size) => change({ size })}
-      sort={sortKey ? { column: sortKey, direction: (state.sort ? state.dir : defaultSort?.dir) ?? "desc" } : null}
-      onSortChange={(s) => byKey.has(s.column) && change({ sort: s.column, dir: s.direction })}
-      filters={filters}
-      onFilterChange={onFilterChange}
-      onResetFilters={() => {
-        search.cancel();
-        setTyped("");
-        change({ q: "", filters: {}, text: {}, range: {} });
-      }}
-      getFilterOptions={(id): FilterOptions => {
-        const f = facets[id];
-        const c = byKey.get(id)!;
-        return { options: f ? f.options.map((o) => ({ value: o.value, count: o.count, label: optionLabel(c, o.value) })) : null, loading: f?.loading ?? false, failed: f?.failed, hasMore: f?.hasMore };
-      }}
-      onFilterOpen={(id) => loadFacet(id, "", 0)}
-      onFilterSearch={(id, oq) => loadFacet(id, oq, 0)}
-      onFilterMore={(id) => loadFacet(id, facets[id]?.oq ?? "", facets[id]?.options.filter((o) => o.value !== BLANK).length ?? FACET_PAGE)}
-      search={{
-        label: `Search ${title.toLowerCase()}`,
-        value: typed,
-        pending: typed.trim() !== state.q,
-        onChange: (v) => {
-          setTyped(v);
-          search.call(v.trim());
-        },
-        onSubmit: search.flush,
-      }}
-      columnVisibility={hidden}
-      onColumnVisibilityChange={setHidden}
-      loading={loading && !shown.failed}
-      error={shown.failed ? "The database may be waking up." : null}
-      onRetry={() => setRetries((n) => n + 1)}
-    />
+    <>
+      {stats && (
+        // The table's own figures over the rows that match (e.g. Sales contract: laser-tender app/sales-contract/page.tsx:366-371).
+        <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4" role="status">
+          {stats.map((s) => (
+            <div key={s.label} className="rounded-panel border border-line-2 bg-surface p-3">
+              <Stat label={s.label} value={s.value.toLocaleString("en-IN")} />
+            </div>
+          ))}
+        </div>
+      )}
+      <DataTable<Row>
+        caption={title}
+        onRowClick={rowLink && ((r) => r[rowLink.key] != null && r[rowLink.key] !== "" && router.push(`${rowLink.path}/${encodeURIComponent(String(r[rowLink.key]))}`))}
+        columns={tableColumns}
+        rows={rows}
+        getRowId={(r, i) => (edit ? String(r[edit.key]) : String(i))}
+        total={total}
+        page={state.page}
+        pageSize={state.size}
+        pageSizeOptions={PAGE_SIZES}
+        onPageChange={(page) => setState((s) => ({ ...s, page }))}
+        onPageSizeChange={(size) => change({ size })}
+        sort={sortKey ? { column: sortKey, direction: (state.sort ? state.dir : defaultSort?.dir) ?? "desc" } : null}
+        onSortChange={(s) => byKey.has(s.column) && change({ sort: s.column, dir: s.direction })}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        onResetFilters={() => {
+          search.cancel();
+          setTyped("");
+          change({ q: "", filters: {}, text: {}, range: {} });
+        }}
+        getFilterOptions={(id): FilterOptions => {
+          const f = facets[id];
+          const c = byKey.get(id)!;
+          return { options: f ? f.options.map((o) => ({ value: o.value, count: o.count, label: optionLabel(c, o.value) })) : null, loading: f?.loading ?? false, failed: f?.failed, hasMore: f?.hasMore };
+        }}
+        onFilterOpen={(id) => loadFacet(id, "", 0)}
+        onFilterSearch={(id, oq) => loadFacet(id, oq, 0)}
+        onFilterMore={(id) => loadFacet(id, facets[id]?.oq ?? "", facets[id]?.options.filter((o) => o.value !== BLANK).length ?? FACET_PAGE)}
+        search={{
+          label: `Search ${title.toLowerCase()}`,
+          value: typed,
+          pending: typed.trim() !== state.q,
+          onChange: (v) => {
+            setTyped(v);
+            search.call(v.trim());
+          },
+          onSubmit: search.flush,
+        }}
+        columnVisibility={hidden}
+        onColumnVisibilityChange={setHidden}
+        loading={loading && !shown.failed}
+        error={shown.failed ? "The database may be waking up." : null}
+        onRetry={() => setRetries((n) => n + 1)}
+        actions={
+          // Every row under this search, filters and sort, not just this page (laser-tender components/FilterTable.tsx:90).
+          <Button size="sm" icon={<Download className="size-3.5" aria-hidden />} disabled={!total} onClick={() => window.location.assign(tableUrl(table, params).replace("?", "/export?"))}>
+            Export to Excel
+          </Button>
+        }
+      />
+    </>
   );
 }

@@ -120,9 +120,15 @@ const HeaderCell = memo(HeaderCellInner) as typeof HeaderCellInner;
 
 /* ---------------------------------- Rows ----------------------------------- */
 
-function RowInner<Row>({ row, placed, index, measure }: { row: Row; placed: Placed<Row>[]; index: number; measure: (el: Element | null) => void }) {
+function RowInner<Row>({ row, placed, index, measure, onRowClick }: { row: Row; placed: Placed<Row>[]; index: number; measure: (el: Element | null) => void; onRowClick?: (row: Row) => void }) {
   return (
-    <tr ref={measure} data-index={index} className="group/row">
+    <tr
+      ref={measure}
+      data-index={index}
+      className={cn("group/row", onRowClick && "cursor-pointer")}
+      // A click on the row opens it; links, buttons and fields inside keep their own click.
+      onClick={onRowClick && ((e) => !(e.target as HTMLElement).closest("a,button,input,select,textarea,label") && onRowClick(row))}
+    >
       {placed.map(({ column, left, isLastFrozen }) => (
         <td
           key={column.id}
@@ -152,7 +158,7 @@ function cellContent<Row>(column: DataTableColumn<Row>, row: Row) {
 }
 
 /** Owns the virtualizer, so a scroll re-renders the rows only. */
-function BodyInner<Row>({ rows, getRowId, scrollRef, placed, loading }: { rows: Row[]; getRowId: DataTableProps<Row>["getRowId"]; scrollRef: RefObject<HTMLDivElement | null>; placed: Placed<Row>[]; loading: boolean }) {
+function BodyInner<Row>({ rows, getRowId, scrollRef, placed, loading, onRowClick }: { rows: Row[]; getRowId: DataTableProps<Row>["getRowId"]; scrollRef: RefObject<HTMLDivElement | null>; placed: Placed<Row>[]; loading: boolean; onRowClick?: (row: Row) => void }) {
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
@@ -173,7 +179,7 @@ function BodyInner<Row>({ rows, getRowId, scrollRef, placed, loading }: { rows: 
         </tr>
       )}
       {items.map((item) => (
-        <RowView key={item.key} row={rows[item.index]} index={item.index} placed={placed} measure={virtualizer.measureElement} />
+        <RowView key={item.key} row={rows[item.index]} index={item.index} placed={placed} measure={virtualizer.measureElement} onRowClick={onRowClick} />
       ))}
       {padBottom > 0 && (
         <tr aria-hidden>
@@ -344,6 +350,7 @@ export function DataTable<Row>({
   actions,
   noun = "rows",
   caption,
+  onRowClick,
 }: DataTableProps<Row>) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [widths, setWidths] = useState<Record<string, number>>({});
@@ -499,7 +506,7 @@ export function DataTable<Row>({
                 <th aria-hidden className="glass sticky top-0 z-(--z-header) border-b p-0" />
               </tr>
             </thead>
-            <Body rows={rows} getRowId={getRowId} scrollRef={scrollRef} placed={placed} loading={loading} />
+            <Body rows={rows} getRowId={getRowId} scrollRef={scrollRef} placed={placed} loading={loading} onRowClick={onRowClick} />
           </table>
         </div>
         {error ? (

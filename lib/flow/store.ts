@@ -91,7 +91,7 @@ const SPECS: Record<StoreSource, Spec> = {
     model: "flowEnquiry",
     table: "flow_enquiries",
     keys: ["docketNo"],
-    fields: ["enquiryDate", "party", "utility", "quotationNo", "contractNo", "lostOrScope", "quotationDate", "accountHolder", "allocatedTo", "status", "emailId", "emailSubject", "contactNo", "reverseAuction", "cvaValue", "type", "item", "tenderQty", "priceBasis", "alRate", "cuRate", "tenderRefNo", "source", "needsHuman", "needsHumanWhy"],
+    fields: ["enquiryDate", "party", "utility", "quotationNo", "contractNo", "lostOrScope", "quotationDate", "accountHolder", "allocatedTo", "status", "emailId", "emailSubject", "contactNo", "reverseAuction", "cvaValue", "type", "item", "tenderQty", "priceBasis", "alRate", "cuRate", "tenderRefNo", "cvaText", "attachment", "alAlloyRate", "semiconRate", "xlpeRate", "st2Rate", "steelRate", "fillerRate", "source", "needsHuman", "needsHumanWhy"],
     // Rows made from enquiry mails come in a few at a time: only the full enquiry list marks its own rows gone.
     owns: (r) => r.source !== "mail",
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminPermission, can, isRole, NO_PERMISSION, PERMISSIONS, permissionsOf, ROLE_DEFS, ROLE_KEYS, roleLabel, rolesWith, type Permission } from "../../lib/access/roles";
+import { adminPermission, can, onlyPath, isRole, NO_PERMISSION, PERMISSIONS, permissionsOf, ROLE_DEFS, ROLE_KEYS, roleLabel, rolesWith, type Permission } from "../../lib/access/roles";
 import { ROLES as ASSISTANT_ROLES } from "../../lib/assistant/questions";
 import { ROLE_RIGHTS, rightsOf } from "../../lib/factory/rights";
 import { MISC_TABLES } from "../../lib/tables/defs-misc";
@@ -42,6 +42,13 @@ describe("roles and permissions (draft)", () => {
     expect(rolesWith("edit.users")).toEqual(["admin"]);
     expect(rolesWith("view.usage")).toEqual(["admin", "director"]);
     expect(rolesWith("edit.connections")).toEqual(["admin", "it"]);
+  });
+
+  it("the asset role sees car maintenance only (laser-tender ASSET)", () => {
+    expect(permissionsOf("asset")).toEqual(["view.asset"]);
+    expect(rolesWith("view.asset")).toEqual(["admin", "asset"]);
+    expect(onlyPath("asset")).toBe("/asset");
+    for (const r of ["admin", "director", "viewer", null]) expect(onlyPath(r)).toBeNull();
   });
 
   it("viewer, a signed-out reader and an unknown role may do nothing", () => {

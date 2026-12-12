@@ -1618,6 +1618,14 @@ model FlowEnquiry {
   alRate         Float?    @map("al_rate")
   cuRate         Float?    @map("cu_rate")
   tenderRefNo    String?   @map("tender_ref_no")
+  cvaText        String?   @map("cva_text") // CVA value as typed (laser-tender shows it as text, often several lines)
+  attachment     String?
+  alAlloyRate    Float?    @map("al_alloy_rate")
+  semiconRate    Float?    @map("semicon_rate")
+  xlpeRate       Float?    @map("xlpe_rate")
+  st2Rate        Float?    @map("st2_rate")
+  steelRate      Float?    @map("steel_rate")
+  fillerRate     Float?    @map("filler_rate")
   source         String // terminal | mail
   needsHuman     Boolean   @default(false) @map("needs_human")
   needsHumanWhy  String?   @map("needs_human_why")

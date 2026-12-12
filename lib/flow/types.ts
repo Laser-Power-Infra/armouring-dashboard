@@ -93,6 +93,15 @@ export type EnquiryRow = {
   alRate: number | null; // RM rate Rs/kg
   cuRate: number | null;
   tenderRefNo: string | null; // Stage 0 link when known
+  // laser-tender's other list columns (12-Dec-26); optional: enquiry mails do not have them.
+  cvaText?: string | null; // CVA value as typed (often several lines)
+  attachment?: string | null;
+  alAlloyRate?: number | null;
+  semiconRate?: number | null;
+  xlpeRate?: number | null;
+  st2Rate?: number | null;
+  steelRate?: number | null;
+  fillerRate?: number | null;
   source: "terminal" | "mail"; // mail = made from an enquiry mail by the "Enquiry mails" rule
   needsHuman: boolean; // doubtful mail (looks like an old enquiry, or not a cable / conductor enquiry): waits for a person
   needsHumanWhy: string | null;

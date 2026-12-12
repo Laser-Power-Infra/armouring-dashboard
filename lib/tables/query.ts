@@ -65,18 +65,21 @@ export function buildOrderBy(def: SqlTableDef, p: TableParams): Prisma.Sql {
 }
 
 /** One page of rows and the total that match. */
-export async function fetchRows(def: TableDef, p: TableParams, env: QueryEnv): Promise<{ rows: Row[]; total: number }> {
+export async function fetchRows(def: TableDef, p: TableParams, env: QueryEnv): Promise<{ rows: Row[]; total: number; stats?: { label: string; value: number }[] }> {
   if (isRowsDef(def)) return memoryPage(def, await def.rows({ machine: p.machine, since: env.since, key: p.key }), p);
   const source = def.source({ machine: p.machine, since: env.since, key: p.key });
   const where = buildWhere(def, p);
   const columns = Prisma.join(def.columns.map((c) => ident(def, c.key)));
-  const [rows, [{ n }]] = await Promise.all([
+  const stats = def.stats?.map((st, i) => Prisma.sql`, (${st.sql})::float8 AS ${Prisma.raw(`"s${i}"`)}`) ?? [];
+  const [rows, [counted]] = await Promise.all([
     env.client.$queryRaw<Record<string, unknown>[]>(
       Prisma.sql`SELECT ${columns} FROM ${source} WHERE ${where} ORDER BY ${buildOrderBy(def, p)} LIMIT ${p.size} OFFSET ${(p.page - 1) * p.size}`,
     ),
-    env.client.$queryRaw<{ n: number }[]>(Prisma.sql`SELECT count(*)::int AS n FROM ${source} WHERE ${where}`),
+    env.client.$queryRaw<Record<string, number>[]>(Prisma.sql`SELECT count(*)::int AS n ${stats.length ? Prisma.join(stats, "") : Prisma.empty} FROM ${source} WHERE ${where}`),
   ]);
+  const n = counted.n;
   return {
+    ...(def.stats ? { stats: def.stats.map((st, i) => ({ label: st.label, value: Number(counted[`s${i}`] ?? 0) })) } : {}),
     rows: rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : (v as Row[string])]))),
     total: n,
   };

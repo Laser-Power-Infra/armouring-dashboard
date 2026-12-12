@@ -101,7 +101,7 @@ export default async function FlowEnquiriesPage({ searchParams }: { searchParams
           subtitle="Doubtful enquiry mails are not counted here; they wait for a person below."
           aside={<span className="num text-label text-ink-2">{int(withQuotation)} of {int(enquiries.length)} with a quotation</span>}
         >
-          <FlowTable props={table} chain={{ docketNo: "docketNo", quotationNo: "quotationNo", contractNo: "contractNo" }} lan={lan} />
+          <FlowTable props={{ ...table, rowLink: { path: "/enquiry/docket", key: "docketNo" } }} chain={{ docketNo: "docketNo", quotationNo: "quotationNo", contractNo: "contractNo" }} lan={lan} />
         </Panel>
 
         <Panel

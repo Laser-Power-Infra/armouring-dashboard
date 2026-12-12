@@ -30,6 +30,13 @@ export type TenderEnquiry = {
   alRate: string | null;
   cuRate: string | null;
   tenderRefNo: string | null;
+  attachment: string | null;
+  alAlloyRate: string | null;
+  semiconRate: string | null;
+  xlpeRate: string | null;
+  st2Rate: string | null;
+  steelRate: string | null;
+  fillerRate: string | null;
 };
 
 /** laser-tender writes "Bugetary" in its category list. */
@@ -46,7 +53,8 @@ export function toEnquiryRow(e: TenderEnquiry): EnquiryRow {
     utility: text(e.utility),
     quotationNo: text(e.quotationNo),
     contractNo: text(e.contractNo),
-    lostOrScope: lostOrScope(text(e.lostStillScope)),
+    // laser-tender app/page.tsx:100-111,157-163: a contract makes it "Awarded", whatever was set.
+    lostOrScope: text(e.contractNo) ? "Awarded" : lostOrScope(text(e.lostStillScope)),
     quotationDate: e.quotationDate,
     accountHolder: text(e.accountHolder),
     allocatedTo: text(e.allocatedTo),
@@ -56,6 +64,7 @@ export function toEnquiryRow(e: TenderEnquiry): EnquiryRow {
     contactNo: text(e.contactNo),
     reverseAuction: yesNo(text(e.reverseAuction)),
     cvaValue: num(e.cvaValue),
+    cvaText: text(e.cvaValue), // as typed, often one line per item (laser-tender shows it as text)
     type: TYPES[text(e.category)?.toLowerCase() ?? ""] ?? null,
     item: text(e.item),
     tenderQty: num(e.qty),
@@ -63,6 +72,13 @@ export function toEnquiryRow(e: TenderEnquiry): EnquiryRow {
     alRate: num(e.alRate),
     cuRate: num(e.cuRate),
     tenderRefNo: text(e.tenderRefNo),
+    attachment: text(e.attachment),
+    alAlloyRate: num(e.alAlloyRate),
+    semiconRate: num(e.semiconRate),
+    xlpeRate: num(e.xlpeRate),
+    st2Rate: num(e.st2Rate),
+    steelRate: num(e.steelRate),
+    fillerRate: num(e.fillerRate),
     source: "terminal",
     needsHuman: false,
     needsHumanWhy: null,
@@ -81,7 +97,9 @@ const SQL = `
          coalesce(${t("cvaValue")}, ${e("cva_value")}) AS "cvaValue", ${e("enquiry_category")} AS category, coalesce(i.item, ${t("proposedErpItemName")}) AS item,
          coalesce(i.qty, ${t("proposedQty")}) AS qty, coalesce(${t("priceBasis")}, ${e("price_basis")}) AS "priceBasis",
          coalesce(t."aluminiumPrice"::text, ${e("rm_rate_al")}) AS "alRate", coalesce(t."copperTapePrice"::text, ${e("rm_rate_cu")}) AS "cuRate",
-         ${e("enquiry_tender_no")} AS "tenderRefNo"
+         ${e("enquiry_tender_no")} AS "tenderRefNo", ${t("attachmentUrl")} AS attachment,
+         t."aluminiumAlloyPrice"::text AS "alAlloyRate", t."extrudedSemiconductivePrice"::text AS "semiconRate", t."htXlpePrice"::text AS "xlpeRate",
+         t."pvcTypeSt2Price"::text AS "st2Rate", t."galvanisedSteelFlatStripPrice"::text AS "steelRate", t."fillerPrice"::text AS "fillerRate"
   FROM enquiry e LEFT JOIN "SmartsheetTender" t ON t."docketNumber" = btrim(e.docket_no)
   -- The enquiry's own item lines: one line per item; qty summed only when every line has the same unit.
   LEFT JOIN LATERAL (

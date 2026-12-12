@@ -41,6 +41,14 @@ function run(cmd: string, args: string[], input?: string): string {
 }
 const psql = (url: string, sql: string, extra: string[] = []) => run("psql", [url, "-X", "-At", "-v", "ON_ERROR_STOP=1", ...extra], sql);
 
+// After the cut-over our own syncs (lib/tender/sync, npm run sync:tender) own these tables: a copy would overwrite them.
+// Refused while settings key tender_copy_disabled holds anything but false/null; --check only reads and still runs.
+const disabled = psql(dst, "SELECT value::text FROM settings WHERE key = 'tender_copy_disabled'").trim();
+if (!process.argv.includes("--check") && disabled && disabled !== "false" && disabled !== "null") {
+  console.error(`tender:copy is disabled (settings tender_copy_disabled = ${disabled}): our syncs own the tender tables now. Nothing copied.`);
+  process.exit(1);
+}
+
 /** Row count and an order-free checksum per table: the same text form on both sides (UTC, ISO dates). */
 function fingerprint(url: string): Map<string, string> {
   const sql = TENDER_TABLES.map((t) => `SELECT '${t}', count(*), coalesce(sum(hashtextextended(x::text, 0)), 0) FROM ${q(t)} x;`).join("\n");

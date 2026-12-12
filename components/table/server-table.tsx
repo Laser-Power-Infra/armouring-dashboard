@@ -1,5 +1,5 @@
 import { getTableEnv } from "@/lib/dashboard/data";
-import { clientColumns, TABLES, type TableDef, type TableName } from "@/lib/tables/defs";
+import { clientColumns, TABLES, withColumns, type TableDef, type TableName } from "@/lib/tables/defs";
 import { defaultParams, parseTableParams, type TableParams } from "@/lib/tables/params";
 import { fetchRows } from "@/lib/tables/query";
 import { life } from "@/lib/cached";
@@ -16,13 +16,15 @@ export type TableOptions = Which & {
   initialSort?: { key: string; dir: "asc" | "desc" };
   /** Plant for `href` links; defaults to machineCode lower-cased. */
   plant?: string;
+  /** A row click opens `${path}/<row[key]>`. */
+  rowLink?: { path: string; key: string };
 };
 
 /** Page 1 of a TABLES table for one starting view: the same for every viewer, so it is cached until the data changes. */
 async function firstPage(name: TableName, query: string) {
   "use cache: remote";
   life();
-  const def: TableDef = TABLES[name];
+  const def: TableDef = await withColumns(TABLES[name]);
   const p = parseTableParams(def, new URLSearchParams(query));
   return fetchRows(def, p, await getTableEnv(p.machine));
 }
@@ -52,7 +54,7 @@ function startQuery(def: TableDef, o: TableOptions): { query: string; params: Ta
 
 /** The serialisable props of a ServerDataTable, page 1 included: for a page's own "use client" wrapper with custom cells. */
 export async function tableProps(o: TableOptions): Promise<ServerDataTableProps> {
-  const def: TableDef = "def" in o ? o.def : TABLES[o.name];
+  const def: TableDef = await withColumns("def" in o ? o.def : TABLES[o.name]);
   const { query, params } = startQuery(def, o);
   const initial = "def" in o ? await fetchRows(def, params, await getTableEnv(params.machine)) : await firstPage(o.name, query);
   const start: StartView = { q: params.q, sort: params.sort, dir: params.dir, filters: params.filters };
@@ -68,6 +70,7 @@ export async function tableProps(o: TableOptions): Promise<ServerDataTableProps>
     scopeKey: params.key,
     start,
     plant: o.plant ?? o.machineCode.toLowerCase(),
+    ...(o.rowLink && { rowLink: o.rowLink }),
   };
 }
 

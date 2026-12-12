@@ -207,7 +207,8 @@ async function connectorRows(plant: PlantId): Promise<Row[]> {
       : { code: "SFG clone", name: "SFG clone (LAN snapshot of laser-sfg)", href: process.env.SFG_CLONE_URL ?? "#", use: "Order lines, BOM, FG drums, ERP RM stock" },
     { code: "S10", name: S10.name, href: sheet(S10.id), use: "Punch blocked list" },
   ];
-  return sources.map((s) => ({ ...s, at: at.get(s.code)?.toISOString() ?? null }));
+  const tender = plant === "kgp" ? await (await import("../tender/sync/connectors.ts")).tenderConnectorRows(db) : []; // tender tables live in Kharagpur's database
+  return [...sources.map((s) => ({ ...s, at: at.get(s.code)?.toISOString() ?? null })), ...tender];
 }
 
 const orderCols: ColumnDef[] = [
