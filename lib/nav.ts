@@ -151,3 +151,11 @@ export function samePageOn(target: PlantId, from: PlantId, pathname: string) {
   const { sub } = locate(target, `/${target}${rest}`);
   return sub && !sub.abs ? `/${target}${rest}` : `/${target}/club-run`;
 }
+
+export type SideExtra = Record<string, Partial<Pick<SideItem, "badge" | "count" | "children" | "href" | "current">>>;
+
+/** The page's counts and sub-items on the configured entries. A page's own children are taken as given: views share their parent's path, so expanding them again never ends. */
+export function withExtra(items: SideItem[] | null, extra: SideExtra): SideItem[] | null {
+  const add = (i: SideItem): SideItem => ({ ...i, ...extra[i.path], children: extra[i.path]?.children ?? i.children?.map(add) });
+  return items?.map(add) ?? null;
+}

@@ -7,7 +7,7 @@ import {
   BookOpen, CalendarDays, ChevronRight, CircleHelp, CreditCard, Cylinder, Factory, FileSignature, FileText, History, House, Inbox, Layers,
   Mail, MessageSquare, PanelLeftClose, PanelLeftOpen, Timer, Trophy, UserCheck, UserCog, Users, Wrench, type LucideIcon,
 } from "lucide-react";
-import { pathOf, sideActive, sideFor, type IconName, type SideItem } from "@/lib/nav";
+import { pathOf, sideActive, sideFor, withExtra, type IconName, type SideExtra, type SideItem } from "@/lib/nav";
 import type { PlantId } from "@/lib/plants";
 import { cn } from "@/components/table/ui";
 
@@ -33,16 +33,14 @@ function setCollapsed(c: boolean) {
 }
 
 /** Page-given additions to the sidebar entries, by entry path: a count, sub-items, or which is current. */
-export type SideExtra = Record<string, Partial<Pick<SideItem, "badge" | "count" | "children" | "href" | "current">>>;
+export type { SideExtra } from "@/lib/nav";
 
 /** The sidebar's entries for the page shown, with the page's additions; `own` (a page's views) go under its entry. */
 function useItems(plant: PlantId, extra: SideExtra, own?: SideItem[]) {
   const pathname = usePathname();
   const search = useSearchParams();
   const on = (i: SideItem) => i.current ?? sideActive(plant, pathname, search, i);
-  // A page's own children are taken as given: views share their parent's path, so expanding them again never ends.
-  const add = (i: SideItem): SideItem => ({ ...i, ...extra[i.path], children: extra[i.path]?.children ?? i.children?.map(add) });
-  let items = sideFor(plant, pathname)?.map(add) ?? null;
+  let items = withExtra(sideFor(plant, pathname), extra);
   if (own?.length) {
     // The views hang under the deepest entry shown: the sub-tab when the sub-process has sub-tabs, else the sub-process.
     const top = items?.find((i) => on(i) || i.children?.some(on));
