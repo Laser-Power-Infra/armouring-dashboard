@@ -1,7 +1,7 @@
 // Stage 1 source: the enquiries merged from laser-tender (LASERPOWER ENQUIRY) into this app's own database, 11-Dec-26
 // (tables `enquiry` + "SmartsheetTender", copied by scripts/tender-copy.ts; docs/order-chain-merge-base.md). Read-only.
 // The fields as laser-tender's home page shows them (its lib/enquiryRead.ts): the app-edited SmartsheetTender value wins
-// over the synced enquiry row.
+// over the synced enquiry row. Item and qty come from the enquiry's own item lines (enquiry_item), status falls back to Smartsheet's.
 import type { EnquiryRow } from "../types.ts";
 import { num, text } from "./util.ts";
 
@@ -75,14 +75,20 @@ const SQL = `
   SELECT btrim(e.docket_no) AS docket, to_char(e.enquiry_date, 'YYYY-MM-DD') AS "enquiryDate", ${e("party_name")} AS party, ${e("utility")} AS utility,
          ${e("quotation_no")} AS "quotationNo", to_char(e.quotation_date, 'YYYY-MM-DD') AS "quotationDate",
          coalesce(${t("contractNo")}, ${e("contract_no")}) AS "contractNo", coalesce(${t("LostStillScope")}, ${e("lost_still_scope")}) AS "lostStillScope",
-         ${e("account_holder")} AS "accountHolder", coalesce(${t("allocatedTo")}, ${e("allocated_to")}) AS "allocatedTo", ${t("status")} AS status,
+         ${e("account_holder")} AS "accountHolder", coalesce(${t("allocatedTo")}, ${e("allocated_to")}) AS "allocatedTo", coalesce(${t("status")}, ${e("enquiry_status")}) AS status,
          coalesce(${t("emailId")}, ${e("enquiry_from_email")}) AS "emailId", coalesce(${t("emailSubjectLine")}, ${e("email_subject")}) AS "emailSubject",
          coalesce(${t("contactNo")}, ${e("enquiry_contact_no")}) AS "contactNo", coalesce(${t("reverseAuctionApplicable")}, ${e("reverse_auction")}) AS "reverseAuction",
-         coalesce(${t("cvaValue")}, ${e("cva_value")}) AS "cvaValue", ${e("enquiry_category")} AS category, ${t("proposedErpItemName")} AS item,
-         ${t("proposedQty")} AS qty, coalesce(${t("priceBasis")}, ${e("price_basis")}) AS "priceBasis",
+         coalesce(${t("cvaValue")}, ${e("cva_value")}) AS "cvaValue", ${e("enquiry_category")} AS category, coalesce(i.item, ${t("proposedErpItemName")}) AS item,
+         coalesce(i.qty, ${t("proposedQty")}) AS qty, coalesce(${t("priceBasis")}, ${e("price_basis")}) AS "priceBasis",
          coalesce(t."aluminiumPrice"::text, ${e("rm_rate_al")}) AS "alRate", coalesce(t."copperTapePrice"::text, ${e("rm_rate_cu")}) AS "cuRate",
          ${e("enquiry_tender_no")} AS "tenderRefNo"
   FROM enquiry e LEFT JOIN "SmartsheetTender" t ON t."docketNumber" = btrim(e.docket_no)
+  -- The enquiry's own item lines: one line per item; qty summed only when every line has the same unit.
+  LEFT JOIN LATERAL (
+    SELECT string_agg(coalesce(nullif(btrim(ei.propose_erp_item), ''), nullif(btrim(ei.party_item_name), ''), 'Item ' || ei.id), E'\n' ORDER BY ei.id) AS item,
+           CASE WHEN count(DISTINCT coalesce(ei.unit, '')) = 1 THEN sum(ei.qty)::text END AS qty
+    FROM enquiry_item ei WHERE ei.docket_no = e.docket_no AND ei.deleted_at IS NULL
+  ) i ON true
   WHERE e.deleted_at IS NULL`;
 
 /** Every live enquiry (flow-sync's Stage 1 slot). Kharagpur's database holds the company copy. */
