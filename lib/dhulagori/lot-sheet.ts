@@ -77,3 +77,42 @@ export async function syncLotSheet(db: Pick<PrismaClient, "setting">, series: st
   });
   return { lots: value.lots.length, approved: value.lots.filter((l) => l.approvedByMd).length, orders: value.orders.length, skipped: value.skipped.length, error: value.lastError };
 }
+
+type ClubDb = Pick<PrismaClient, "kgpLot" | "kgpOrder" | "clubChange" | "$transaction">;
+
+/**
+ * The sheet's lots into the plant's Club & Run tables (kgp_lots, kgp_orders.lotNo), so /dhulagori/club-run shows the
+ * same lots as the HT plan, in the Kharagpur layout. Approval is the MD's tick in column K, copied as is. Only orders
+ * already in the app (ERP-approved, from the SFG sync) are placed; app lots not on the sheet are left alone. Every
+ * change is logged in club_changes.
+ */
+export async function mirrorSheetLots(db: ClubDb, sheet: Pick<SheetLots, "lots" | "orders">, by = "sheet import") {
+  const [lots, orders] = await Promise.all([db.kgpLot.findMany(), db.kgpOrder.findMany({ select: { prodOrder: true, lotNo: true, runOrderInLot: true } })]);
+  const lotNow = new Map(lots.map((l) => [l.lotNo, l]));
+  const orderNow = new Map(orders.map((o) => [o.prodOrder, o]));
+  const count = Map.groupBy(sheet.orders.filter((o) => orderNow.has(o.prodOrder)), (o) => o.lotNo);
+  const log: { by: string; tbl: string; key: string; field: string; oldValue: string | null; newValue: string | null }[] = [];
+  const missing = sheet.orders.filter((o) => !orderNow.has(o.prodOrder)).map((o) => o.prodOrder);
+  await db.$transaction(async (tx) => {
+    for (const l of sheet.lots) {
+      const was = lotNow.get(l.lotNo);
+      const status = l.approvedByMd ? "Approved" : "Proposed";
+      const data = { runOrder: l.runOrder, approvedByMd: l.approvedByMd, status, orders: count.get(l.lotNo)?.length ?? 0 };
+      if (!was) {
+        await tx.kgpLot.create({ data: { lotNo: l.lotNo, ...data, remarks: `From the Club & Run working sheet (${S.title})` } });
+        log.push({ by, tbl: "lot", key: l.lotNo, field: "created", oldValue: null, newValue: status });
+      } else if (was.runOrder !== data.runOrder || was.approvedByMd !== data.approvedByMd || was.orders !== data.orders) {
+        await tx.kgpLot.update({ where: { lotNo: l.lotNo }, data });
+        if (was.approvedByMd !== l.approvedByMd) log.push({ by, tbl: "lot", key: l.lotNo, field: "approvedByMd", oldValue: String(was.approvedByMd), newValue: String(l.approvedByMd) });
+      }
+    }
+    for (const o of sheet.orders) {
+      const was = orderNow.get(o.prodOrder);
+      if (!was || (was.lotNo === o.lotNo && was.runOrderInLot === o.runOrderInLot)) continue;
+      await tx.kgpOrder.update({ where: { prodOrder: o.prodOrder }, data: { lotNo: o.lotNo, runOrderInLot: o.runOrderInLot } });
+      if (was.lotNo !== o.lotNo) log.push({ by, tbl: "order", key: o.prodOrder, field: "lotNo", oldValue: was.lotNo, newValue: o.lotNo });
+    }
+    if (log.length) await tx.clubChange.createMany({ data: log });
+  });
+  return { lots: sheet.lots.length, placed: sheet.orders.length - missing.length, changes: log.length, notInApp: missing };
+}

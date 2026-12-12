@@ -121,7 +121,8 @@ export const inputsText = (m: Model) => `Day 0 ${ddMonYy(m.d0)} · SFG data as o
 /** Right of the running head: plant, issue date, Club & Run read time, then day 0 and the SFG data time. */
 export const runheadRight = (m: Model) => {
   const club = m.d.readAt.club;
-  return `Kharagpur · issued ${ddMonYy(m.d.issue.issueDate)}${club ? ` · Club &amp; Run data ${esc(club)}` : ""} · ${esc(inputsText(m))}`;
+  // The plant from the card rule set (Poly Park sets format:plant); the Kharagpur rule set has none, so it prints as before.
+  return `${esc(m.label("format:plant", "Kharagpur"))} · issued ${ddMonYy(m.d.issue.issueDate)}${club ? ` · Club &amp; Run data ${esc(club)}` : ""} · ${esc(inputsText(m))}`;
 };
 
 /** One sheet. `no` of `total` are the card's own page numbers. */

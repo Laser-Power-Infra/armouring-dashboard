@@ -7,6 +7,7 @@ import { actionDb, actionPlant } from "@/lib/plant-request";
 import { buildCards } from "@/lib/cards/load";
 import { SFG_PICK_DAYS } from "@/lib/cards/snapshot";
 import { noSources, PLANTS } from "@/lib/plants";
+import { makePpCards } from "@/lib/dhulagori/make-cards";
 
 /** Syncs every source table and stores a new version of the cards from that data. Returns the reason when it cannot. */
 export async function regenerateCards(_prev: string | null, input: { note?: string; name?: string; sfgAt?: string | null }): Promise<string | null> {
@@ -14,6 +15,17 @@ export async function regenerateCards(_prev: string | null, input: { note?: stri
   const user = (await auth())?.user;
   if (!user) return "Sign in to make a new version of the cards.";
   const plant = await actionPlant();
+  // Poly Park: the cards come from its HT plan (Puja, 12-Dec-26), on the same templates as Kharagpur.
+  if (plant === "dhulagori") {
+    try {
+      const r = await makePpCards(db, user.email ?? user.name ?? "signed-in user");
+      changed();
+      if (!r.issue) return "The Poly Park plan has not changed since the last version: no new version made.";
+    } catch (e) {
+      return (e as Error).message;
+    }
+    redirect(`/${plant}/cards/production`);
+  }
   if (!PLANTS[plant].sources) return noSources(plant);
   // A chosen SFG time must lie in the last SFG_PICK_DAYS days (a minute of clock slack ahead).
   const sfgAt = input?.sfgAt ? new Date(input.sfgAt) : undefined;

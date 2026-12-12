@@ -82,7 +82,7 @@ test('only editable columns.json columns can be written; bad values are refused'
   await assert.rejects(addItem(db, docketNo, { party_item_name: 'X', created_at_src: '2026-01-01' }, ME), /cannot be edited/);
   await assert.rejects(updateEnquiry(db, docketNo, { interest_pct: 'abc' }, ME), /not a valid number/);
   await assert.rejects(updateEnquiry(db, docketNo, { due_date: '24/11/2026' }, ME), /not a valid date/);
-  await assert.rejects(updateEnquiry(db, docketNo, [] as any, ME), /Invalid form data/);
+  await assert.rejects(updateEnquiry(db, docketNo, [] as never, ME), /Invalid form data/);
   assert.equal((await audits(db)).length, 1);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM enquiry')).rows[0].n, 1); // rejected creates left nothing behind
 });
