@@ -28,9 +28,9 @@ describe("Poly Park armour from the ERP BOM", () => {
   });
 });
 
-describe("Poly Park lot checks (MD rules 11-Dec-26, section B)", () => {
+describe("Poly Park lot checks (MD rules 12-Dec-26, section B)", () => {
   const a = pp("A", 10);
-  it("B1: a lot is made only on armour size – conductor size, kV, insulation, LT / HT, MC series, feed make no difference", () => {
+  it("B1: lots on armour size and machine only – conductor size, kV, insulation, LT / HT, MC series, feed make no difference", () => {
     expect(fails(pp("B", 10, { size: 185 }), [a])).toEqual([]);
     expect(fails(pp("B", 5, { mc: "SP26Y-00009" }), [a])).toEqual([]);
     expect(fails(pp("B", 5, { ins: "PVC" }), [a])).toEqual([]);
@@ -38,28 +38,31 @@ describe("Poly Park lot checks (MD rules 11-Dec-26, section B)", () => {
     expect(fails(pp("B", 5, { cond: 0, size: 185 }), [a])).toEqual([]);
     expect(fails(pp("B", 5, { inner: 0 }), [a])).toEqual([]);
   });
-  it("B2: keeps strip sizes apart and strip from wire", () => {
-    expect(fails(pp("B", 5, { bom: "S2" }), [a])).toEqual(["B1 / B2"]);
-    expect(fails(pp("B", 5, { bom: "W" }), [a])).toEqual(["B1 / B2"]);
+  it("B1: keeps strip sizes apart and strip from wire", () => {
+    expect(fails(pp("B", 5, { bom: "S2" }), [a])).toEqual(["B1"]);
+    expect(fails(pp("B", 5, { bom: "W" }), [a])).toEqual(["B1"]);
   });
-  it("B3: strip lot 30 km, wire lot 20 km, with up to 20 % over allowed", () => {
+  it("B2: strip lot 30 km, wire lot 20 km, with up to 20 % over allowed", () => {
     expect(fails(pp("B", 26), [a])).toEqual([]); // 36 km = 30 + 20 %
-    expect(fails(pp("B", 27), [a])).toEqual(["B3"]);
+    expect(fails(pp("B", 27), [a])).toEqual(["B2"]);
     expect(fails(pp("B", 14, { bom: "W" }), [pp("C", 10, { bom: "W" })])).toEqual([]); // 24 km = 20 + 20 %
-    expect(fails(pp("B", 15, { bom: "W" }), [pp("C", 10, { bom: "W" })])).toEqual(["B3"]);
+    expect(fails(pp("B", 15, { bom: "W" }), [pp("C", 10, { bom: "W" })])).toEqual(["B2"]);
   });
-  it("lets an order over the limit start a lot alone, marked to split", () => {
+  it("B9: an order over the limit starts a lot alone, marked to split into lots of about the limit (72 km → 24 km)", () => {
     const big = pp("B", 72);
     expect(fails(big, [])).toEqual([]);
-    expect(lotChecks(big, [], false).find((c) => c.code === "B3")!.order).toBe("72 km: split into 2 lots of about 36 km");
+    expect(lotChecks(big, [], false).find((c) => c.code === "B2")!.order).toBe("72 km: split into 3 lots of about 24 km");
   });
-  it("B5: an item No-1 can run goes into the No-1 lot of its size; shown, not stopped, before the count is filled", () => {
+  it("B1: one armouring machine per lot; shown, not stopped, before the count is filled", () => {
     const no1 = pp("A", 5, { bom: "W", count: 40 });
     expect(fails(pp("B", 5, { bom: "W", count: 30 }), [no1])).toEqual([]);
-    expect(fails(pp("B", 5, { bom: "W", count: 60 }), [no1])).toEqual(["B5"]);
+    expect(fails(pp("B", 5, { bom: "W", count: 60 }), [no1])).toEqual(["B1 machine"]);
     expect(fails(pp("B", 5, { bom: "W" }), [no1])).toEqual([]);
   });
-  it("C3: aluminium armour is clubbed like any other; a size the BOM does not give makes no lot", () => expect(fails(pp("B", 5, { bom: "AL" }), [])).toEqual(["B1 / B2"]));
+  it("B6 / K1: aluminium armour without a size makes no lot until its IS size is confirmed", () => {
+    expect(fails(pp("B", 5, { bom: "AL" }), [])).toEqual(["B1"]);
+    expect(lotChecks(pp("B", 5, { bom: "AL" }), [], false)[0].order).toContain("to confirm (K1)");
+  });
 });
 
 describe("Poly Park armouring machine", () => {
@@ -76,9 +79,9 @@ describe("Poly Park armouring machine", () => {
   });
   it("places aluminium armour by count", () => {
     const al = parseArmour("ALUMINIUM STRIP")!;
-    expect([18, 19, 48, 49].map((n) => machineFor(al, n))).toEqual(["Armouring 6 (or Multistrand 6)", "Armouring No-1", "Armouring No-1", "Armouring No-4"]);
+    expect([18, 19, 48, 49].map((n) => machineFor(al, n))).toEqual(["Armouring No-6 (or Multistrand 6)", "Armouring No-1", "Armouring No-1", "Armouring No-4"]);
   });
-  it("B5: one machine per lot – No-1 items are never clubbed onto No-4", () => {
+  it("B1: one machine per lot – No-1 items are never clubbed onto No-4", () => {
     expect(lotMachine(["Armouring No-1", "Armouring No-4"])).toBeNull();
     expect(lotMachine(["Armouring No-1", "Armouring No-1"])).toBe("Armouring No-1");
   });

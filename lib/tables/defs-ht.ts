@@ -3,7 +3,7 @@ import type { Row } from "./shared.ts";
 import type { HtPlan } from "../dhulagori/ht-plan.ts";
 import { choiceRows, HT_STAGES, rateRows, STAGE_LABEL } from "../dhulagori/ht-rules.ts";
 
-// Poly Park HT cable plan and rules (MD, 11-Dec-26): Dhulagori's own tables, no rows for any other plant. The plan is
+// Poly Park HT cable plan and rules (MD, 12-Dec-26): Dhulagori's own tables, no rows for any other plant. The plan is
 // imported inside `rows` (it pulls in the database, which the plain table tests must not load).
 
 const dg = (d: Omit<RowsTableDef, "rows"> & { rows: (s: TableScope) => Promise<Row[]> }): RowsTableDef => ({ ...d, rows: async (s) => (s.machine === "DHULAGORI" ? d.rows(s) : []) });
@@ -16,7 +16,7 @@ const stageNo = (s: string) => HT_STAGES.indexOf(s as (typeof HT_STAGES)[number]
 export const htPlanRows = (p: HtPlan): Row[] =>
   p.rows.map((r, i) => ({
     key: `${i}`, day: r.day, machine: r.machine, stage: stage(r.stage), stageNo: stageNo(r.stage), prodOrder: r.prodOrder, lotNo: r.lotNo, party: r.party, cable: r.cable,
-    qty: r.qty, unit: r.unit, rate: r.rate, dayPct: Math.round(r.share * 100), labels: r.labels.join(" · ") || null,
+    qty: r.qty, unit: r.unit, rate: r.rate, dayPct: Math.round(r.share * 100), feed: r.feed, labels: r.labels.join(" · ") || null,
   }));
 export const htHeldRows = (p: HtPlan): Row[] => [
   ...p.held.map((h, i) => ({ key: `h${i}`, prodOrder: h.prodOrder, lotNo: h.lotNo, party: h.party, cable: h.cable, stage: stage(h.stage), stageNo: stageNo(h.stage), left: h.left, unit: h.unit, code: h.code, text: h.text })),
@@ -25,12 +25,12 @@ export const htHeldRows = (p: HtPlan): Row[] => [
 export const htRouteRows = (p: HtPlan): Row[] =>
   p.orders.flatMap((o) =>
     o.routes.map((r) => ({
-      key: `${o.prodOrder}|${r.stage}`, prodOrder: o.prodOrder, lotNo: o.lotNo, cable: o.cable, armour: o.armour, stage: stage(r.stage), stageNo: stageNo(r.stage), rule: r.rule,
+      key: `${o.prodOrder}|${r.stage}`, prodOrder: o.prodOrder, lotNo: o.lotNo, cable: o.cable, armour: o.armour, core: o.core, stage: stage(r.stage), stageNo: stageNo(r.stage), rule: r.rule,
       machines: r.choices.map((c) => `${c.machine} ${c.rate ?? "rate to confirm"}`).join(" → ") || null, code: r.hold?.code ?? null, hold: r.hold?.text ?? null, outerEnd: o.outerEnd,
     })),
   );
 
-const CODE_TONE = { tones: { J1: "warning", J2: "warning", J3: "warning", J4: "warning", J5: "warning", J7: "warning", J8: "warning", J9: "warning", B7: "neutral", Q1: "critical", Q2: "critical", Q3: "critical", Q4: "critical", Q5: "critical" } } as const;
+const CODE_TONE = { tones: { K1: "warning", K2: "warning", K3: "warning", K4: "warning", K6: "warning", K8: "warning", A1: "neutral", Q1: "critical", Q2: "critical", Q3: "critical", Q5: "critical" } } as const;
 
 export const HT_TABLES = {
   "dg-ht-plan": dg({
@@ -50,6 +50,7 @@ export const HT_TABLES = {
       { key: "unit", label: "Unit", kind: "text" },
       { key: "rate", label: "Rule rate / day", kind: "number", format: "plain" },
       { key: "dayPct", label: "% of day", kind: "number", format: "int" },
+      { key: "feed", label: "Feed from", kind: "text", search: true },
       { key: "labels", label: "Note", kind: "text", search: true },
     ],
     defaultSort: null,
@@ -91,6 +92,7 @@ export const HT_TABLES = {
       { key: "lotNo", label: "Lot", kind: "text", search: true },
       { key: "cable", label: "Cable", kind: "text", search: true },
       { key: "armour", label: "Armour (BOM)", kind: "text", search: true },
+      { key: "core", label: "Core made at", kind: "text" },
       { key: "stage", label: "Stage", kind: "text" },
       { key: "stageNo", label: "Stage no.", kind: "number", format: "int", hidden: true },
       { key: "rule", label: "Rule", kind: "text" },

@@ -5,7 +5,7 @@ import { loadHtPlan } from "@/lib/dhulagori/ht-load";
 import { HOLD_TEXT, HT_RULESET, HT_STAGES, STAGE_LABEL, type HtStage } from "@/lib/dhulagori/ht-rules";
 import type { HtHeld, HtRow } from "@/lib/dhulagori/ht-plan";
 
-// The printed Poly Park HT card (MD rule I8, 11-Dec-26): only source values, fixed-formula numbers and fixed labels,
+// The printed Poly Park HT card (MD rules 11-Dec-26 I8 and 12-Dec-26 J5): only source values, fixed-formula numbers and fixed labels,
 // fields joined with " · "; colours blue #1c3a6b and orange #c2410c only; the page number once at the top; the "For:"
 // label and the ACTION REQUIRED box on every page. A printed card document: the one exception to the shared table.
 export const metadata = { title: "HT plan card" };
@@ -97,6 +97,7 @@ function Sheet({ page, of, pg, held, pulledAt, d0, demo }: { page: number; of: n
             <th>Unit</th>
             <th>Rate / day</th>
             <th>% of day</th>
+            <th>Feed from</th>
             <th>Note</th>
           </tr>
         </thead>
@@ -112,6 +113,7 @@ function Sheet({ page, of, pg, held, pulledAt, d0, demo }: { page: number; of: n
               <td>{r.unit}</td>
               <td className="n">{r.rate ?? "–"}</td>
               <td className="n">{Math.round(r.share * 100)}</td>
+              <td>{r.feed}</td>
               <td style={r.labels.length ? { color: ORANGE } : undefined}>{r.labels.join(" · ")}</td>
             </tr>
           ))}

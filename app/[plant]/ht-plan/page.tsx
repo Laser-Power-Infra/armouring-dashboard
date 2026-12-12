@@ -11,8 +11,8 @@ import { loadHtPlan } from "@/lib/dhulagori/ht-load";
 import { HOLD_TEXT, HT_RULES, HT_RULESET } from "@/lib/dhulagori/ht-rules";
 import { setHtAllLots } from "./actions";
 
-// Poly Park (Dhulagarh) HT cable plan, conductor to outer sheath, by the MD's rules of 11-Dec-26 (section I). Read only:
-// lots and their approval stay the MD's on Club & Run (B6); nothing here changes a lot or an order.
+// Poly Park (Dhulagarh) HT cable plan, conductor to outer sheath, by the MD's rules of 12-Dec-26 (section J). Read only:
+// lots and their approval stay the MD's (A5); nothing here changes a lot or an order.
 export const metadata = { title: "HT plan" };
 export const instant = false;
 
@@ -20,7 +20,7 @@ const VIEWS = [
   { key: "plan", label: "Plan" },
   { key: "held", label: "To confirm" },
   { key: "routes", label: "Machine per order" },
-  { key: "rules", label: "Rules (MD 11-Dec-26)" },
+  { key: "rules", label: "Rules (MD 12-Dec-26)" },
 ] as const;
 type View = (typeof VIEWS)[number]["key"];
 const DG = "DHULAGORI";
@@ -33,7 +33,7 @@ export default async function HtPlanPage({ params, searchParams }: { params: Pro
   const count: Partial<Record<View, number>> = { plan: p?.rows.length, held: p ? p.held.length + p.notPlanned.length : undefined, routes: p?.orders.length };
   const views: SideItem[] = VIEWS.map((v) => ({ label: v.label, path: "/ht-plan", href: `/${plant}/ht-plan${v.key === "plan" ? "" : `?view=${v.key}`}`, current: v.key === view, count: count[v.key] }));
   const admin = session?.user?.role === "admin";
-  const lotsText = d.allLots ? `every lot (the MD said to include lots not approved, I6): ${d.lots.total}` : `lots ticked "Approved by MD" only (I6): ${d.lots.approved} of ${d.lots.total}`;
+  const lotsText = d.allLots ? `every lot (the MD said to include lots not approved): ${d.lots.total}` : `lots ticked "Approved by MD" only (A5): ${d.lots.approved} of ${d.lots.total}`;
 
   return (
     <Shell
@@ -62,10 +62,11 @@ export default async function HtPlanPage({ params, searchParams }: { params: Pro
         <div className="space-y-2">
           <p>{HT_RULESET}. Poly Park HT power cable orders, planned day by day from conductor to outer sheath on the MD&apos;s rule rates. A machine or rate the rules do not give is never guessed: the stage is not planned and is listed under To confirm.</p>
           <ul className="list-disc space-y-1 pl-5">
-            <li>Stage balances: the SFG dashboard, read fresh by the Poly Park sync{d.pulledAt ? ` (data of ${d.pulledAt})` : " (not read yet)"}. Never Grid.</li>
-            <li>Orders: {lotsText}, in Club & Run lot order; the armour size campaign first on the armouring machines (C5).</li>
-            <li>Wire / strip count: the SFG BOM gives none (C6); the count the MD fills on the Strip-Wire Count tab is used.</li>
-            <li>Every calendar day is a working day, as on the Kharagpur cards (A2). Changeover times are not given (J10).</li>
+            <li>Stage balances and BOM: the SFG dashboard, read fresh by the Poly Park sync{d.pulledAt ? ` (data of ${d.pulledAt})` : " (not read yet)"}. Never Grid.</li>
+            <li>Orders: {lotsText}, in lot order; the armour size campaign first on the armouring machines (I2). Lots are read from the app&apos;s Club &amp; Run until the working sheet of rule A5 is connected.</li>
+            <li>Core made at Kharagpur (HOD Mukesh Sharma / Kamalesh Sharma up to core): conductor and insulation not planned here; the plan starts at taping and the core is taken as available (E2, J4).</li>
+            <li>CCV Line, Sioplass-01, Sioplass Line 2 run long runs by run group with a ½ day change (E5). Wire / strip count: the Strip-Wire Count tab (B5).</li>
+            <li>Every calendar day is a working day, as on the Kharagpur cards.</li>
           </ul>
         </div>
       }
@@ -81,23 +82,23 @@ export default async function HtPlanPage({ params, searchParams }: { params: Pro
         </Panel>
       )}
       {p && view === "plan" && (
-        <Panel title={`Plan · ${p.lots.length} lots · from ${p.d0}`} subtitle="Plan on a machine = km / rule rate per day (I4). % of day = the share of the machine's day the line takes.">
+        <Panel title={`Plan · ${p.lots.length} lots · from ${p.d0}`} subtitle="Plan on a machine = km / rule rate per day. % of day = the share of the machine's day the line takes. Feed from = where the job's input comes from (J5).">
           <ServerTable name="dg-ht-plan" machineCode={DG} />
         </Panel>
       )}
       {p && view === "held" && (
-        <Panel title="To confirm" subtitle="Quantities not planned and why. J = the MD's open points of 11-Dec-26; Q = a value the rules or SFG do not give. Planned once the MD decides.">
+        <Panel title="To confirm" subtitle="Quantities not planned and why. K = the MD's open points of 12-Dec-26; Q = a value the rules or SFG do not give. Planned once the MD decides.">
           <ServerTable name="dg-ht-held" machineCode={DG} />
         </Panel>
       )}
       {p && view === "routes" && (
-        <Panel title="Machine and rule rate per order and stage" subtitle="First choice first; the next only when the earlier one is full (I3).">
+        <Panel title="Machine and rule rate per order and stage" subtitle="First choice first; the next only when the earlier one is full (J1).">
           <ServerTable name="dg-ht-routes" machineCode={DG} />
         </Panel>
       )}
       {view === "rules" && (
         <>
-          <Panel title={`${HT_RULES.ruleset} · version ${HT_RULES.version}`} subtitle={`${HT_RULES.note} Source: ${HT_RULES.approvedBy}, ${HT_RULES.date}.`}>
+          <Panel title={`${HT_RULES.ruleset} · version ${HT_RULES.version}`} subtitle={`${HT_RULES.note} Source: ${HT_RULES.approvedBy}, ${HT_RULES.date} (${HT_RULES.source}).`}>
             <div className="grid gap-6 text-body lg:grid-cols-2">
               {Object.entries(HT_RULES.text).map(([k, sec]) => (
                 <section key={k}>
@@ -114,7 +115,7 @@ export default async function HtPlanPage({ params, searchParams }: { params: Pro
                 </section>
               ))}
               <section>
-                <h3 className="text-label font-medium">J. To confirm – not rules, not applied until the MD decides</h3>
+                <h3 className="text-label font-medium">K. To confirm with the MD – not built in as final logic</h3>
                 <ul className="mt-1 space-y-1">
                   {HT_RULES.toConfirm.map(([code, t]) => (
                     <li key={code}>
@@ -135,10 +136,10 @@ export default async function HtPlanPage({ params, searchParams }: { params: Pro
               </section>
             </div>
           </Panel>
-          <Panel title="Machine and order of choice (D2, E2, F3, G2, H2, H4)">
+          <Panel title="Machine and order of choice (C, E3, F3, G2, H3, H4)">
             <ServerTable name="dg-ht-choices" machineCode={DG} />
           </Panel>
-          <Panel title="Daily rate (C4, D4, E4, F4, G3, H3, H5)">
+          <Panel title="Daily rate (D, E4, F3, G4, H3, H4, I1)">
             <ServerTable name="dg-ht-rates" machineCode={DG} />
           </Panel>
         </>

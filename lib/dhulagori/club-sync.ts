@@ -68,7 +68,12 @@ export function polyParkTables(c: Clone) {
 }
 
 /** The armour material of a BOM as the Club & Run loader reads it: a strip or armour-wire line, never a wire rod. */
-const armourOf = (bom: { sfgBom: string; material: string }[]) => new Map(bom.filter((b) => /STRIP|WIRE/i.test(b.material) && !/ROD/i.test(b.material)).map((b) => [b.sfgBom, b.material]));
+/** B7 (MD 12-Dec-26): "Aluminium Wire Rod" is aluminium wire armour, taken when the BOM names no other strip or wire. */
+const armourOf = (bom: { sfgBom: string; material: string }[]) => {
+  const rod = (m: string) => /ROD/i.test(m);
+  const arm = bom.filter((b) => /STRIP|WIRE/i.test(b.material));
+  return new Map([...arm.filter((b) => rod(b.material) && /ALUMIN/i.test(b.material)), ...arm.filter((b) => !rod(b.material))].map((b) => [b.sfgBom, b.material]));
+};
 
 /** Stores the pull in the plant's own tables. `db` must be the Dhulagori client (dbFor("dhulagori")). */
 export async function syncPolyParkClub(db: PrismaClient, c: Clone, now = new Date()) {

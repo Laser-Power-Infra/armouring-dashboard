@@ -24,8 +24,10 @@ export async function loadClub(db: PrismaClient, now = new Date()) {
     issue ? db.cardPlan.findMany({ where: { issueId: issue.id }, orderBy: { rowNo: "asc" } }) : Promise.resolve([]),
     issue ? db.cardDrumNeed.findMany({ where: { issueId: issue.id }, select: { prodOrder: true, drumSize: true, drumsNeeded: true, fromStock: true, toAssemble: true, late: true } }) : Promise.resolve([]),
   ]);
-  // A wire-rod line is not armour: keep strip and armour-wire materials only.
-  const armourOf = new Map(armourRows.filter((r) => !/ROD/i.test(r.material)).map((r) => [r.sfgBom, r.material]));
+  // A wire-rod line is not armour: keep strip and armour-wire materials only. Poly Park (MD 12-Dec-26, B7): "Aluminium Wire
+  // Rod" in the armouring BOM is aluminium wire armour (no size in the BOM), taken when the BOM names no other armour.
+  const alRod = (m: string) => polyPark && /ALUMIN/i.test(m) && /ROD/i.test(m);
+  const armourOf = new Map([...armourRows.filter((r) => alRod(r.material)), ...armourRows.filter((r) => !/ROD/i.test(r.material))].map((r) => [r.sfgBom, r.material]));
   const plan: PlanIn[] = planRows.map((r) => ({ ...r, day: r.day.toISOString().slice(0, 10) }));
   const profiles = new Map<string, Profile>(orders.map((o) => [o.prodOrder, profileOf(o.prodOrder, lines as LineIn[], armourOf, o.finishBalKm ?? 0)]));
   const counts = polyPark ? await ppCounts(db) : {};
@@ -61,8 +63,8 @@ export async function ppLotMachine(db: PrismaClient, lotNo: string): Promise<{ m
   const none = machines.filter((m) => !m.machine);
   if (none.length) return { error: `No armouring machine takes: ${none.map((m) => `${m.o.cable} (${m.o.armour ?? "armour not in the ERP BOM"}, count ${counts[m.o.cable!]})`).join("; ")}.` };
   const machine = lotMachine(machines.map((m) => m.machine!));
-  // B5 (MD 11-Dec-26): an item Armouring No-1 can run goes into the No-1 lot of its armour size, never onto No-4 with others.
-  if (!machine) return { error: `One lot, one armouring machine (B5): ${machines.map((m) => `${m.o.cable} → ${m.machine}`).join("; ")}.` };
+  // B1 (MD 12-Dec-26): lots are made on armour size and armouring machine only – one machine per lot.
+  if (!machine) return { error: `One lot, one armouring machine (B1): ${machines.map((m) => `${m.o.cable} → ${m.machine}`).join("; ")}.` };
   return { machine };
 }
 

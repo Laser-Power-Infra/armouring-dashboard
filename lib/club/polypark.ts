@@ -44,14 +44,14 @@ export function ppExtra(mcNo: string | null, p: Profile, count: number | null = 
 
 const show = (v: string | number | null | undefined) => (v === null || v === undefined || v === "" ? "not known" : String(v));
 
-/** MD rules of 11-Dec-26 (B3): 10 to 20 percent over the lot limit is allowed and is no reason to split a lot. */
+/** MD rules of 12-Dec-26 (B2): 10 to 20 percent over the lot limit is allowed and is no reason to split a lot. */
 export const PP_LOT_TOLERANCE = 0.2;
 
 /**
- * The Poly Park check table before an order joins a lot, by the MD's rules of 11-Dec-26 (section B). A lot is made only
- * on armour size (B1): kV, insulation, LT / HT, conductor size and cores are no lot condition, so the 8-Dec-26 checks on
- * MC series, small / big cable, insulation, conductor started and feed are no longer made. Aluminium armour now has its
- * machines (C3) and is clubbed like any other armour.
+ * The Poly Park check table before an order joins a lot, by the MD's rules of 12-Dec-26 (section B). Lots are made on
+ * armour size and armouring machine only (B1): kV, XLPE / PVC and LT / HT are no lot condition, so the 8-Dec-26 checks
+ * on MC series, small / big cable, insulation, conductor started and feed are not made. Aluminium armour has its
+ * machines (B4); its size is to come from the IS standard (B6), which is to confirm (K1).
  */
 export function ppChecks(o: Profile, lot: Profile[]): Check[] {
   const x = o.pp!;
@@ -66,15 +66,17 @@ export function ppChecks(o: Profile, lot: Profile[]): Check[] {
   const max = r2(limit * (1 + PP_LOT_TOLERANCE));
   const total = r2(lot.reduce((s, p) => s + (p.pp?.armLeftKm ?? 0), 0) + x.armLeftKm);
   // shortcut: an order is in one lot only, so an order bigger than the limit with its tolerance is let alone into a new
-  // lot and marked "to split" (parts of about the limit); give orders a km per lot when the MD wants the parts as lots.
-  const parts = Math.ceil(x.armLeftKm / max);
-  const alone = !lot.length && parts > 1;
-  const machine = same("B5", "Armouring machine (an item No-1 can run goes into the No-1 lot of its size)", (p) => p.pp?.machine ?? null);
+  // lot and marked "to split" into parts of about the limit (B9: order 1037, 72 km → lots of about 25 km).
+  const parts = Math.ceil(x.armLeftKm / limit);
+  const alone = !lot.length && x.armLeftKm > max + EPS;
+  const machine = same("B1 machine", "Armouring machine: one per lot (B1, B3, B4)", (p) => p.pp?.machine ?? null);
+  const size = same("B1", "Armour size (ERP BOM): one per lot, strip and wire apart", (p) => (p.pp?.armour?.size && p.pp.armour.kind !== "tape" ? armourText(p.pp.armour) : null));
   return [
-    // Strip and wire, and two sizes, are never together: the whole armour text must match. A size missing from the BOM fails.
-    same("B1 / B2", "Armour size (ERP BOM): one per lot, strip and wire apart", (p) => (p.pp?.armour?.size && p.pp.armour.kind !== "tape" ? armourText(p.pp.armour) : null)),
+    // Strip and wire, and two sizes, are never together: the whole armour text must match. A size missing from the BOM fails;
+    // aluminium armour gets its size from the IS standard (B6), to confirm (K1).
+    a?.aluminium && !a.size ? { ...size, order: `${armourText(a)} – size from the IS standard, to confirm (K1)` } : size,
     {
-      code: "B3",
+      code: "B2",
       label: `Lot km to armour (limit ${limit} km ${a?.kind === "wire" ? "wire" : "strip"}, up to ${max} km with the tolerance)`,
       ok: total <= max + EPS || alone,
       order: alone ? `${x.armLeftKm} km: split into ${parts} lots of about ${r2(x.armLeftKm / parts)} km` : `${x.armLeftKm} km`,
@@ -92,7 +94,7 @@ const NO4 = "Armouring No-4";
 /** The armouring machine of one item from its wire / strip count (PCR-H-01, H-02, H-05, H-06). null = no machine takes it. */
 export function machineFor(a: Armour, count: number): string | null {
   if (!(count >= 1 && count <= COUNT_MAX) || a.kind === "tape") return null;
-  if (a.aluminium) return count <= 18 ? "Armouring 6 (or Multistrand 6)" : count <= 48 ? NO1 : NO4;
+  if (a.aluminium) return count <= 18 ? "Armouring No-6 (or Multistrand 6)" : count <= 48 ? NO1 : NO4;
   if (a.kind === "strip") return count <= 48 ? NO1 : NO4;
   const mm = Number(a.size);
   if (!a.size || !(mm <= 4)) return null;
@@ -100,5 +102,5 @@ export function machineFor(a: Armour, count: number): string | null {
   return mm <= 2.5 && count <= 48 ? NO1 : NO4;
 }
 
-/** B5 (MD 11-Dec-26, replaces PCR-H-03 / H-04): an item No-1 can run goes into the No-1 lot of its size, so a lot has one machine; two = null. */
+/** B1 (MD 12-Dec-26, replaces PCR-H-03 / H-04): lots are made on armour size and armouring machine, so a lot has one machine; two = null. */
 export const lotMachine = (machines: string[]) => (new Set(machines).size === 1 ? machines[0] : null);

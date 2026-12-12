@@ -1,4 +1,4 @@
-// Poly Park HT cable rules of the MD, 11-Dec-26: machine choice, rule rates, to-confirm points and the plan.
+// Poly Park HT cable rules of the MD, version of 12-Dec-26: machine choice, rule rates, to-confirm points and the plan.
 import { describe, expect, it } from "vitest";
 import { armouringRoute, conductorClasses, htRoutes, tapingOf, type HtItem, type HtStage } from "../../lib/dhulagori/ht-rules.ts";
 import { planHt, type HtInput, type HtLine, type HtOrderIn } from "../../lib/dhulagori/ht-plan.ts";
@@ -17,134 +17,123 @@ const item = (cable: string, more: Partial<HtItem> = {}): HtItem => {
 };
 const routeOf = (it: HtItem, stage: HtStage) => htRoutes(it, ALL).find((r) => r.stage === stage)!;
 const ms = (it: HtItem, stage: HtStage) => routeOf(it, stage).choices.map((c) => `${c.machine} ${c.rate ?? "?"}`);
+const C = (sq: number, kv = 11, more = "STRIP") => `3 CORE X ${sq} SQ. MM. AL/ARM - ${more} (XLPE) - ${kv} KV`;
 
-describe("D: conductor (IS 8130 wires, machine order, rates)", () => {
-  it("D1: smallest of 7 / 19 / 37 / 61 at or above the IS minimum", () => {
-    expect([35, 50, 95, 150, 185, 300, 400, 630].map((s) => conductorClasses(s, false).wires)).toEqual([7, 7, 19, 19, 37, 37, 61, 61]);
+describe("A7, C, D: conductor", () => {
+  it("A7: up to 150 sq mm 19 wires, 185 to 300 37, 400 and above 61", () => {
+    expect([95, 150, 185, 300, 400, 630].map((s) => conductorClasses(s, false).wires)).toEqual([19, 19, 37, 37, 61, 61]);
   });
-  it("61 strands: MST-1 only, its rate is the MD's open point J4", () => {
-    const r = routeOf(item("3 CORE X 400 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV"), "CONDUCTOR");
+  it("C1: 61 strands on MST-1 only; 61-strand and HT 37–61 rates differ (16 / 12) – to confirm", () => {
+    const r = routeOf(item(C(400, 33)), "CONDUCTOR");
     expect(r.choices.map((c) => c.machine)).toEqual(["MST-1"]);
-    expect(r.hold?.code).toBe("J4");
+    expect(r.hold?.code).toBe("Q1");
   });
-  it("300 sq mm: MST-2 first, MST-1 after it (D2-5 over D2-2); MST-1 has two rates – to confirm", () => {
-    expect(ms(item("3 CORE X 300 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR")).toEqual(["MST-2 15", "MST-1 ?"]);
+  it("C4 + D11: 300 sq mm MST-2 then MST-1; MST-1 37-strand HT at 12", () => {
+    expect(ms(item(C(300)), "CONDUCTOR")).toEqual(["MST-2 15", "MST-1 12"]);
   });
-  it("37 strands: MST-2, MST-7, MST-1, MST-6", () => {
-    expect(routeOf(item("3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR").choices.map((c) => c.machine)).toEqual(["MST-2", "MST-7", "MST-1", "MST-6"]);
+  it("C2: 37 strands MST-2, MST-7, MST-1 (12, D11), MST-6", () => {
+    expect(ms(item(C(185)), "CONDUCTOR")).toEqual(["MST-2 15", "MST-7 15", "MST-1 12", "MST-6 15"]);
   });
-  it("19 strands: Skip (12+7)-3 / -4 at 65; with taping over the conductor MST-2 / MST-7 at 10 (D5, MD 12-Dec-26)", () => {
-    expect(ms(item("3 CORE X 120 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR")).toEqual(["Skip (12+7)-3 65", "Skip (12+7)-4 65"]);
-    const taped = item("3 CORE X 120 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV", { bom: { CONDUCTOR: ["Aluminium Wire Rod", "NON CONDUCTIVE WATER SWELLABLE TAPE 25 * 0.3 MM"] } });
+  it("C5 / C6 + D11: 19 strands on Skip (12+7)-3 / -4 at 65; with taping over the conductor MST-2 / MST-7 at 10", () => {
+    expect(ms(item(C(120)), "CONDUCTOR")).toEqual(["Skip (12+7)-3 65", "Skip (12+7)-4 65"]);
+    const taped = item(C(120), { bom: { CONDUCTOR: ["Aluminium Wire Rod", "NON CONDUCTIVE WATER SWELLABLE TAPE 25 * 0.3 MM"] } });
     expect(ms(taped, "CONDUCTOR")).toEqual(["MST-2 10", "MST-7 10"]);
-    expect(routeOf(taped, "CONDUCTOR").hold).toBeNull();
-    // the common HT rate stays for the others: 37-strand 240 sq mm on MST-2 at 15
-    expect(ms(item("3 CORE X 240 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR")[0]).toBe("MST-2 15");
-  });
-  it("7 strands cable conductor up to 50 sq mm: Skip 2, 6, 7, 1", () => {
-    expect(ms(item("3 CORE X 35 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR")).toEqual(["Skip 2 70", "Skip 6 70", "Skip 7 65", "Skip 1 65"]);
   });
 });
 
 describe("E: HT insulation", () => {
-  it("lines and rates by kV and size", () => {
-    expect(ms(item("3 CORE X 300 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV"), "INSULATION")).toEqual(["CCV Line 6", "Sioplas 4 (KGP) 6"]);
-    expect(ms(item("3 CORE X 150 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV"), "INSULATION")).toEqual(["Sioplas 4 (KGP) 6"]);
-    expect(ms(item("3 CORE X 400 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "INSULATION")).toEqual(["Sioplas 4 (KGP) 10", "CCV Line 8"]);
-    expect(ms(item("3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "INSULATION")).toEqual(["Sioplass-01 15", "Sioplas 3 (KGP) 12"]);
-    expect(ms(item("3 CORE X 240 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "INSULATION")).toEqual(["Sioplass-01 12", "Sioplas 3 (KGP) 12"]);
-  });
-  it("J8: a BOM compound other than the rule's line is shown, not decided", () => {
-    const it8 = item("3 CORE X 150 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV", { bom: { INSULATION: ["Semi Con - CCV", "XLPE Compound CCV (FINAL)"] } });
-    expect(routeOf(it8, "INSULATION").hold?.code).toBe("J8");
+  it("E3 + E4: lines and rates by kV and size", () => {
+    expect(ms(item(C(300, 33)), "INSULATION")).toEqual(["CCV Line 6", "Sioplas 4 (KGP) 6"]);
+    expect(ms(item(C(150, 33)), "INSULATION")).toEqual(["Sioplas 4 (KGP) 6"]);
+    expect(ms(item(C(400)), "INSULATION")).toEqual(["Sioplas 4 (KGP) 10", "CCV Line 8"]);
+    expect(ms(item(C(185)), "INSULATION")).toEqual(["Sioplass-01 15", "Sioplas 3 (KGP) 12"]);
+    expect(ms(item(C(240)), "INSULATION")).toEqual(["Sioplass-01 12", "Sioplas 3 (KGP) 12"]);
   });
 });
 
-describe("F: HT taping", () => {
-  it("F2: variety from the taping BOM", () => {
+describe("F: HT taping (12-Dec-26)", () => {
+  it("F1: variety from the taping BOM", () => {
     expect(tapingOf(["Copper Tape - 50 X 0.060 MM"])).toBe("COPPER");
     expect(tapingOf(["copper tape - 50 x 0.06 mm", "SEMI CONDUCTIVE WATER SWELLABLE TAPE 50 * 0.3 MM"])).toBe("COPPER_WS");
     expect(tapingOf(["Copper Tape - 50 X 0.060 MM", "SEMI CONDUCTING TAPE 50 X 0.12 MM"])).toBe("COPPER_SC");
-    expect(tapingOf(["Polyster Tape 50 MM * 0.05", "SEMI CONDUCTIVE WATER SWELLABLE TAPE", "copper tape"])).toBe("DOUBLE");
+    expect(tapingOf(["Polyster Tape 50 MM * 0.05", "SEMI CONDUCTIVE WATER SWELLABLE TAPE", "copper tape"])).toBe("THREE");
     expect(tapingOf(["SEMI CONDUCTING TAPE 50 X 0.12 MM"])).toBe("SC_ONLY");
   });
-  it("11 kV copper on No-1, 2, 3; 33 kV never on No-3", () => {
-    expect(ms(item("3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "TAPING")).toEqual(["Taping No-1 12", "Taping No-2 12", "Taping No-3 12"]);
-    expect(ms(item("3 CORE X 300 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV"), "TAPING")).toEqual(["Taping No-1 12", "Taping No-2 12"]);
+  it("F3: machines and rates by variety and kV", () => {
+    const t = (cable: string, tapes: string[]) => ms(item(cable, { bom: { TAPING: tapes } }), "TAPING");
+    expect(t(C(185), ["copper tape"])).toEqual(["Taping No-2 12", "Taping No-3 12", "Taping No-1 12"]);
+    expect(t(C(185, 33), ["copper tape"])).toEqual(["Taping No-2 12", "Taping No-1 12", "Taping No-3 12"]);
+    expect(t(C(185), ["copper tape", "WATER SWELLABLE TAPE"])).toEqual(["Taping No-1 6", "Taping No-3 6"]);
+    expect(t(C(185), ["copper tape", "SEMI CONDUCTING TAPE"])).toEqual(["Taping No-1 12", "Taping No-3 12"]);
+    expect(t(C(185), ["Polyster Tape", "WATER SWELLABLE TAPE", "copper tape"])).toEqual(["Taping No-1 6"]);
+    expect(t(C(185), ["SEMI CONDUCTING TAPE"])).toEqual(["Taping No-2 12", "Taping No-3 12", "Taping No-1 12"]);
   });
-  it("33 kV with water swellable tape: 12 (33 kV core) or 6 (COPPER_WS) – to confirm, never picked", () => {
-    const r = routeOf(item("3 CORE X 300 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV", { bom: { TAPING: ["copper tape", "SEMI CONDUCTIVE WATER SWELLABLE TAPE"] } }), "TAPING");
-    expect(r.hold?.code).toBe("Q1");
-  });
-  it("DOUBLE is two processes, each at 6 on No-1 / No-2", () => {
-    const rs = htRoutes(item("3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV", { bom: { TAPING: ["Polyster Tape", "WATER SWELLABLE TAPE", "copper tape"] } }), ALL);
-    expect(rs.filter((r) => r.stage.startsWith("TAPING")).map((r) => [r.stage, r.choices.map((c) => `${c.machine} ${c.rate}`)])).toEqual([
-      ["TAPING", ["Taping No-1 6", "Taping No-2 6"]],
-      ["TAPING_2", ["Taping No-1 6", "Taping No-2 6"]],
-    ]);
+  it("L2: 33 kV with water swellable tape at 6", () => expect(ms(item(C(185, 33), { bom: { TAPING: ["copper tape", "WATER SWELLABLE TAPE"] } }), "TAPING")).toEqual(["Taping No-1 6", "Taping No-3 6"]));
+  it("F4: Taping No-3 takes 33 kV only up to 185 sq mm; 11 kV any size", () => {
+    expect(ms(item(C(300, 33)), "TAPING")).toEqual(["Taping No-2 12", "Taping No-1 12"]);
+    expect(ms(item(C(400)), "TAPING")).toEqual(["Taping No-2 12", "Taping No-3 12", "Taping No-1 12"]);
   });
 });
 
 describe("G, H: laying and sheathing", () => {
-  it("G2 / G3: DT-3 then DT-4; PP filler DT-4 only at its size rate; 33 kV ≤ 185 PP filler = J2", () => {
-    expect(ms(item("3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "LAYING")).toEqual(["DT-3 8", "DT-4 7"]);
-    expect(ms(item("3 CORE X 400 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV", { bom: { LAYING: ["PP FILLER"] } }), "LAYING")).toEqual(["DT-4 6"]);
-    expect(routeOf(item("3 CORE X 150 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV", { bom: { LAYING: ["PP FILLER"] } }), "LAYING").hold?.code).toBe("J2");
+  it("G2 / G3 / G4: PP filler follows the same rule as any item", () => {
+    expect(ms(item(C(185)), "LAYING")).toEqual(["DT-3 8", "DT-4 7"]);
+    expect(ms(item(C(150, 33), { bom: { LAYING: ["PP FILLER"] } }), "LAYING")).toEqual(["DT-3 8"]);
+    expect(ms(item(C(400), { bom: { LAYING: ["PP FILLER"] } }), "LAYING")).toEqual(["DT-4 6"]);
   });
   it("laying for 3 core only", () => expect(htRoutes(item("1 CORE X 630 SQ. MM. AL/ARM (XLPE) - 33 KV"), ALL).some((r) => r.stage === "LAYING")).toBe(false));
-  it("H2: inner sheath Extruder 60 up to 185, Extruder 59 above", () => {
-    expect(ms(item("3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "INNER")).toEqual(["Extruder 60 6"]);
-    expect(ms(item("3 CORE X 240 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "INNER")).toEqual(["Extruder 59 6"]);
+  it("H3: inner sheath Extruder 60 up to 185, Extruder 59 above", () => {
+    expect(ms(item(C(185)), "INNER")).toEqual(["Extruder 60 6"]);
+    expect(ms(item(C(240)), "INNER")).toEqual(["Extruder 59 6"]);
   });
-  it("H4 / H5: outer sheath by size and armour; aluminium wire on Extruder 36 = J3; STEEL WIRE not said GI = to confirm", () => {
-    expect(ms(item("3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "FINISH")).toEqual(["Extruder 60 4", "Extruder 59 4"]);
-    expect(ms(item("3 CORE X 300 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "FINISH")).toEqual(["Extruder 36 9"]);
-    const gi = item("3 CORE X 95 SQ. MM. AL/ARM - WIRE (XLPE) - 11 KV", { armour: parseArmour("G.I. STEEL WIRE 4.00 MM"), armourMaterial: "G.I. STEEL WIRE 4.00 MM" });
-    expect(ms(gi, "FINISH")).toEqual(["Extruder 36 4"]);
-    const steel = item("3 CORE X 95 SQ. MM. AL/ARM - WIRE (XLPE) - 11 KV", { armour: parseArmour("STEEL WIRE 4.00 MM (N)"), armourMaterial: "STEEL WIRE 4.00 MM (N)" });
-    expect(routeOf(steel, "FINISH").hold?.code).toBe("Q4");
+  it("H4 + H5: STEEL WIRE = GI wire → Extruder 36 at 4, any size; strip above 185 Extruder 36 at 9", () => {
+    expect(ms(item(C(185)), "FINISH")).toEqual(["Extruder 60 4", "Extruder 59 4"]);
+    expect(ms(item(C(300)), "FINISH")).toEqual(["Extruder 36 9"]);
+    const steel = item(C(95, 11, "WIRE"), { armour: parseArmour("STEEL WIRE 4.00 MM (N)"), armourMaterial: "STEEL WIRE 4.00 MM (N)" });
+    expect(ms(steel, "FINISH")).toEqual(["Extruder 36 4"]);
     const al = item("1 CORE X 630 SQ. MM. AL/ARM (XLPE) - 33 KV", { armour: { kind: "wire", aluminium: true, size: null } });
-    expect(routeOf(al, "FINISH").hold?.code).toBe("J3");
+    expect(routeOf(al, "FINISH").hold?.code).toBe("Q1");
   });
 });
 
-describe("C: armouring machine and rate", () => {
+describe("B3, B4, I1: armouring machine and rate", () => {
   const strip = parseArmour("STEEL STRIP 4*0.80 MM")!;
-  it("C1–C4", () => {
+  it("machines by armour and count", () => {
     expect(armouringRoute(strip, 48).choices.map((c) => `${c.machine} ${c.rate}`)).toEqual(["Armouring No-1 7"]);
     expect(armouringRoute(parseArmour("STEEL WIRE 3.15 MM"), 40).choices.map((c) => `${c.machine} ${c.rate}`)).toEqual(["Armouring No-4 5"]);
-    expect(armouringRoute({ kind: "wire", aluminium: true, size: "2.5" }, 12).choices.map((c) => c.machine)).toEqual(["Armouring 6", "Multistrand 6"]);
+    expect(armouringRoute({ kind: "wire", aluminium: true, size: "2.5" }, 12).choices.map((c) => c.machine)).toEqual(["Armouring No-6", "Multistrand 6"]);
     expect(armouringRoute(strip, null).hold?.code).toBe("Q5");
   });
 });
 
 // ── The plan ─────────────────────────────────────────────────────────────────────────────────────────────────────
-const line = (stage: HtStage, net: number, done: number, bom: string[] = []): HtLine => ({ stage, item: stage, net, done, unit: "KM", bom });
+const line = (stage: HtStage, net: number, done: number, bom: string[], hod: string | null): HtLine => ({ stage, item: stage, net, done, unit: "KM", bom, hod });
 /** A 3-core HT cable of `km` with what each stage has done (cable km; core stages ×3). */
-function order(no: string, cable: string, km: number, done: Partial<Record<HtStage, number>> = {}, bom: Partial<Record<HtStage, string[]>> = {}): HtOrderIn {
+function order(no: string, cable: string, km: number, done: Partial<Record<HtStage, number>> = {}, more: { arm?: string[]; hod?: string; cond?: string } = {}): HtOrderIn {
   const c = /1 CORE/.test(cable) ? 1 : 3;
-  const l = (s: HtStage, core: boolean, def: string[]) => line(s, core ? km * c : km, (done[s] ?? 0) * (core ? c : 1), bom[s] ?? def);
+  const l = (s: HtStage, core: boolean, bom: string[]) => line(s, core ? km * c : km, (done[s] ?? 0) * (core ? c : 1), bom, s === "CONDUCTOR" || s === "INSULATION" ? (more.hod ?? null) : null);
+  const cond = { ...l("CONDUCTOR", true, ["Aluminium Wire Rod"]), item: more.cond ?? `${/X (\d+)/.exec(cable)![1]} SQ. MM. COMPACT CONDUCTOR - GENERAL` };
   return {
     prodOrder: no, mcNo: "L126Y-1", party: "PARTY", cable, approved: true,
     lines: [
-      l("CONDUCTOR", true, ["Aluminium Wire Rod"]), l("INSULATION", true, ["HT XLPE SIOPLASS (SFG)"]), l("TAPING", true, ["Copper Tape - 50 X 0.060 MM"]),
-      ...(c === 3 ? [l("LAYING", false, ["PVC FILLER"])] : []), l("INNER", false, ["RP PVC BLACK 1.45"]), l("ARMOURING", false, bom.ARMOURING ?? ["STEEL STRIP 4*0.80 MM (IS)"]), l("FINISH", false, ["PVC COMPOUND"]),
+      cond, l("INSULATION", true, ["HT XLPE SIOPLASS (SFG)"]), l("TAPING", true, ["Copper Tape - 50 X 0.060 MM"]),
+      ...(c === 3 ? [l("LAYING", false, ["PVC FILLER"])] : []), l("INNER", false, ["RP PVC BLACK 1.45"]), l("ARMOURING", false, more.arm ?? ["STEEL STRIP 4*0.80 MM (IS)"]), l("FINISH", false, ["PVC COMPOUND"]),
     ],
   };
 }
-const C11 = "3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV";
+const C11 = C(185);
 const run = (orders: HtOrderIn[], lots = [{ lotNo: "PL-1", runOrder: 1, approvedByMd: true }], lotOf: (o: HtOrderIn, i: number) => string = () => "PL-1", counts = Object.fromEntries(orders.map((o) => [o.cable!, 30]))) =>
   planHt({ input: { pulledAt: "x", orders } as HtInput, lots, orders: orders.map((o, i) => ({ prodOrder: o.prodOrder, lotNo: lotOf(o, i), runOrderInLot: i })), counts, d0: "2026-12-12", days: 60 });
 
-describe("I: the plan", () => {
-  // Small enough that Sioplass-01 is never full, so no core goes to Kharagpur (that waits for J5).
+describe("J: the plan", () => {
+  // Small enough that Sioplass-01 is never full.
   const p = run([order("A", C11, 3), order("B", C11, 1.5)]);
-  it("plans the full series, conductor to outer sheath (I1)", () => {
+  it("plans the full series, conductor to outer sheath (B10)", () => {
     expect(new Set(p.rows.map((r) => r.stage))).toEqual(new Set(["CONDUCTOR", "INSULATION", "TAPING", "LAYING", "INNER", "ARMOURING", "FINISH"]));
     expect(p.orders.every((o) => o.outerEnd)).toBe(true);
     expect(p.held).toEqual([]);
   });
-  it("I2: per order and stage, the cumulative plan never passes what the stage before finished by the day before", () => {
+  it("J2: per order and stage, the cumulative plan never passes what the stage before finished by the day before", () => {
     const chain: HtStage[] = ["CONDUCTOR", "INSULATION", "TAPING", "LAYING", "INNER", "ARMOURING", "FINISH"];
     const core = new Set(["CONDUCTOR", "INSULATION", "TAPING"]);
     for (const o of ["A", "B"])
@@ -153,56 +142,78 @@ describe("I: the plan", () => {
         for (let d = 0; d < 60; d++) expect(cum(chain[i], d)).toBeLessThanOrEqual(cum(chain[i - 1], d - 1) + 1e-6);
       }
   });
-  it("I4: no machine works more than one day a day; plan = km / rule rate", () => {
+  it("J1: no machine works more than one day a day; plan = km / rule rate", () => {
     for (const [, rs] of Map.groupBy(p.rows, (r) => `${r.machine}|${r.d}`)) expect(rs.reduce((s, r) => s + r.share, 0)).toBeLessThanOrEqual(1.002);
     for (const r of p.rows.filter((r) => r.rate)) expect(r.share).toBeCloseTo(r.qty / r.rate!, 2);
   });
-  it("I3: the second choice only on a day the first is full", () => {
+  it("J1: the second choice only on a day the first is full; J4: Kharagpur-line core is taken as available", () => {
     const big = run([order("A", C11, 6), order("B", C11, 4)]);
     expect(big.rows.some((r) => r.machine === "Sioplas 3 (KGP)")).toBe(true);
     for (const r of big.rows.filter((r) => r.machine === "Sioplas 3 (KGP)")) {
       const first = big.rows.filter((x) => x.machine === "Sioplass-01" && x.d === r.d).reduce((s, x) => s + x.share, 0);
       expect(first).toBeGreaterThan(0.99);
+      expect(r.labels).toContain("Kharagpur line · K3 to confirm");
     }
+    expect(big.orders.every((o) => o.outerEnd)).toBe(true);
   });
-  it("H1: an extruder doing inner sheath on a day does no outer sheath that day", () => {
+  it("H2: an extruder doing inner sheath on a day does no outer sheath that day", () => {
     for (const [, rs] of Map.groupBy(p.rows.filter((r) => /Extruder/.test(r.machine)), (r) => `${r.machine}|${r.d}`)) expect(new Set(rs.map((r) => r.stage)).size).toBe(1);
   });
-  it("I6: only lots ticked Approved by MD, unless the MD said to include others", () => {
+  it("A5: only lots ticked Approved by MD, unless the MD said to include others", () => {
     const lots = [{ lotNo: "PL-1", runOrder: 1, approvedByMd: false }];
-    expect(run([order("A", C11, 6)], lots).rows).toEqual([]);
-    expect(planHt({ input: { pulledAt: "x", orders: [order("A", C11, 6)] }, lots, orders: [{ prodOrder: "A", lotNo: "PL-1", runOrderInLot: 1 }], counts: { [C11]: 30 }, allLots: true, d0: "2026-12-12", days: 60 }).rows.length).toBeGreaterThan(0);
+    expect(run([order("A", C11, 3)], lots).rows).toEqual([]);
+    expect(planHt({ input: { pulledAt: "x", orders: [order("A", C11, 3)] }, lots, orders: [{ prodOrder: "A", lotNo: "PL-1", runOrderInLot: 1 }], counts: { [C11]: 30 }, allLots: true, d0: "2026-12-12", days: 60 }).rows.length).toBeGreaterThan(0);
   });
-  it("I5: an earlier lot's order gets the machine first", () => {
-    const q = run([order("A", C11, 6), order("B", C11, 6)], [{ lotNo: "PL-1", runOrder: 2, approvedByMd: true }, { lotNo: "PL-2", runOrder: 1, approvedByMd: true }], (o) => (o.prodOrder === "A" ? "PL-1" : "PL-2"));
+  it("lot order: an earlier lot's order gets the machine first", () => {
+    const q = run([order("A", C11, 3), order("B", C11, 3)], [{ lotNo: "PL-1", runOrder: 2, approvedByMd: true }, { lotNo: "PL-2", runOrder: 1, approvedByMd: true }], (o) => (o.prodOrder === "A" ? "PL-1" : "PL-2"));
     expect(q.rows.find((r) => r.stage === "CONDUCTOR")!.prodOrder).toBe("B");
   });
-  it("C5: armouring keeps its size while cable of it is ready or coming, then changes", () => {
-    const wire = { ARMOURING: ["STEEL WIRE 1.60 MM (N)"] };
-    const q = run([order("A", C11, 3, { CONDUCTOR: 3, INSULATION: 3, TAPING: 3, LAYING: 3, INNER: 3 }), order("W", C11, 3, { CONDUCTOR: 3, INSULATION: 3, TAPING: 3, LAYING: 3, INNER: 3 }, wire), order("B", C11, 2)]);
+  it("I2: armouring keeps its size while cable of it is ready or coming, then changes", () => {
+    const ready = { CONDUCTOR: 3, INSULATION: 3, TAPING: 3, LAYING: 3, INNER: 3 };
+    const q = run([order("A", C11, 3, ready), order("W", C11, 3, ready, { arm: ["STEEL WIRE 1.60 MM (N)"] }), order("B", C11, 2)]);
     const arm = q.rows.filter((r) => r.stage === "ARMOURING" && r.machine === "Armouring No-1");
-    const seq = arm.map((r) => r.prodOrder).filter((x, i, a) => x !== a[i - 1]);
-    // A (strip) then B (strip, still coming) before the wire order W, although W's cable was ready first.
-    expect(seq).toEqual(["A", "B", "W"]);
+    expect(arm.map((r) => r.prodOrder).filter((x, i, a) => x !== a[i - 1])).toEqual(["A", "B", "W"]);
     expect(arm.filter((r) => r.labels.some((l) => l.startsWith("Size change"))).map((r) => r.prodOrder)).toEqual(["W"]);
   });
-  it("E5: Sioplas 4 (KGP) halts a day on a change between 33 kV and 11 kV; E3 / J5: its core reaches Poly Park after days to confirm", () => {
-    const c33 = "3 CORE X 150 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV";
-    const c11 = "3 CORE X 630 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV";
-    const q = run([order("A", c33, 2, { CONDUCTOR: 2 }), order("B", c11, 2, { CONDUCTOR: 2 })]);
-    expect(q.rows.some((r) => r.machine === "Sioplas 4 (KGP)" && r.labels.includes("Halt · kV change (E5)"))).toBe(true);
-    expect(q.rows.some((r) => r.stage === "TAPING")).toBe(false);
-    expect(q.held.filter((h) => h.stage === "TAPING").map((h) => h.code)).toEqual(["J5", "J5"]);
+  it("E4: Sioplas 4 (KGP) halts a day on a change between 33 kV and 11 kV", () => {
+    const q = run([order("A", C(150, 33), 2, { CONDUCTOR: 2 }), order("B", C(630), 2, { CONDUCTOR: 2 })]);
+    expect(q.rows.some((r) => r.machine === "Sioplas 4 (KGP)" && r.labels.includes("Halt · kV change (E4)"))).toBe(true);
   });
-  it("I7: a stage with a machine or rate to confirm is not planned, and what waits on it says so", () => {
-    const q = run([order("A", "3 CORE X 400 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV", 2)]);
+  it("E2 + J4: Kharagpur HOD up to core – conductor and insulation not planned, taping starts on core taken as available", () => {
+    const q = run([order("K", C11, 2, {}, { hod: "MUKESH SHARMA" })]);
+    expect(q.rows.some((r) => r.stage === "CONDUCTOR" || r.stage === "INSULATION")).toBe(false);
+    expect(q.rows.find((r) => r.stage === "TAPING")!).toMatchObject({ d: 0, feed: "Core · Kharagpur (E2)" });
+    expect(q.orders[0].core).toBe("Kharagpur (HOD MUKESH SHARMA)");
+    expect(q.orders[0].outerEnd).not.toBeNull();
+  });
+  it("E5: a long-run line finishes the ready core of its run group, then changes with half a day", () => {
+    const gen = "185 SQ. MM. COMPACT CONDUCTOR - GENERAL";
+    const is = "185 SQ. MM. COMPACT CONDUCTOR - IS";
+    const q = run([order("G1", C11, 1, { CONDUCTOR: 1 }, { cond: gen }), order("I1", C11, 1, { CONDUCTOR: 1 }, { cond: is }), order("G2", C11, 1, { CONDUCTOR: 1 }, { cond: gen })]);
+    const ins = q.rows.filter((r) => r.machine === "Sioplass-01");
+    // G1 and G2 (same group) before I1, though I1 comes before G2 in lot order; then one change of ½ day.
+    expect(ins.filter((r) => r.prodOrder !== "–").map((r) => r.prodOrder).filter((x, i, a) => x !== a[i - 1])).toEqual(["G1", "G2", "I1"]);
+    const change = ins.filter((r) => r.labels.some((l) => l.startsWith("Run change")));
+    expect(change.map((r) => r.share)).toEqual([0.5]);
+    expect(change[0].labels[0]).toContain("K4");
+  });
+  it("J5: every line says where its input comes from", () => {
+    expect(p.rows.every((r) => r.feed.length > 1)).toBe(true);
+    expect(p.rows.find((r) => r.stage === "CONDUCTOR")!.feed).toBe("Aluminium rod · store");
+    expect(p.rows.find((r) => r.stage === "INSULATION")!.feed).toBe("Conductor · MST-2 · 2026-12-12");
+  });
+  it("a stage with a rate to confirm is not planned, and what waits on it says so", () => {
+    const q = run([order("A", C(400, 33), 2)]);
     expect(q.rows.some((r) => r.stage === "CONDUCTOR")).toBe(false);
-    expect(q.held.find((h) => h.stage === "CONDUCTOR")!.code).toBe("J4");
+    expect(q.held.find((h) => h.stage === "CONDUCTOR")!.code).toBe("Q1");
     expect(q.held.find((h) => h.stage === "FINISH")!.text).toMatch(/^Waits for Conductor/);
   });
-  it("Q5: no wire / strip count = armouring not planned", () => {
+  it("B6 / K1: aluminium armour without a size is not armoured until the IS size is confirmed", () => {
+    const q = run([order("A", "1 CORE X 630 SQ. MM. AL/ARM (XLPE) - 33 KV", 2, { CONDUCTOR: 2, INSULATION: 2, TAPING: 2, INNER: 2 }, { arm: ["Aluminium Wire Rod"] })]);
+    expect(q.held.find((h) => h.stage === "ARMOURING")!.code).toBe("K1");
+  });
+  it("B5: no wire / strip count = armouring not planned", () => {
     const q = run([order("A", C11, 2)], undefined, undefined, {});
-    expect(q.rows.some((r) => r.stage === "ARMOURING")).toBe(false);
     expect(q.held.find((h) => h.stage === "ARMOURING")!.code).toBe("Q5");
   });
 });
