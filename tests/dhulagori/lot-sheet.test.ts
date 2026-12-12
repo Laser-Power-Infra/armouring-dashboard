@@ -28,3 +28,11 @@ describe("A5: Club & Run working sheet", () => {
     expect(r.skipped).toEqual(["Row 5: PL-01 without a P126Y production order", "Row 6: P126Y-00012 is in a lot already", 'Row 7: PL-09 is not on the "Lots (Armour-wise)" tab']);
   });
 });
+
+describe("A5: a large order split over lots (B9)", () => {
+  it("plans the order with its first lot and lists the other parts", () => {
+    const r = parseLotSheet([lotRow("PL-07", false), lotRow("PL-08", false)], [["PL-07", "P126Y-01037 (part 1)"], ["PL-08", "P126Y-01037 (part 2)"]], "P126Y");
+    expect(r.orders).toEqual([{ prodOrder: "P126Y-01037", lotNo: "PL-07", runOrderInLot: 1 }]);
+    expect(r.skipped).toEqual(["P126Y-01037 (part 2) in PL-08: planned with its first lot"]);
+  });
+});

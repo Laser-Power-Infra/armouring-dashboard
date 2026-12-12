@@ -6,6 +6,16 @@ import type { Check, Profile } from "./insight.ts";
 export const PP_RULESET = "ruleset:Poly Park Club & Run";
 /** Settings key: wire / strip count per armoured cable item, filled by the MD (PCR-I-01..03). */
 export const PP_COUNTS = "pp_strip_wire_counts";
+/** Item names are matched without regard to spacing or case ("AL/ARM WIRE" = "AL/ARM  WIRE"). */
+export const countKey = (cable: string | null | undefined) => (cable ?? "").replace(/\s+/g, " ").trim().toUpperCase();
+/** The wire / strip count of a cable item (B5), or null. */
+export function countOf(counts: Record<string, number>, cable: string | null | undefined): number | null {
+  if (!cable) return null;
+  if (counts[cable] !== undefined) return counts[cable];
+  const k = countKey(cable);
+  for (const [c, n] of Object.entries(counts)) if (countKey(c) === k) return n;
+  return null;
+}
 /** Lot size limits in km of armouring left (PCR-E-03, PCR-E-04). LT km count inside them (PCR-F-03). */
 export const PP_LOT_KM = { wire: 20, strip: 30 };
 export const COUNT_MAX = 84;

@@ -86,3 +86,13 @@ describe("Poly Park armouring machine", () => {
     expect(lotMachine(["Armouring No-1", "Armouring No-1"])).toBe("Armouring No-1");
   });
 });
+
+describe("Strip-Wire Count lookup", () => {
+  it("matches an item regardless of spacing and case", async () => {
+    const { countOf } = await import("../../lib/club/polypark");
+    const counts = { "3 CORE X 95 SQ. MM. AL/ARM WIRE (XLPE) - 33 KV": 47 };
+    expect(countOf(counts, "3 CORE X 95 SQ. MM. AL/ARM  WIRE (XLPE) - 33 KV")).toBe(47);
+    expect(countOf(counts, "3 core x 95 sq. mm. al/arm wire (xlpe) - 33 kv")).toBe(47);
+    expect(countOf(counts, "3 CORE X 95 SQ. MM. AL/ARM - STRIP (XLPE) - 33 KV")).toBeNull();
+  });
+});

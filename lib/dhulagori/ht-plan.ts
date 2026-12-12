@@ -7,13 +7,15 @@
 import type { PrismaClient } from "../generated/prisma/client.ts";
 import { addDays } from "../cards/calendar.ts";
 import { doneOf, lineKey, stageOf, type Clone } from "../cards/clone.ts";
-import { parseArmour, type Armour } from "../club/polypark.ts";
+import { countOf, parseArmour, type Armour } from "../club/polypark.ts";
 import { PP_SERIES } from "./club-sync.ts";
 import type { CoreTransfer } from "./kgp-transfers.ts";
 import { conductorTaped, coresOf, HOLD, isOfItem, HOLD_TEXT, HT_RULES, HT_STAGES, htRoutes, kgpHod, kvOf, sqmmOf, STAGE_LABEL, unitOf, CORE_STAGES, type HtItem, type HtStage, type Route } from "./ht-rules.ts";
 
 /** Settings key of the HT plan input, stored by the Poly Park sync from a fresh SFG read (A2). */
 export const PP_HT_INPUT = "pp_ht_input";
+/** The orders already under production, planned ahead of the lots (Puja, 12-Dec-26): shown as this "lot". */
+export const ONGOING_LOT = "Under production";
 /** Settings key: the MD said to plan lots not ticked "Approved by MD" too. Off unless set. */
 export const PP_HT_ALL_LOTS = "pp_ht_all_lots";
 
@@ -128,12 +130,21 @@ const partyText = (p: string | null) => (/LASER POWER/i.test(p ?? "") ? `${p} ·
 export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[]; counts: Record<string, number>; allLots?: boolean; d0: string; days?: number;
   /** Kharagpur HT core sent to Poly Park per core item (ERP STOCK TRANSFER); without it Kharagpur core is taken as available (J4). */
   transfers?: Record<string, CoreTransfer> | null;
+  /** Plan the orders already under production first, ahead of the lots (Puja, 12-Dec-26). */
+  ongoing?: boolean;
 }): HtPlan {
   const days = p.days ?? 120;
   const lots = new Map(p.lots.filter((l) => p.allLots || l.approvedByMd).map((l) => [l.lotNo, l]));
   const byNo = new Map(p.input.orders.map((o) => [o.prodOrder, o]));
-  const metas = p.orders
-    .filter((m) => m.lotNo && lots.has(m.lotNo))
+  const inLot = p.orders.filter((m) => m.lotNo && lots.has(m.lotNo));
+  // Under production (Puja, 12-Dec-26): approved in ERP, some stage done, outer sheath not complete, in no planned lot.
+  // They run first, the furthest stage first so that they finish, then by production order.
+  const reached = (o: HtOrderIn) => Math.max(-1, ...o.lines.filter((l) => l.done > 0).map((l) => HT_STAGES.indexOf(l.stage)));
+  const finished = (o: HtOrderIn) => o.lines.some((l) => l.stage === "FINISH" && l.net > 0 && l.net - l.done < LEFTOVER * l.net);
+  const taken = new Set(inLot.map((m) => m.prodOrder));
+  const ongoing = p.ongoing ? p.input.orders.filter((o) => o.approved && !taken.has(o.prodOrder) && reached(o) >= 0 && !finished(o)).sort((a, b) => reached(b) - reached(a) || (a.prodOrder < b.prodOrder ? -1 : 1)) : [];
+  if (ongoing.length) lots.set(ONGOING_LOT, { lotNo: ONGOING_LOT, runOrder: -Infinity, approvedByMd: true });
+  const metas = [...ongoing.map((o, i) => ({ prodOrder: o.prodOrder, lotNo: ONGOING_LOT, runOrderInLot: i + 1 })), ...inLot]
     .sort((a, b) => lots.get(a.lotNo!)!.runOrder - lots.get(b.lotNo!)!.runOrder || (a.runOrderInLot ?? 1e9) - (b.runOrderInLot ?? 1e9) || (a.prodOrder < b.prodOrder ? -1 : 1));
   const notPlanned: NotPlanned[] = metas.flatMap((m) => {
     const o = byNo.get(m.prodOrder);
@@ -151,7 +162,7 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
     const cores = coresOf(inp.cable);
     const item: HtItem = {
       cable: inp.cable, kv: kvOf(inp.cable), sqmm: sqmmOf(inp.cable), cores,
-      bom: Object.fromEntries(inp.lines.map((l) => [l.stage, l.bom])), armour, armourMaterial: material, count: p.counts[inp.cable ?? ""] ?? null,
+      bom: Object.fromEntries(inp.lines.map((l) => [l.stage, l.bom])), armour, armourMaterial: material, count: countOf(p.counts, inp.cable),
     };
     // E2: a Kharagpur HOD up to core = conductor and insulation are not planned here; the plan starts at taping (J4).
     const hod = [lines.get("CONDUCTOR")?.hod, lines.get("INSULATION")?.hod].find((h) => kgpHod(h)) ?? null;

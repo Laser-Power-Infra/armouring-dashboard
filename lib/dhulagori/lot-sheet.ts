@@ -13,6 +13,8 @@ export type SheetLots = { readAt: string | null; lots: PlanLot[]; orders: PlanMe
 const S = HT_RULES.lotSheet;
 const cell = (v: unknown) => String(v ?? "").trim();
 const LOT = /^PL-?\s*(\d+)$/i;
+/** "P126Y-01037 (part 2)": a part of an order split over lots (B9). */
+const PART = /\s*\(part\s*\d+\)\s*$/i;
 /** Column K, counted from A. */
 const APPROVED_COL = S.approvedColumn.toUpperCase().charCodeAt(0) - 65;
 const ticked = (v: unknown) => v === true || /^(TRUE|YES|Y|APPROVED|✓|✔|☑)$/i.test(cell(v));
@@ -43,9 +45,11 @@ export function parseLotSheet(lotRows: unknown[][], orderRows: unknown[][], seri
   orderRows.forEach((r, i) => {
     const l = lotOf(r);
     if (!l) return;
-    const po = r.map(cell).find((v) => order.test(v));
-    if (!po) return void skipped.push(`Row ${i + 1}: ${l.lotNo} without a ${series} production order`);
-    if (seen.has(po.toUpperCase())) return void skipped.push(`Row ${i + 1}: ${po} is in a lot already`);
+    const raw = r.map(cell).find((v) => order.test(v.replace(PART, "")));
+    if (!raw) return void skipped.push(`Row ${i + 1}: ${l.lotNo} without a ${series} production order`);
+    const po = raw.replace(PART, "");
+    // B9: a large order split over lots ("P126Y-01037 (part 2)") is planned with its first lot; the other parts are listed.
+    if (seen.has(po.toUpperCase())) return void skipped.push(PART.test(raw) ? `${raw} in ${l.lotNo}: planned with its first lot` : `Row ${i + 1}: ${po} is in a lot already`);
     seen.add(po.toUpperCase());
     const n = (inLot.get(l.lotNo) ?? 0) + 1;
     inLot.set(l.lotNo, n);

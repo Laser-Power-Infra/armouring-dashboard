@@ -164,6 +164,15 @@ describe("J: the plan", () => {
     expect(run([order("A", C11, 3)], lots).rows).toEqual([]);
     expect(planHt({ input: { pulledAt: "x", orders: [order("A", C11, 3)] }, lots, orders: [{ prodOrder: "A", lotNo: "PL-1", runOrderInLot: 1 }], counts: { [C11]: 30 }, allLots: true, d0: "2026-12-12", days: 60 }).rows.length).toBeGreaterThan(0);
   });
+  it("under production (Puja 12-Dec-26): started orders run first, furthest stage first; not started and finished ones wait for a lot", () => {
+    const ready = { CONDUCTOR: 2, INSULATION: 2, TAPING: 2, LAYING: 2, INNER: 2 };
+    const orders = [order("N", C11, 2), order("C", C11, 2, { CONDUCTOR: 1 }), order("A", C11, 2, ready), order("F", C11, 2, { ...ready, ARMOURING: 2, FINISH: 2 })];
+    const q = planHt({ input: { pulledAt: "x", orders }, lots: [], orders: [], counts: { [C11]: 30 }, d0: "2026-12-12", days: 60, ongoing: true });
+    expect(q.orders.map((o) => `${o.prodOrder} ${o.lotNo}`)).toEqual(["A Under production", "C Under production"]);
+    expect(q.rows.find((r) => r.stage === "ARMOURING")).toMatchObject({ prodOrder: "A", d: 0 });
+    expect(q.orders.every((o) => o.outerEnd)).toBe(true);
+    expect(planHt({ input: { pulledAt: "x", orders }, lots: [], orders: [], counts: {}, d0: "2026-12-12", days: 5 }).rows).toEqual([]);
+  });
   it("lot order: an earlier lot's order gets the machine first", () => {
     const q = run([order("A", C11, 3), order("B", C11, 3)], [{ lotNo: "PL-1", runOrder: 2, approvedByMd: true }, { lotNo: "PL-2", runOrder: 1, approvedByMd: true }], (o) => (o.prodOrder === "A" ? "PL-1" : "PL-2"));
     expect(q.rows.find((r) => r.stage === "CONDUCTOR")!.prodOrder).toBe("B");
