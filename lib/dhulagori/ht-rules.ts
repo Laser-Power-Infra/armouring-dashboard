@@ -23,9 +23,10 @@ export const CORE_STAGES = new Set<HtStage>(["CONDUCTOR", "INSULATION", "TAPING"
 export const unitOf = (s: HtStage) => (CORE_STAGES.has(s) ? "core km" : "cable km");
 
 /** Codes of what cannot be planned. K… = the MD's own to-confirm points; Q… = a value the rules or SFG do not give. */
-export const HOLD = { K1: "K1", K2: "K2", K3: "K3", K4: "K4", K6: "K6", K8: "K8", noRate: "Q1", noMachine: "Q2", noData: "Q3", count: "Q5" } as const;
+export const HOLD = { B6: "B6", K1: "K1", K2: "K2", K3: "K3", K5: "K5", K7: "K7", noRate: "Q1", noMachine: "Q2", noData: "Q3", count: "Q5" } as const;
 export const HOLD_TEXT: Record<string, string> = {
   ...Object.fromEntries(rules.toConfirm.map(([c, t]) => [c, t])),
+  B6: "Aluminium armour size and count come from the IS (B6): the diameter under armour (B6b) and the armour for it (B6c) need the IS construction tables, not loaded in the app yet.",
   Q1: "Rate to confirm: the rules give no rate, or two different rates, for this item on this machine.",
   Q2: "Machine to confirm: no machine rule covers this item.",
   Q3: "Not in SFG: the item name or BOM does not give what the rule needs.",
@@ -105,6 +106,12 @@ export function tapingOf(bom: string[]): Taping | null {
   return null;
 }
 
+/** B6a: the IS and Part of an item, by backward mapping from the FG item name (XLPE … 33 KV → IS 7098 Part 2). null = not mapped. */
+export function isOfItem(cable: string | null) {
+  const kv = kvOf(cable);
+  return /XLPE/i.test(cable ?? "") && kv !== null && kv >= 3.3 && kv <= 33 ? "IS 7098 Part 2" : null;
+}
+
 /** C6 "taping over the conductor (from BOM)": a tape line in the conductor-stage BOM. */
 export const conductorTaped = (bom: string[]) => bom.some((b) => /TAPE/i.test(b));
 /** E2: a Kharagpur HOD (Mukesh Sharma, Kamalesh Sharma) up to core. */
@@ -173,7 +180,7 @@ const layingRoute = (it: HtItem): Route => {
   return route("LAYING", rules.laying, size ? [size] : []);
 };
 
-/** H3. Pressure inner sheath cannot be recognised yet (K6), so its rule is not applied. */
+/** H3. Pressure inner sheath cannot be recognised yet (K5), so its rule is not applied. */
 const innerRoute = (it: HtItem): Route =>
   it.sqmm === null ? { stage: "INNER", classes: [], rule: "H3", choices: [], hold: hold(HOLD.noData, "Size not in the item name.") } : route("INNER", rules.inner, [it.sqmm <= 185 ? "LE185" : "GT185"]);
 

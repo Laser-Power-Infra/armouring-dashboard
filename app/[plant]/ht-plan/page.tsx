@@ -63,7 +63,14 @@ export default async function HtPlanPage({ params, searchParams }: { params: Pro
           <p>{HT_RULESET}. Poly Park HT power cable orders, planned day by day from conductor to outer sheath on the MD&apos;s rule rates. A machine or rate the rules do not give is never guessed: the stage is not planned and is listed under To confirm.</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>Stage balances and BOM: the SFG dashboard, read fresh by the Poly Park sync{d.pulledAt ? ` (data of ${d.pulledAt})` : " (not read yet)"}. Never Grid.</li>
-            <li>Orders: {lotsText}, in lot order; the armour size campaign first on the armouring machines (I2). Lots are read from the app&apos;s Club &amp; Run until the working sheet of rule A5 is connected.</li>
+            <li>
+              Orders: {lotsText}, in lot order; the armour size campaign first on the armouring machines (I2).{" "}
+              {d.source.kind === "sheet"
+                ? `Lots: the Club & Run working sheet (A5), read ${d.source.readAt?.slice(0, 16).replace("T", " ")} UTC.`
+                : "Lots: the app's Club & Run, until the Club & Run working sheet (A5) has been read."}
+              {d.source.error && ` Last sheet read failed (${d.source.lastTry?.slice(0, 16).replace("T", " ")} UTC): ${d.source.error} – share the sheet read-only with the app's Google service account.`}
+              {d.source.skipped.length > 0 && ` ${d.source.skipped.length} sheet rows not taken: ${d.source.skipped.slice(0, 3).join("; ")}${d.source.skipped.length > 3 ? " …" : ""}.`}
+            </li>
             <li>Core made at Kharagpur (HOD Mukesh Sharma / Kamalesh Sharma up to core): conductor and insulation not planned here; the plan starts at taping and the core is taken as available (E2, J4).</li>
             <li>CCV Line, Sioplass-01, Sioplass Line 2 run long runs by run group with a ½ day change (E5). Wire / strip count: the Strip-Wire Count tab (B5).</li>
             <li>Every calendar day is a working day, as on the Kharagpur cards.</li>
@@ -78,7 +85,7 @@ export default async function HtPlanPage({ params, searchParams }: { params: Pro
       )}
       {p && p.lots.length === 0 && view !== "rules" && (
         <Panel title="No lot to plan">
-          <p className="text-body">{d.allLots ? "Club & Run has no Poly Park lot with orders yet." : `No lot is ticked "Approved by MD" on Club & Run (${d.lots.total} lots). Only the MD ticks a lot (B6); the plan follows.`}</p>
+          <p className="text-body">{d.allLots ? "Club & Run has no Poly Park lot with orders yet." : `No lot is ticked "Approved by MD" (column K, A5) – ${d.lots.total} lots. Only the MD ticks a lot; the plan follows.`}</p>
         </Panel>
       )}
       {p && view === "plan" && (

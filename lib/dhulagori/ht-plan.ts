@@ -9,7 +9,7 @@ import { addDays } from "../cards/calendar.ts";
 import { doneOf, lineKey, stageOf, type Clone } from "../cards/clone.ts";
 import { parseArmour, type Armour } from "../club/polypark.ts";
 import { PP_SERIES } from "./club-sync.ts";
-import { conductorTaped, coresOf, HOLD, HOLD_TEXT, HT_RULES, HT_STAGES, htRoutes, kgpHod, kvOf, sqmmOf, STAGE_LABEL, unitOf, CORE_STAGES, type HtItem, type HtStage, type Route } from "./ht-rules.ts";
+import { conductorTaped, coresOf, HOLD, isOfItem, HOLD_TEXT, HT_RULES, HT_STAGES, htRoutes, kgpHod, kvOf, sqmmOf, STAGE_LABEL, unitOf, CORE_STAGES, type HtItem, type HtStage, type Route } from "./ht-rules.ts";
 
 /** Settings key of the HT plan input, stored by the Poly Park sync from a fresh SFG read (A2). */
 export const PP_HT_INPUT = "pp_ht_input";
@@ -91,7 +91,7 @@ export type HtOrderView = {
   /** E2: "Kharagpur (HOD …)" when the core is made at Kharagpur and not planned here. */
   core: string; routes: Route[]; outerEnd: string | null;
 };
-/** An order of a planned lot that is not planned at all: not an HT power cable order in SFG (K8), or not approved in ERP. */
+/** An order of a planned lot that is not planned at all: not an HT power cable order in SFG (LT / AB rules parked, K7), or not approved in ERP. */
 export type NotPlanned = PlanMeta & { code: string; text: string };
 export type HtPlan = { d0: string; days: number; pulledAt: string; lots: string[]; rows: HtRow[]; held: HtHeld[]; orders: HtOrderView[]; notPlanned: NotPlanned[] };
 
@@ -107,8 +107,8 @@ const ARM_ORDER = ["Armouring No-1", "Armouring No-4", "Armouring No-6", "Multis
 const EXTRUDER_STAGES = new Set<HtStage>(["INNER", "FINISH"]);
 /** D9: the MST-1 jobs that come first (61 strands, HT 37–61). */
 const MST1_FIRST = (r: Route | null) => !!r?.classes.some((c) => c === "S61" || c === "HT_37_61");
-/** B8 / K2: the project of a Laser Power & Infra row comes from the consignee, whose ERP field is to confirm. */
-const partyText = (p: string | null) => (/LASER POWER/i.test(p ?? "") ? `${p} · project: consignee field to confirm (K2)` : (p ?? ""));
+/** B8 / K1: the project of a Laser Power & Infra row comes from the consignee, whose ERP field is to confirm. */
+const partyText = (p: string | null) => (/LASER POWER/i.test(p ?? "") ? `${p} · project: consignee field to confirm (K1)` : (p ?? ""));
 
 /**
  * The plan. `counts` = the wire / strip count per cable name (Strip-Wire Count tab, B5). Orders are taken from the lots
@@ -123,7 +123,7 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
     .sort((a, b) => lots.get(a.lotNo!)!.runOrder - lots.get(b.lotNo!)!.runOrder || (a.runOrderInLot ?? 1e9) - (b.runOrderInLot ?? 1e9) || (a.prodOrder < b.prodOrder ? -1 : 1));
   const notPlanned: NotPlanned[] = metas.flatMap((m) => {
     const o = byNo.get(m.prodOrder);
-    if (!o) return [{ ...m, code: HOLD.K8, text: `Not an open HT power cable order in SFG. ${HOLD_TEXT.K8}` }];
+    if (!o) return [{ ...m, code: HOLD.K7, text: `Not an open HT power cable order in SFG. ${HOLD_TEXT.K7}` }];
     return o.approved ? [] : [{ ...m, code: "A1", text: "Not approved in ERP: goes into no lot." }];
   });
 
@@ -171,9 +171,9 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
     if (o.view.cores === null) for (const s of o.chain) holdOf.set(holdKey(o, s), { code: HOLD.noData, text: `${HOLD_TEXT[HOLD.noData]} Cores not in the item name.` });
     for (const x of o.st.values()) {
       if (x.route?.hold) holdOf.set(holdKey(o, x.stage), x.route.hold);
-      // B1 / I2: lots and the size campaign go by armour size; aluminium armour size is to come from the IS (B6, K1).
+      // B1 / I2: lots and the size campaign go by armour size; aluminium armour size comes from the IS (B6).
       else if (x.stage === "ARMOURING" && !o.armKey)
-        holdOf.set(holdKey(o, x.stage), o.item.armour?.aluminium ? { code: HOLD.K1, text: `${HOLD_TEXT.K1} BOM: ${o.item.armourMaterial ?? "–"}.` } : { code: HOLD.noData, text: `${HOLD_TEXT[HOLD.noData]} Armour size not in the armouring BOM.` });
+        holdOf.set(holdKey(o, x.stage), o.item.armour?.aluminium ? { code: HOLD.B6, text: `${HOLD_TEXT.B6} IS of the item (B6a): ${isOfItem(o.inp.cable) ?? "not mapped from the item name"}. BOM: ${o.item.armourMaterial ?? "–"}.` } : { code: HOLD.noData, text: `${HOLD_TEXT[HOLD.noData]} Armour size not in the armouring BOM.` });
     }
   }
   const held_ = (o: O, s: HtStage) => holdOf.has(holdKey(o, s));
@@ -253,7 +253,7 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
     }
 
     // E5: each long-run line keeps its run group while that group has ready core; then the next group with ready core –
-    // the same kV first (E5a), then lot order (E5f, K5) – with a change of half a day (E5e). Never idle waiting (E5g).
+    // the same kV first (E5a), then lot order (E5f, K4) – with a change of half a day (E5e). Never idle waiting (E5g).
     for (const line of LONG_LINES) {
       const mine = os.filter((o) => {
         const x = o.st.get("INSULATION");
@@ -264,7 +264,7 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
       const kv = cur ? cur.split(" · ")[0] : null;
       const next = mine.find((o) => kv && o.group!.startsWith(`${kv} ·`)) ?? mine[0];
       if (!next) continue;
-      if (cur) fixed(line, Math.min(LONG.changeDays, cap(line)), `${cur} → ${next.group}`, LONG.changeToConfirm.includes(line) ? "Run change ½ day (E5e) · change time to confirm (K4)" : "Run change ½ day (E5e)");
+      if (cur) fixed(line, Math.min(LONG.changeDays, cap(line)), `${cur} → ${next.group}`, LONG.changeToConfirm.includes(line) ? "Run change ½ day (E5e) · change time to confirm (K3)" : "Run change ½ day (E5e)");
       runGroup.set(line, next.group!);
     }
 
@@ -291,7 +291,7 @@ export function planHt(p: { input: HtInput; lots: PlanLot[]; orders: PlanMeta[];
           if (c.machine === "MST-1" && !MST1_FIRST(x.route) && mst1FirstOpen) continue; // D9: other ≥ 300 sq mm only when MST-1 is free
           if (LONG_LINES.has(c.machine) && runGroup.get(c.machine) !== o.group) break; // E5d: no run is broken; the job waits
           const labels: string[] = [];
-          if (KGP_LINES.has(c.machine)) labels.push("Kharagpur line · K3 to confirm");
+          if (KGP_LINES.has(c.machine)) labels.push("Kharagpur line · K2 to confirm");
           if (c.machine === KV_HALT && o.item.kv !== null) {
             const was = lastKv.get(c.machine);
             if (was !== undefined && was !== o.item.kv) {

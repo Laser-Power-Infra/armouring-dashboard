@@ -51,7 +51,7 @@ export const PP_LOT_TOLERANCE = 0.2;
  * The Poly Park check table before an order joins a lot, by the MD's rules of 12-Dec-26 (section B). Lots are made on
  * armour size and armouring machine only (B1): kV, XLPE / PVC and LT / HT are no lot condition, so the 8-Dec-26 checks
  * on MC series, small / big cable, insulation, conductor started and feed are not made. Aluminium armour has its
- * machines (B4); its size is to come from the IS standard (B6), which is to confirm (K1).
+ * machines (B4); its size and count come from the IS standard (B6), whose tables are not in the app yet.
  */
 export function ppChecks(o: Profile, lot: Profile[]): Check[] {
   const x = o.pp!;
@@ -73,8 +73,8 @@ export function ppChecks(o: Profile, lot: Profile[]): Check[] {
   const size = same("B1", "Armour size (ERP BOM): one per lot, strip and wire apart", (p) => (p.pp?.armour?.size && p.pp.armour.kind !== "tape" ? armourText(p.pp.armour) : null));
   return [
     // Strip and wire, and two sizes, are never together: the whole armour text must match. A size missing from the BOM fails;
-    // aluminium armour gets its size from the IS standard (B6), to confirm (K1).
-    a?.aluminium && !a.size ? { ...size, order: `${armourText(a)} – size from the IS standard, to confirm (K1)` } : size,
+    // aluminium armour gets its size from the IS standard (B6): IS construction tables not in the app yet.
+    a?.aluminium && !a.size ? { ...size, order: `${armourText(a)} – size from the IS standard (B6), IS tables not in the app yet` } : size,
     {
       code: "B2",
       label: `Lot km to armour (limit ${limit} km ${a?.kind === "wire" ? "wire" : "strip"}, up to ${max} km with the tolerance)`,

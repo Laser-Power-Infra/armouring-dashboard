@@ -4,6 +4,8 @@ import { readSfg } from "../lib/cards/clone.ts";
 import { dbFor } from "../lib/db.ts";
 import { polyParkTables, syncPolyParkClub } from "../lib/dhulagori/club-sync.ts";
 import { htInputFromClone, storeHtInput } from "../lib/dhulagori/ht-plan.ts";
+import { syncLotSheet } from "../lib/dhulagori/lot-sheet.ts";
+import { PP_SERIES } from "../lib/dhulagori/club-sync.ts";
 import { latestConductorRules, polyParkConductorJobs, routeJobs, storeConductorJobs } from "../lib/dhulagori/conductor-rules.ts";
 
 for (const f of [".env.local", ".env"]) {
@@ -23,10 +25,12 @@ if (process.argv.includes("--dry")) {
   const jobs = polyParkConductorJobs(c);
   await storeConductorJobs(db, jobs, c.pulledAt);
   const routed = routeJobs(jobs, await latestConductorRules(db));
-  // HT cable plan input (MD rules 11-Dec-26, A4): the stage balances and BOMs of this fresh SFG read.
+  // HT cable plan input (MD rules 12-Dec-26, A2): the stage balances, HODs and BOMs of this fresh SFG read.
   const ht = htInputFromClone(c);
   await storeHtInput(db, ht);
   console.log({ htOrders: ht.orders.length });
+  // A5: the lots of the Club & Run working sheet (read only).
+  console.log({ lotSheet: await syncLotSheet(db, PP_SERIES) });
   console.log({ conductorJobs: jobs.length, byCode: Object.fromEntries([...Map.groupBy(routed, (j) => j.machine ?? j.code ?? "?")].map(([k, v]) => [k, v.length])) });
   await db.$disconnect();
 }

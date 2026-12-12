@@ -30,7 +30,7 @@ export const htRouteRows = (p: HtPlan): Row[] =>
     })),
   );
 
-const CODE_TONE = { tones: { K1: "warning", K2: "warning", K3: "warning", K4: "warning", K6: "warning", K8: "warning", A1: "neutral", Q1: "critical", Q2: "critical", Q3: "critical", Q5: "critical" } } as const;
+const CODE_TONE = { tones: { B6: "warning", K1: "warning", K2: "warning", K3: "warning", K5: "warning", K7: "warning", A1: "neutral", Q1: "critical", Q2: "critical", Q3: "critical", Q5: "critical" } } as const;
 
 export const HT_TABLES = {
   "dg-ht-plan": dg({

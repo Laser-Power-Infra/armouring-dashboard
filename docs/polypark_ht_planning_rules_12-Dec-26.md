@@ -7,7 +7,9 @@ A1. Plant: Poly Park (Dhulagarh). Orders = P1 series (P126Y-…). L4 series MCs 
 A2. Balances and BOM: SFG dashboard (laser-sfg.duckdns.org), ERP data only. Never Grid.
 A3. Done per stage = net order qty when "SFG_REQUIRED_AG_BAL TO PRD FG" <= 0, else getLineProdDone.
 A4. Finished quantity complete and under 1% left over = no balance production.
-A5. Lots: Club & Run working sheet, tabs "Lots (Armour-wise)" and "Lot Orders (Armour-wise)", PL-01 … PL-11.
+A5. Lots: Club & Run working sheet "Poly Park Production Lots – Club & Run Together (Draft, KGP rules)",
+    https://docs.google.com/spreadsheets/d/1Du_d_E0g6Pp0CJTzBaiqSjXaT2nj6PC2h54Almv4Qls
+    tabs "Lots (Armour-wise)" and "Lot Orders (Armour-wise)", PL-01 … PL-11. Read only; never write to it.
     Only the MD approves lots (column K). Claude / the app never ticks it.
 A6. Stages for HT: CONDUCTOR, (CONDUCTING TAPE), INSULATION, TAPING, LAYING (3 core only), INNER, ARMOURING, FINISH (= outer sheath).
 A7. Wire count of a conductor: from IS 8130 (up to 150 sq mm = 19, 185 to 300 = 37, 400 and above = 61).
@@ -18,9 +20,12 @@ B2. Lot size: wire armour 20 km, strip armour 30 km; 10–20% over or under allo
 B3. Armouring No-1: every strip, wire up to 2.5 mm, up to 48 strips/wires. Armouring No-4: up to 84, wire up to 4 mm.
 B4. Aluminium armour by count: 18 or less → Armouring No-6 (first) or Multistrand 6; 19 to 48 → Armouring No-1; above 48 → Armouring No-4.
 B5. Strip/wire count per item: "Strip-Wire Count" tab (row added only for a new item).
-B6. Aluminium armour (wire or strip): count and size are to come from the IS standard (MD, 12-Dec-26). Which IS and where the diameter under armour comes from: TO CONFIRM (see K).
+B6. Aluminium armour (wire or strip): count and size come from the IS standard (MD, 12-Dec-26):
+    a. Which IS and which Part: by backward mapping from the FG item name (insulation and kV in the name, e.g. "XLPE … 33 KV" → IS 7098 Part 2).
+    b. Diameter under armour: calculated from the item's IS specification (construction as per that IS).
+    c. Armour wire / strip size and number of wires / strips: from that IS for that diameter under armour.
 B7. Armour type from the BOM of the ARMOURING stage: "Aluminium Wire Rod" = aluminium wire armour (no wire size in BOM); "ALUMINIUM STRIP" / "Aluminium STRIP (OLD)" = aluminium strip armour; steel wire / steel strip with size as written.
-B8. Party Laser Power & Infra: show the project with the party. Project name comes from the CONSIGNEE (MD, 12-Dec-26). SFG has no consignee field: ERP field TO CONFIRM (see K).
+B8. Party Laser Power & Infra: show the project with the party. Project name comes from the CONSIGNEE (MD, 12-Dec-26). SFG has no consignee field: ERP field TO CONFIRM (see K1).
 B9. Large order 1037 (Laser, UHBVN RDSS Haryana, 72 km): split into lots of about 25 km.
 B10. Production cards are for the whole series, conductor to outer sheath, lots running serially in lot order. No armouring-only card.
 
@@ -116,23 +121,22 @@ J4. Kharagpur core: taken as available (arrival dates not given yet).
 J5. Show on the card: lot, production order, party (+ project for Laser), cable, stage/item, plan km, rate, feed source.
 
 ## K. To confirm with the MD (do not build final logic on these yet)
-K1. B6: which IS standard for aluminium armour count and size, and where the diameter under armour comes from (not in BOM).
-K2. B8: ERP field that holds the consignee (SFG has only PARTYREFNO, e.g. "N926Y-00014 (KESCO - RDSS - KANPUR)").
-K3. E2/E3: is the plant of the core decided only by the HOD in SFG (so the Poly Park plan never puts a job on Sioplas 3 / 4 KGP by itself)?
-K4. E5e: change time on Sioplass-01 and Sioplass Line 2 (CCV given as 10–12 hours).
-K5. E5f: "armouring needs first" – currently taken as lot order of the sheet.
-K6. H3: how to recognise pressure inner sheath (not in BOM).
-K7. Kharagpur core arrival dates at Poly Park.
-K8. LT / AB cable rules (insulation Extruder 24, 40, 23; PVC 3, 48, 58; AB laying SKIP 1600, DT-7) – parked by the MD.
+K1. B8: ERP field that holds the consignee (SFG has only PARTYREFNO, e.g. "N926Y-00014 (KESCO - RDSS - KANPUR)").
+K2. E2/E3: is the plant of the core decided only by the HOD in SFG (so the Poly Park plan never puts a job on Sioplas 3 / 4 KGP by itself)?
+K3. E5e: change time on Sioplass-01 and Sioplass Line 2 (CCV given as 10–12 hours).
+K4. E5f: "armouring needs first" – currently taken as lot order of the sheet.
+K5. H3: how to recognise pressure inner sheath (not in BOM).
+K6. Kharagpur core arrival dates at Poly Park.
+K7. LT / AB cable rules (insulation Extruder 24, 40, 23; PVC 3, 48, 58; AB laying SKIP 1600, DT-7) – parked by the MD.
 
 ## L. Changes in this version (12-Dec-26)
 L1. Developer Q1 – MST-2, 19-strand HT conductor with tape: 10 km/day (D11).
 L2. Developer Q2 – 33 kV core with water swellable tape: 6 km/day; old "DOUBLE" no longer exists, three-tape item = 6 km/day on No-1 only (F3).
 L3. Developer Q3 – MST-1, 37-strand HT conductor: 12 km/day (D11).
 L4. Developer Q4 – "STEEL WIRE" in BOM = GI wire (H5).
-L5. Developer Q5 – project name for Laser rows: from the consignee (B8); field to confirm (K2).
+L5. Developer Q5 – project name for Laser rows: from the consignee (B8); field to confirm (K1).
 L6. Taping rules revised (F).
 L7. Conductor taping on conductor machine; CONDUCTING TAPE stage not on taping machines (C12).
 L8. PP filler on DT-3 and DT-4 (G3).
 L9. Long-run rule for CCV / Sioplass-01 / Sioplass Line 2 and Kharagpur-HOD core rule (E2, E5).
-L10. Aluminium armour count and size from IS standard (B6), details to confirm (K1).
+L10. Aluminium armour count and size from IS standard: IS/Part from item name, diameter under armour from the item's IS specification (B6).

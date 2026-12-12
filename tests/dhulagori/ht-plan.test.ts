@@ -152,7 +152,7 @@ describe("J: the plan", () => {
     for (const r of big.rows.filter((r) => r.machine === "Sioplas 3 (KGP)")) {
       const first = big.rows.filter((x) => x.machine === "Sioplass-01" && x.d === r.d).reduce((s, x) => s + x.share, 0);
       expect(first).toBeGreaterThan(0.99);
-      expect(r.labels).toContain("Kharagpur line · K3 to confirm");
+      expect(r.labels).toContain("Kharagpur line · K2 to confirm");
     }
     expect(big.orders.every((o) => o.outerEnd)).toBe(true);
   });
@@ -195,7 +195,7 @@ describe("J: the plan", () => {
     expect(ins.filter((r) => r.prodOrder !== "–").map((r) => r.prodOrder).filter((x, i, a) => x !== a[i - 1])).toEqual(["G1", "G2", "I1"]);
     const change = ins.filter((r) => r.labels.some((l) => l.startsWith("Run change")));
     expect(change.map((r) => r.share)).toEqual([0.5]);
-    expect(change[0].labels[0]).toContain("K4");
+    expect(change[0].labels[0]).toContain("K3");
   });
   it("J5: every line says where its input comes from", () => {
     expect(p.rows.every((r) => r.feed.length > 1)).toBe(true);
@@ -208,9 +208,10 @@ describe("J: the plan", () => {
     expect(q.held.find((h) => h.stage === "CONDUCTOR")!.code).toBe("Q1");
     expect(q.held.find((h) => h.stage === "FINISH")!.text).toMatch(/^Waits for Conductor/);
   });
-  it("B6 / K1: aluminium armour without a size is not armoured until the IS size is confirmed", () => {
+  it("B6: aluminium armour without a size is not armoured until its IS size is worked out", () => {
     const q = run([order("A", "1 CORE X 630 SQ. MM. AL/ARM (XLPE) - 33 KV", 2, { CONDUCTOR: 2, INSULATION: 2, TAPING: 2, INNER: 2 }, { arm: ["Aluminium Wire Rod"] })]);
-    expect(q.held.find((h) => h.stage === "ARMOURING")!.code).toBe("K1");
+    expect(q.held.find((h) => h.stage === "ARMOURING")!.code).toBe("B6");
+    expect(q.held.find((h) => h.stage === "ARMOURING")!.text).toContain("IS 7098 Part 2");
   });
   it("B5: no wire / strip count = armouring not planned", () => {
     const q = run([order("A", C11, 2)], undefined, undefined, {});

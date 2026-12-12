@@ -59,9 +59,9 @@ describe("Poly Park lot checks (MD rules 12-Dec-26, section B)", () => {
     expect(fails(pp("B", 5, { bom: "W", count: 60 }), [no1])).toEqual(["B1 machine"]);
     expect(fails(pp("B", 5, { bom: "W" }), [no1])).toEqual([]);
   });
-  it("B6 / K1: aluminium armour without a size makes no lot until its IS size is confirmed", () => {
+  it("B6: aluminium armour without a size makes no lot until its IS size is worked out", () => {
     expect(fails(pp("B", 5, { bom: "AL" }), [])).toEqual(["B1"]);
-    expect(lotChecks(pp("B", 5, { bom: "AL" }), [], false)[0].order).toContain("to confirm (K1)");
+    expect(lotChecks(pp("B", 5, { bom: "AL" }), [], false)[0].order).toContain("from the IS standard (B6)");
   });
 });
 
