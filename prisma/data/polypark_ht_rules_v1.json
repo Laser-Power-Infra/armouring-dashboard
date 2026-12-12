@@ -1,6 +1,6 @@
 {
   "ruleset": "Poly Park HT cable rules",
-  "version": 1,
+  "version": 2,
   "date": "2026-12-11",
   "approvedBy": "Deepak Goel (MD)",
   "plant": "Poly Park (Dhulagarh)",
@@ -51,7 +51,8 @@
         ["D1", "Number of wires: from IS 8130, same as Kharagpur. Take the smallest of 7 / 19 / 37 / 61 that is at or above the IS minimum for the size."],
         ["D2", "Machine and order of choice: see the conductor machine table."],
         ["D3", "MST-1 priority: 61-strand conductor and HT cable conductor of 37 to 61 strands first. Other conductor of 300 sq mm and above only when MST-1 is free. MST-6 is last choice (it is used for armouring)."],
-        ["D4", "Daily rate, km/day: see the rate table."]
+        ["D4", "Daily rate, km/day: see the rate table."],
+        ["D5", "MD answer 12-Dec-2026: MST-2, 19-strand conductor with taping over it runs at the taped rate (10); the HT power cable conductor rate (15) is for the other conductor up to 300 sq mm."]
       ]
     },
     "E": {
@@ -173,7 +174,8 @@
       ["MST-7", "COVERED", 15], ["MST-7", "S19_TAPED", 10], ["MST-7", "S19_AAAC", 15], ["MST-7", "S37", 15], ["MST-7", "ACSR_19_37", 15], ["MST-7", "AAAC_19_37", 12],
       ["MST-1", "S61", 16], ["MST-1", "HT_37_61", 12], ["MST-1", "S37", 15], ["MST-1", "GE300_OTHER", 15],
       ["MST-6", "S37", 15]
-    ]
+    ],
+    "rateOver": { "S19_TAPED": ["HT_LE300"] }
   },
   "insulation": {
     "classes": {

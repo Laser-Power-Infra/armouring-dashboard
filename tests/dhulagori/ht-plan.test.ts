@@ -33,11 +33,13 @@ describe("D: conductor (IS 8130 wires, machine order, rates)", () => {
   it("37 strands: MST-2, MST-7, MST-1, MST-6", () => {
     expect(routeOf(item("3 CORE X 185 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR").choices.map((c) => c.machine)).toEqual(["MST-2", "MST-7", "MST-1", "MST-6"]);
   });
-  it("19 strands: Skip (12+7)-3 / -4 at 65; with taping over the conductor MST-2 / MST-7 (MST-2: 10 or 15 – to confirm)", () => {
+  it("19 strands: Skip (12+7)-3 / -4 at 65; with taping over the conductor MST-2 / MST-7 at 10 (D5, MD 12-Dec-26)", () => {
     expect(ms(item("3 CORE X 120 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR")).toEqual(["Skip (12+7)-3 65", "Skip (12+7)-4 65"]);
     const taped = item("3 CORE X 120 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV", { bom: { CONDUCTOR: ["Aluminium Wire Rod", "NON CONDUCTIVE WATER SWELLABLE TAPE 25 * 0.3 MM"] } });
-    expect(ms(taped, "CONDUCTOR")).toEqual(["MST-2 ?", "MST-7 10"]);
-    expect(routeOf(taped, "CONDUCTOR").hold?.code).toBe("Q1");
+    expect(ms(taped, "CONDUCTOR")).toEqual(["MST-2 10", "MST-7 10"]);
+    expect(routeOf(taped, "CONDUCTOR").hold).toBeNull();
+    // the common HT rate stays for the others: 37-strand 240 sq mm on MST-2 at 15
+    expect(ms(item("3 CORE X 240 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR")[0]).toBe("MST-2 15");
   });
   it("7 strands cable conductor up to 50 sq mm: Skip 2, 6, 7, 1", () => {
     expect(ms(item("3 CORE X 35 SQ. MM. AL/ARM - STRIP (XLPE) - 11 KV"), "CONDUCTOR")).toEqual(["Skip 2 70", "Skip 6 70", "Skip 7 65", "Skip 1 65"]);

@@ -38,7 +38,7 @@ export type Hold = { code: string; text: string };
 export type Choice = { machine: string; rate: number | null; why: string };
 export type Route = { stage: HtStage; classes: string[]; rule: string; choices: Choice[]; hold: Hold | null };
 
-type Table = { classes: Record<string, string>; choice: { code: string; classes: string[]; machines: string[]; over?: string[] }[]; rates: (string | number)[][] };
+type Table = { classes: Record<string, string>; choice: { code: string; classes: string[]; machines: string[]; over?: string[] }[]; rates: (string | number)[][]; /** a class whose rate replaces another's on the same machine (D5) */ rateOver?: Record<string, string[]> };
 
 const hold = (code: string, extra?: string): Hold => ({ code, text: extra ? `${HOLD_TEXT[code] ?? code} ${extra}` : (HOLD_TEXT[code] ?? code) });
 
@@ -55,7 +55,9 @@ export function machinesOf(t: Table, classes: string[]) {
 
 /** The rule rate of a machine for a set of classes: one value, or null when none or two different ones apply. */
 export function rateOf(t: Table, machine: string, classes: string[]): { rate: number | null; why: string } {
-  const rows = t.rates.filter(([m, c]) => (m === machine || (m === "*Taping" && machine.startsWith("Taping"))) && classes.includes(String(c)));
+  const hit = t.rates.filter(([m, c]) => (m === machine || (m === "*Taping" && machine.startsWith("Taping"))) && classes.includes(String(c)));
+  const replaced = new Set(hit.flatMap(([, c]) => t.rateOver?.[String(c)] ?? []));
+  const rows = hit.filter(([, c]) => !replaced.has(String(c)));
   const values = [...new Set(rows.map((r) => Number(r[2])))];
   const label = (c: unknown) => t.classes[String(c)] ?? String(c);
   if (values.length === 1) return { rate: values[0], why: rows.map((r) => label(r[1])).join(" · ") };
