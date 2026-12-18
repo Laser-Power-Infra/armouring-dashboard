@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { approveLot, changeClub, ORDER_STAGES } from "../club/club.ts";
+import { approveLot, changeClub, ORDER_STAGES, renameLot } from "../club/club.ts";
 import { buildCards } from "../cards/load.ts";
 import { changeValue, editRules, latestRules, RulesError, setMachineOrders, setOrderDecision, setRunOrder } from "../cards/rules.ts";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.ts";
@@ -174,11 +174,17 @@ export const TOOLS = {
       status: z.string().trim().max(100).nullable().optional(),
       remarks: z.string().trim().max(2000).nullable().optional(),
       what_clubbed: z.string().trim().max(2000).nullable().optional().describe("What is clubbed in the lot"),
+      new_lot_no: z.string().trim().regex(/^PL-\d+$/).optional().describe("Give the lot this number (must be free); its orders move with it. The MD's decision (CR-C-12): only on his word."),
     }),
-    async ({ lot_no, run_order, sent_to_plant, status, remarks, what_clubbed }, db, by) => {
+    async ({ lot_no, run_order, sent_to_plant, status, remarks, what_clubbed, new_lot_no }, db, by) => {
       const data = { runOrder: run_order, sentToPlant: sent_to_plant, status, remarks, whatClubbed: what_clubbed };
-      if (Object.values(data).every((v) => v === undefined)) throw new ToolError("Nothing to change: give at least one field.");
-      if (!(await changeClub(db, by, "lot", lot_no, data))) throw new ToolError(`No lot ${lot_no} in Club & Run.`);
+      if (Object.values(data).every((v) => v === undefined) && !new_lot_no) throw new ToolError("Nothing to change: give at least one field.");
+      if (Object.values(data).some((v) => v !== undefined) && !(await changeClub(db, by, "lot", lot_no, data))) throw new ToolError(`No lot ${lot_no} in Club & Run.`);
+      if (new_lot_no && new_lot_no !== lot_no) {
+        const why = await renameLot(db, by, lot_no, new_lot_no);
+        if (why) throw new ToolError(why);
+        return db.kgpLot.findUnique({ where: { lotNo: new_lot_no } });
+      }
       return db.kgpLot.findUnique({ where: { lotNo: lot_no } });
     },
   ),

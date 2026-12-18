@@ -156,6 +156,27 @@ export async function changeClub(db: Pick<PrismaClient, "$transaction">, by: str
 }
 
 /**
+ * Gives a lot a new number (MD 18-Dec-26: app lot numbers as in the Club & Run sheet). Its orders move with it; the
+ * number must be free. Logged on the lot and on each order. Returns the reason when it cannot.
+ */
+export async function renameLot(db: Pick<PrismaClient, "$transaction">, by: string, lotNo: string, newNo: string) {
+  return db.$transaction(async (tx) => {
+    if (!(await tx.kgpLot.findUnique({ where: { lotNo } }))) return `No lot ${lotNo}.`;
+    if (await tx.kgpLot.findUnique({ where: { lotNo: newNo } })) return `Lot ${newNo} already exists.`;
+    await tx.kgpLot.update({ where: { lotNo }, data: { lotNo: newNo } });
+    const orders = await tx.kgpOrder.findMany({ where: { lotNo }, select: { prodOrder: true } });
+    await tx.kgpOrder.updateMany({ where: { lotNo }, data: { lotNo: newNo } });
+    await tx.clubChange.createMany({
+      data: [
+        { by, tbl: "lot", key: newNo, field: "lotNo", oldValue: lotNo, newValue: newNo },
+        ...orders.map((o) => ({ by, tbl: "order", key: o.prodOrder, field: "lotNo", oldValue: lotNo, newValue: newNo })),
+      ],
+    });
+    return null;
+  });
+}
+
+/**
  * Approved by MD on one lot (the MD's decision, CR-C-13): approving moves the status Draft -> Approved; taking it
  * back moves it to Draft and clears Sent to plant. Callers check the admin role. Returns the reason when it cannot.
  */
