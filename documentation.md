@@ -77,14 +77,13 @@ Armour wire/strip is spooled in parallel onto 500 DIN bobbins on GI Opening mach
 |---|---|---|
 | Framework | **Next.js 16** (App Router, TypeScript strict) | Use React Server Components for data reads. In Next 16, `middleware.ts` is renamed **`proxy.ts`**, and `params`/`searchParams`/`cookies()` are async. **Check the current Next.js 16 docs before scaffolding.** |
 | DB | **Postgres on Neon** | Accessed through Prisma (use `@prisma/adapter-neon` if serverless connections become a problem) |
-| ORM / migrations | **Prisma** (`prisma migrate`) | Neon via `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (migrations). Views are defined in SQL migrations (`prisma migrate dev --create-only`, then add the SQL) |
+| ORM / migrations | **Prisma** (`prisma migrate`) | Neon via `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (migrations). Views are defined in SQL migrations (`prisma migrate dev --create-only`, then add the SQL). **One `PrismaClient` per server instance:** export it from `lib/db.ts` as a `globalThis` singleton and import it everywhere. Never call `new PrismaClient()` elsewhere; in `next dev` every file save would leave another connection pool open |
 | Validation | **zod** | For every loader input and API body |
-| Server state (client) | **TanStack Query** | Only for client-side polling/refetch ("Refresh" button, auto refetch every 5 min). Initial data comes from RSC |
-| UI state | **Zustand** (recommended over Redux) | State is small: selected machine, selected date, table sort, collapsed sections. Redux Toolkit would be overkill. Do **not** put server data in Zustand |
+| Client state | **None (no state library)** | Pages are server-rendered and read the database on each request. No TanStack Query, no Zustand, no polling: the data changes every 30 min at most (§8). See §10.4 |
 | UI | **Tailwind CSS + shadcn/ui** | Tiles, tables, badges |
 | Charts | **Recharts** | Stacked bars, simple bars. **No Gantt charts** (§10) |
 | Auth | **Auth.js (NextAuth v5)** with Google provider | Restrict to the `laserpowerinfra.com` domain (§11) |
-| Google Sheets | `googleapis` with a **read-only service account** | Writes only for alerts (§9), and only to the Urgent WhatsApp Message sheet |
+| Google Sheets | `@googleapis/sheets` (not the all-in-one `googleapis`: it loads 340 APIs, ~2 s and ~100 MB per cold start) with a **read-only service account** | Writes only for alerts (§9), and only to the Urgent WhatsApp Message sheet |
 | Scheduling | **n8n** (existing Laser n8n cloud) | n8n calls protected job endpoints on the app (§8). Business logic stays in this codebase, not in n8n nodes |
 | Hosting | **Vercel** | Job routes need `export const maxDuration = 300` (check the plan limit) |
 | Dates | `date-fns` + `date-fns-tz` | All shift logic in Asia/Kolkata |
@@ -274,6 +273,8 @@ Implement this with Prisma. The names are the contract between the loaders, the 
 
 - Every raw table has `loaded_at timestamptz not null default now()` and `source_id text not null`.
 - **Snapshot sources** (sheets, stock, dead stock, orders) are fully replaced inside one transaction per refresh: `DELETE` and then `INSERT`. **Incremental sources** (grid, labour, bobbin log) are upserted on their natural key.
+- **Write in bulk, never one query per row.** Snapshot insert = `createMany`. Upsert = one multi-row `INSERT … ON CONFLICT … DO UPDATE` (`$executeRaw`). Send at most 1,000 rows per statement (Postgres allows 65,535 parameters per statement).
+- **Incremental sources write only recent rows:** rows dated within the last `upsert_window_days` (§5.4). If the target table is empty, write every row (first load / backfill). Known limit: an edit to an older sheet row is not picked up.
 - `machine` columns always hold a **canonical machine code**. Map aliases through `machine_alias` (for example `ARMOURING NO- 5`, `Armouring 5`, `Arm 5`, `AR005` → `ARM5`).
 
 ### 5.2 Raw tables
@@ -400,6 +401,7 @@ create unique index on alert_events (rule, machine_code) where resolved_at is nu
 |---|---|---|
 | `avg_lookback_days` | `14` | Window for "average km per working day" (§7.3). PDF: last two weeks |
 | `entries_window_shift_days` | `7` | Latest entries table |
+| `upsert_window_days` | `30` | Incremental loaders (grid, labour, bobbin log) write only rows this recent (§5.1) |
 | `stage_chart_days` | `10` | Production-by-stage chart |
 | `armour_rate_fallback_km_day` | `7.8` | Routing sheet. Used when the size-wise table has no match |
 | `armour_rate_by_size` | `[]` | **TBD from Deepak.** `[{ "size_pattern": "...", "km_per_day": 10 }]` (~10 for small, ~7 for big) |
@@ -444,7 +446,7 @@ A generic runner `runLoader(id, triggeredBy)` does the following:
 2. Fetches the data.
 3. Maps headers to fields: case-insensitive, trimmed, using an alias list per field.
 4. Validates with zod. Rows that fail validation are collected; if more than 10% fail, the loader errors.
-5. Writes in a transaction.
+5. Writes in a transaction, in bulk (§5.1).
 6. Closes the log row with `ok`, the row count and `finished_at`.
 7. Calls `revalidateTag` for the loader's tags.
 
@@ -820,8 +822,12 @@ Order of blocks, top to bottom. **v1** = must ship. **v2** = later.
 
 ### 10.4 Client state
 
-- **Zustand store** (`store/ui.ts`): `selectedMachine`, `selectedDate` (default = latest shift day), `collapsed: Record<blockId, boolean>`, `tableSort`. Persist `collapsed` to localStorage inside try/catch.
-- **TanStack Query** wraps `GET /api/dashboard/[machine]?date=` for auto refetch every 5 minutes while the tab is visible. Initial data is passed from the RSC page as `initialData`.
+No state library and no JSON API for the dashboard. The page is a Server Component that reads the database on every request.
+
+- **Selected machine** = the `[machine]` route segment. **Selected date** = the `?date=` search param (default = latest shift day).
+- **Collapsible sections** = the native `<details>` element. The open/closed state is not saved between visits.
+- **Table sort** is fixed: largest first (§10.1). No client-side sorting.
+- **Fresh data:** a "Refresh" button (a small Client Component) calls `router.refresh()`, which re-renders the page on the server. No timed polling: sources change every 30 min at most (§8), and every block shows "Data as of" (§10.1).
 
 ---
 
@@ -829,6 +835,8 @@ Order of blocks, top to bottom. **v1** = must ship. **v2** = later.
 
 - Auth.js v5 with the Google provider. In the `signIn` callback, allow the user only if `profile.hd === 'laserpowerinfra.com'` **and** `email_verified`.
 - Roles live in a `users` table (`email`, `role: 'viewer' | 'admin'`). Seed Asmita and Deepak as `admin`. Everyone else in the domain is `viewer`.
+- **Read the role once, at sign-in**, in the Auth.js `jwt` callback, and keep it in the token (copy it to the session in the `session` callback). Keep JWT sessions: do **not** add a database session adapter. `auth()` runs in `proxy.ts` and again in each page, so it must never query the database.
+- Set `session.maxAge` to 24 hours. A role change or a removed user then takes effect within a day (the Auth.js default is 30 days).
 - Protect `/dashboard`, `/admin` and `/print` via `proxy.ts` (Next 16), plus a server-side check in each route.
 - Job endpoints use only the Bearer `JOB_SECRET`. No session is needed.
 - The Google service account is read-only on every sheet except the Urgent WhatsApp Message sheet, which needs Editor.
@@ -846,7 +854,6 @@ app/
   print/[machine]/page.tsx
   api/
     auth/[...nextauth]/route.ts
-    dashboard/[machine]/route.ts        # JSON for client refetch
     jobs/refresh/route.ts
     jobs/alerts/route.ts
     jobs/report-6h/route.ts             # phase 3
@@ -856,7 +863,8 @@ db/
   migrations/
   seed.ts                               # settings, machine_alias, users
 lib/
-  sheets/client.ts                      # googleapis service account, batchGet, header mapper
+  db.ts                                 # the only PrismaClient (globalThis singleton, §2)
+  sheets/client.ts                      # @googleapis/sheets service account, batchGet, header mapper
   sfg/client.ts                         # SfgClient interface + fixture / snapshot-sheet / http impls
   loaders/*.ts                          # one per source id (§4)
   loaders/runner.ts
@@ -864,7 +872,6 @@ lib/
   alerts/{rules,evaluator,send}.ts
   settings.ts                           # typed getter with cache
   theme/stageColors.ts
-store/ui.ts
 fixtures/sfg/*.json                     # generated from the 17-Nov SFG pull sheet (§4.2)
 tests/{calc,loaders}/*.test.ts
 proxy.ts

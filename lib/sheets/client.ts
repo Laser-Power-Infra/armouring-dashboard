@@ -1,6 +1,7 @@
-import { google, type sheets_v4 } from "googleapis";
+// Sheets-only package: the all-in-one "googleapis" costs ~2 s and ~100 MB per cold start.
+import * as google from "@googleapis/sheets";
 
-let sheets: sheets_v4.Sheets | undefined;
+let sheets: google.sheets_v4.Sheets | undefined;
 
 function client() {
   if (!sheets) {
