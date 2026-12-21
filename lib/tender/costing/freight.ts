@@ -5,37 +5,22 @@
 // The lines of one docket to one PIN travel together, so they share the trucks: trucks = the drums' truck shares added up, rounded up.
 // With the trucks full this is the formula above; a small order carries its empty space.
 import type { Db } from "../sql.ts";
+import { capacityMap, drumKey, perTruckDrums, round2, tonnes, type CapacityRow } from "../../freight/loadability.ts";
 import { freightPerTrip, type FreightRow } from "./rules.ts";
+
+// One loadability rule for costing and dispatch (lib/freight/loadability.ts); re-exported so existing imports keep working.
+export { drumKey, tonnes };
 
 export interface FreightLine { id: string; pin: string; qtyKm: number; kmPerDrum: number; drumSize: string; drumType?: string | null; kgPerKm: number }
 export interface FreightResult { perKm: number | null; note: string }
-export interface DrumsPerTruck { drum_code: string; vehicle_type: string; max_drums: number }
+export type DrumsPerTruck = CapacityRow;
 
-/** One drum size, however the two sheets write it: "DRUM - 36 X 14 X 23 X 2" = "36 X 14 X 23 X 2"; RDSO / LOMBU / MM make no difference. */
-export function drumKey(size: string, type?: string | null): string | null {
-  const dims = size.replace(/\*/g, "X").match(/\d+(?:\.\d+)?(?:\s*X\s*\d+(?:\.\d+)?){2,3}/i)?.[0].split(/x/i).map((x) => Number(x));
-  if (!dims) return null;
-  // steel drums are in mm, wooden ones in inches: the first figure tells them apart, whatever the sheet's type column says
-  const steel = dims[0] > 200;
-  return `${steel ? "S" : type && /steel/i.test(type) ? "S?" : "W"}${dims.slice(0, steel ? 3 : 4).join("x")}`;
-}
-
-/** The heaviest trailer load in DRUMS PER TRUCK MASTER (LOAD_AT_MAX_T: 33.0 to 33.5 t on the big steel drums). */
-const TRAILER_T = 33;
-/** What a vehicle carries, in tonnes. Only vehicles whose load is known: a bare "TRUCK", a container or a courier is not used. */
-export const tonnes = (vehicle: string) => (vehicle === "TRAILER" ? TRAILER_T : Number(/^TRUCK-(\d+(?:\.\d+)?)MT$/.exec(vehicle)?.[1] ?? 0) || null);
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const inr = (n: number) => Math.round(n).toLocaleString("en-IN");
 
 /** Pure. Lines to one PIN: the vehicle that takes most of them, then the cheapest; lines it cannot take are tried on the others. */
 export function planFreight(lines: FreightLine[], rates: FreightRow[], capacity: DrumsPerTruck[], today: string): Map<string, FreightResult> {
   const out = new Map<string, FreightResult>();
-  const cap = new Map<string, number>();
-  for (const c of capacity) {
-    const [type, ...size] = c.drum_code.split("|"), k = drumKey(size.join("|"), type);
-    if (k) cap.set(`${k}|${c.vehicle_type}`, Math.max(cap.get(`${k}|${c.vehicle_type}`) ?? 0, c.max_drums));
-  }
+  const cap = capacityMap(capacity);
   for (const pin of new Set(lines.map((l) => l.pin))) {
     let left = lines.filter((l) => l.pin === pin);
     const vehicles = [...new Set(rates.filter((r) => !r.abnormal && r.to_pin).map((r) => r.vehicle_type))].filter((v) => v && tonnes(v))
@@ -50,10 +35,10 @@ export function planFreight(lines: FreightLine[], rates: FreightRow[], capacity:
         const taken = left.flatMap((l) => {
           const k = drumKey(l.drumSize, l.drumType), bySize = k ? cap.get(`${k}|${v}`) : undefined;
           if (!bySize) return [];
-          const byWeight = l.kgPerKm > 0 ? Math.floor((tonnes(v)! * 1000) / (l.kgPerKm * l.kmPerDrum)) : Infinity; // cable weight; the empty drum's is in no master
-          const perTruck = Math.min(bySize, byWeight);
+          // cable weight only; the empty drum's is in no master
+          const { perTruck, weightBound } = perTruckDrums(bySize, tonnes(v)!, l.kgPerKm > 0 ? l.kgPerKm * l.kmPerDrum : null);
           const drums = Math.ceil(round2(l.qtyKm / l.kmPerDrum));
-          return perTruck > 0 ? [{ l, perTruck, drums, share: drums / perTruck, weightBound: byWeight < bySize }] : [];
+          return perTruck > 0 ? [{ l, perTruck, drums, share: drums / perTruck, weightBound }] : [];
         });
         const share = taken.reduce((a, t) => a + t.share, 0), trips = Math.ceil(round2(share));
         return { v, perTrip: perTrip!, basis, taken, share, trips, total: trips * perTrip! };

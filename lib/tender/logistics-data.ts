@@ -1,6 +1,7 @@
 // The logistics views of laser-tender (its lib/logisticsData.ts), read from this app's copy of its tables: erp_snapshot (ERP
 // copy) and sheet_snapshot (truck requirement sheet, key TRUCK_REQ), filled by scripts/tender-copy.ts. Same rules (logistics.ts).
 import type { PrismaClient } from "../generated/prisma/client.ts";
+import { readyLoadability } from "../freight/loadability-data.ts";
 import { addDays, bookingDeadlines, holidays, planning, preplan, readyToShip, requisitions, requisitionsByDi, scheduleOverdue, type ReadyRow, type SfgRow } from "./logistics.ts";
 
 type Db = Pick<PrismaClient, "$queryRaw">;
@@ -25,7 +26,11 @@ export const todayIst = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().
 export const LOGISTICS = {
   ready: async (db: Db, today: string) => {
     const [dis, contracts, reqs, off] = [await erp(db, "oracle_balance_inv_ag_di"), await erp(db, "oracle_open_contract"), await sheetRequisitions(db), await offDays(db)];
-    return readyToShip(dis, contracts, today, off, reqs ? requisitionsByDi(reqs) : undefined);
+    const reqByDi = reqs ? requisitionsByDi(reqs) : undefined;
+    const rows = readyToShip(dis, contracts, today, off, reqByDi);
+    // loadability (lib/freight/loadability-data.ts): trucks for each DI's drums; a fault here must not hide the DI list
+    const load = await readyLoadability(db, rows, reqByDi).catch(() => new Map());
+    return rows.map((r) => ({ ...r, ...load.get(r.rowId) }));
   },
   planning: async (db: Db, today: string) => planning((await sheetRequisitions(db)) ?? [], today),
   preplan: async (db: Db) => preplan(await erp(db, "oracle_balance_di_ag_ic"), await erp(db, "oracle_open_mc"), await erp(db, "oracle_open_contract")),

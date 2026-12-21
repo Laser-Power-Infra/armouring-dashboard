@@ -107,7 +107,7 @@ export function requisitionsByDi(reqs: Requisition[]): Map<string, Requisition[]
   return m;
 }
 
-export interface ReadyRow { diNo: string; diDate: string; daysSinceDi: number; party: string; item: string; contract: string; freightBasis: string; who: string; source: string;
+export interface ReadyRow { /** DI no | item code | contract line: one row of the ERP list */ rowId: string; itemCode: string; diNo: string; diDate: string; daysSinceDi: number; party: string; item: string; contract: string; freightBasis: string; who: string; source: string;
   diQty: number; balance: number; um: string; reqNo: string; requisitionBy: string; fo: string; truckNeeded: string; bookBy: string; gap: string }
 /** DIs made but not yet invoiced (oracle_balance_inv_ag_di), with who books the truck and the requisition that names the DI.
  *  Truck needed = the requisition's requirement date, else the contract's next delivery date (moved over off days).
@@ -126,7 +126,7 @@ export function readyToShip(dis: SfgRow[], contracts: SfgRow[], today: string, o
     const truckNeeded = reqDate ?? (due && who.startsWith("Laser") ?truckNeededBy(due, off) : "");
     const gaps = !reqByDi ? [] : [who === "Laser" && "NO REQUISITION", reqs.length && !fo && "NO FO YET", who === "Check terms" && "CHECK TERMS", mismatch];
     return {
-      diNo: d.DI_NO ?? "", diDate, daysSinceDi: diDate ? daysBetween(diDate, today) : 0, party: d.ACC_NAME ?? "", item: (d.ITEM_NAME ?? "").trim(),
+      rowId: `${d.DI_NO ?? ""}|${d.ITEM_CODE ?? ""}|${d.CONTRACT_NO ?? ""}|${d.CONTRACT_SLNO ?? ""}`, itemCode: (d.ITEM_CODE ?? "").trim(), diNo: d.DI_NO ?? "", diDate, daysSinceDi: diDate ? daysBetween(diDate, today) : 0, party: d.ACC_NAME ?? "", item: (d.ITEM_NAME ?? "").trim(),
       contract: d.CONTRACT_NO ?? "", freightBasis: k?.FREIGHT_BASIS ?? "", who, source, diQty: num(d.DI_QTY), balance: num(d.BAL_TO_SALE), um: d.AUM ?? "",
       reqNo: reqs.map(r => r.reqNo).join(", "), requisitionBy: [...new Set(reqs.map(r => r.requisitionBy).filter(Boolean))].join(", "), fo,
       truckNeeded, bookBy: truckNeeded ? bookBy(truckNeeded, off) : "", gap: gaps.filter(Boolean).join("; "),

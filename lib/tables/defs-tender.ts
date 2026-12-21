@@ -105,6 +105,7 @@ const logistics = (name: string, title: string, view: keyof typeof import("../te
       return list.map((r) => cells(columns, { ...r, diNos: Array.isArray(r.diNos) ? (r.diNos as string[]).join(", ") : r.diNos }));
     },
   });
+const LOAD_TONES = { "UNDER-BOOKED": "critical", "OVER-BOOKED": "warning", "NO CAPACITY FIGURE": "critical", "NO DRUM SIZE": "critical", "NO DRUMS": "critical", "NO WEIGHT": "warning", "CABLE WEIGHT ONLY": "neutral", "PLACE UNKNOWN": "neutral" } as const;
 const BOOK_TONES = { Laser: "accent", "Laser booking": "accent", Customer: "neutral", "Check terms": "warning" } as const;
 
 // The Car Maintenance sheet (sync key CAR_MAINTENANCE): its other tabs, columns in sheet order (laser-tender app/asset/cars).
@@ -991,6 +992,12 @@ export const TENDER_TABLES = {
     text("freightBasis", "Freight basis"), text("who", "Who books truck", { tones: BOOK_TONES }), text("source", "Decided from"),
     text("reqNo", "Requisition"), text("requisitionBy", "Requisition by"), text("fo", "FO"), dayCol("truckNeeded", "Truck needed"), dayCol("bookBy", "Book by"),
     num("diQty", "DI qty"), num("balance", "Balance to invoice"), text("um", "UM"),
+    // Truck loadability of the DI (lib/freight/loadability.ts, Puja 21-Dec-26): an estimate; the transporter's allotment decides
+    { key: "drums", label: "Drums", kind: "number", format: "int" }, num("grossT", "Gross weight (t)"), text("weightFrom", "Weight from"),
+    { key: "trucksAlone", label: "Trucks if alone", kind: "number", format: "int" }, { key: "trucksPool", label: "Trucks pooled by place", kind: "number", format: "int" },
+    { key: "poolFill", label: "Pool fill (%)", kind: "number", format: "int" }, { key: "trucksAsked", label: "Trucks asked (requisition)", kind: "number", format: "int" },
+    { key: "trucksAllotted", label: "Trucks allotted (transporter)", kind: "number", format: "int" },
+    text("loadFlag", "Load flag", { tones: LOAD_TONES }), text("loadWorkings", "Load workings", { wrap: true }),
   ]),
   "tq-log-planning": logistics("tq-log-planning", "Requisitions to plan: pending, no FO, needed by tomorrow", "planning", [
     text("company", "Company"), text("reqNo", "REQ NO"), text("reqDateText", "Requirement date"), text("urgency", "Urgency"),
