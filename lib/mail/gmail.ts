@@ -82,3 +82,9 @@ export async function readMail(mailbox: string, id: string, { files: withFiles =
 
 /** Link that opens the mail in the mailbox owner's Gmail. */
 export const mailUrl = (gmailId: string) => `https://mail.google.com/mail/u/0/#all/${gmailId}`;
+
+/** The messages of one thread (sender and time only), to see whether the mailbox owner has already answered. Read-only. */
+export async function threadMessages(mailbox: string, threadId: string): Promise<{ id: string; from: string; at: Date }[]> {
+  const t = (await client(mailbox).users.threads.get({ userId: "me", id: threadId, format: "metadata", metadataHeaders: ["From"] })).data;
+  return (t.messages ?? []).map((m) => ({ id: m.id ?? "", from: header(m, "From"), at: new Date(Number(m.internalDate ?? 0)) }));
+}

@@ -3959,6 +3959,59 @@ model WhatsappLog {
   @@map("whatsapp_log")
 }
 
+// ── WhatsApp task engine (Puja, 21-Dec-26): lib/whatsapp-tasks, job /api/jobs/whatsapp-tasks, tab Emails review > WhatsApp Tasks ──
+// One query / message / suggestion = one record = one WhatsApp message "No. L-0001" from the AI team number to Puja's number.
+
+/// The registry of follow-up types, with Puja's instruction against each (what to do with her reply, re-sent daily or not, who to forward to).
+model WaFollowupType {
+  code            String   @id
+  label           String
+  description     String   @default("")
+  instruction     String   @default("")
+  resendEveryDays Int?     @map("resend_every_days")
+  forwardTo       String   @default("") @map("forward_to")
+  sort            Int      @default(100)
+  updatedBy       String?  @map("updated_by")
+  updatedAt       DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  followups WaFollowup[]
+
+  @@map("wa_followup_type")
+}
+
+/// One numbered message. `no` comes from the sequence wa_followup_no_seq (never repeats); status queued, waiting, replied or superseded.
+/// A superseded record was sent again under a new number (`supersededBy`); the new one points back with `supersedes`.
+model WaFollowup {
+  id             BigInt    @id @default(autoincrement())
+  no             BigInt    @unique
+  label          String    @unique
+  type           String
+  subject        String
+  body           String
+  text           String
+  sourceKey      String?   @map("source_key")
+  phone          String
+  status         String    @default("queued")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(6)
+  messageId      String?   @map("message_id")
+  sendError      String?   @map("send_error")
+  replyText      String?   @map("reply_text")
+  repliedAt      DateTime? @map("replied_at") @db.Timestamptz(6)
+  replyMessageId String?   @unique @map("reply_message_id")
+  supersedes     BigInt?
+  supersededBy   BigInt?   @map("superseded_by")
+
+  typeRef      WaFollowupType @relation(fields: [type], references: [code])
+  previous     WaFollowup?    @relation("WaFollowupChain", fields: [supersedes], references: [id])
+  next         WaFollowup[]   @relation("WaFollowupChain")
+  replacedBy   WaFollowup?    @relation("WaFollowupReplaced", fields: [supersededBy], references: [id])
+  replaces     WaFollowup[]   @relation("WaFollowupReplaced")
+
+  @@index([status])
+  @@map("wa_followup")
+}
+
 // ── Freight auction (user, 16-Dec-26; replaces SuperProcure): lib/freight, /logistics/auction, /transporter ──
 // Bids are append-only: the only later change is removing one, with a reason. Every change to a load locks its fd_load row.
 

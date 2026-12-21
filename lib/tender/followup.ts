@@ -15,6 +15,7 @@ import { gtpEnv } from "../gtp/env.ts";
 import { followupMessages, noQuotation, toWhatsAppNumber, type WhatsAppNotification } from "./allocation-reminder.ts";
 import { MAX_TEXT } from "./enquiry-edit.ts";
 import type { MessagesClient } from "./mail-extract.ts";
+import { recordTaskReply } from "../whatsapp-tasks/engine.ts";
 import type { Db } from "./sql.ts";
 import { isPuja, logReply, logTaskReply, pujaPhone } from "./whatsapp-log.ts";
 
@@ -163,7 +164,7 @@ async function tellNoQuotation(d: Deps, now: Date): Promise<string[]> {
 
 /** at: when it was sent on WhatsApp (Evolution's messageTimestamp), so a message read again by a later run is not judged twice.
  *  docket: the one in the follow-up message they replied to (WhatsApp's quoted message), when they used Reply. */
-export interface Inbound { from: string; text: string; messageId: string | null; at?: Date; docket?: string }
+export interface Inbound { from: string; text: string; messageId: string | null; at?: Date; docket?: string; /** The text of the message replied to (a numbered task message starts with "No. L-0012"). */ quoted?: string }
 
 /** `{ from, text, messageId? }`, or an Evolution API "messages.upsert" webhook. null = nothing to read (own message, group, no text). */
 export function parseInbound(body: unknown): Inbound | null {
@@ -176,9 +177,10 @@ export function parseInbound(body: unknown): Inbound | null {
     const text = b.data?.message?.conversation ?? b.data?.message?.extendedTextMessage?.text;
     const ts = Number(b.data?.messageTimestamp);
     const quoted = (b.data?.contextInfo ?? b.data?.message?.extendedTextMessage?.contextInfo)?.quotedMessage;
-    const docket = String(quoted?.conversation ?? quoted?.extendedTextMessage?.text ?? "").match(/^\*Follow-up needed: (ENQ-[\w-]+)/m)?.[1];
+    const quotedText = String(quoted?.conversation ?? quoted?.extendedTextMessage?.text ?? "");
+    const docket = quotedText.match(/^\*Follow-up needed: (ENQ-[\w-]+)/m)?.[1];
     return typeof text === "string" && text.trim()
-      ? { from: jid.split("@")[0].split(":")[0], text: text.trim(), messageId: typeof key.id === "string" ? key.id : null, ...(ts > 0 ? { at: new Date(ts * 1000) } : {}), ...(docket ? { docket } : {}) }
+      ? { from: jid.split("@")[0].split(":")[0], text: text.trim(), messageId: typeof key.id === "string" ? key.id : null, ...(ts > 0 ? { at: new Date(ts * 1000) } : {}), ...(docket ? { docket } : {}), ...(quotedText ? { quoted: quotedText } : {}) }
       : null;
   }
   if (typeof b?.from !== "string" || typeof b?.text !== "string" || !b.text.trim()) return null;
@@ -254,6 +256,9 @@ export async function judgeReply(client: () => MessagesClient, reply: string, ct
  * an issue told to the manager, and that person's next docket asked at once. `notify` opens the WhatsApp queue only when needed.
  */
 export async function handleReply(d: ReplyDeps, msg: Inbound) {
+  // A reply to a numbered task message ("L-0012 approve", or the message quoted) is saved on that record (lib/whatsapp-tasks), not read as a docket follow-up.
+  const task = await recordTaskReply(d.db, msg, d.now).catch((e) => (console.error("[WhatsAppTasks] reply", e), { matched: false as const })); // never stops the docket follow-up
+  if (task.matched) return { matched: true, task: task.label, ...(task.duplicate ? { duplicate: true } : {}) };
   let read: { ask: Ask; v: Verdict } | undefined;
   const log = (result: string, ok = true) => (read ? logReply(d.db, msg, read.ask, read.v, result, ok) : undefined);
   try {

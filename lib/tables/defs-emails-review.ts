@@ -64,12 +64,81 @@ const DOCUMENTS: RowsTableDef = {
   rows: async () => (await import("../emails-review/data.ts")).loadReviewDocuments(),
 };
 
-// WhatsApp Tasks (Puja, 21-Dec-26): what the AI team sent to Puja's WhatsApp (reminders, queries for clarification), what she answered and what others sent to her number (user, "rakhne hain"),
+// WhatsApp Tasks, the numbered records (Puja, 21-Dec-26; lib/whatsapp-tasks): one row = one message "No. L-0001" = one query, message or suggestion.
+// Status: Waiting (sent, no reply yet), Replied (her answer is kept with its time), Superseded (sent again under a new number, which the note names);
+// "Not sent yet" is a record the next job run sends. Her instruction for the record's type shows in every row.
+const WHATSAPP_RECORDS: SqlTableDef = {
+  name: "emails-whatsapp-tasks",
+  title: "WhatsApp tasks",
+  roles: ROLES,
+  source: () => Prisma.sql`(
+    SELECT f.id::text AS id, f.no::int AS "no", f.label AS "number", t.label AS "type", f.subject, f.text AS "message", f.sent_at AS "sentAt",
+           CASE f.status WHEN 'queued' THEN 'Not sent yet' WHEN 'waiting' THEN 'Waiting' WHEN 'replied' THEN 'Replied' ELSE 'Superseded' END AS "status",
+           f.reply_text AS "reply", to_char(f.replied_at AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY HH24:MI') AS "repliedAt",
+           coalesce(nullif(btrim(t.instruction), ''), 'Not recorded yet') AS "instruction", f.phone AS "to",
+           CASE WHEN f.send_error IS NOT NULL THEN 'Not sent: ' || f.send_error
+                WHEN f.status = 'superseded' AND n.label IS NOT NULL THEN 'Sent again as ' || n.label
+                WHEN p.label IS NOT NULL THEN 'Sent again; replaces ' || p.label END AS "note"
+    FROM wa_followup f
+    JOIN wa_followup_type t ON t.code = f.type
+    LEFT JOIN wa_followup n ON n.id = f.superseded_by
+    LEFT JOIN wa_followup p ON p.id = f.supersedes) t`,
+  columns: [
+    { key: "id", label: "Id", kind: "text", hidden: true },
+    { key: "no", label: "Running no.", kind: "number", format: "int", hidden: true },
+    { key: "number", label: "Number", kind: "text", copy: true },
+    { key: "type", label: "Type", kind: "text" },
+    { key: "subject", label: "Subject", kind: "text", wrap: true },
+    { key: "message", label: "Message", kind: "text", wrap: true },
+    { key: "sentAt", label: "Sent at", kind: "time" },
+    { key: "status", label: "Status", kind: "text", tones: { "Not sent yet": "neutral", Waiting: "warning", Replied: "good", Superseded: "neutral" } },
+    { key: "reply", label: "Reply", kind: "text", wrap: true },
+    { key: "repliedAt", label: "Replied at", kind: "text" },
+    { key: "instruction", label: "Instruction", kind: "text", wrap: true },
+    { key: "to", label: "Sent to", kind: "text", format: "phone" },
+    { key: "note", label: "Note", kind: "text", wrap: true },
+  ],
+  defaultOrder: Prisma.sql`"no" DESC`,
+  defaultSort: { key: "number", dir: "desc" },
+  tiebreak: Prisma.sql`"no" DESC`,
+  defaultSize: 50,
+};
+
+// Follow-up types (Puja, 21-Dec-26): the registry. Puja's instruction, who to forward to and "sent again every N days" are edited in the cells (admins).
+const WHATSAPP_TYPES: SqlTableDef = {
+  name: "emails-whatsapp-types",
+  title: "Follow-up types",
+  roles: ROLES,
+  source: () => Prisma.sql`(
+    SELECT t.code AS id, t.label, t.description, t.resend_every_days::text AS "resendDays", t.forward_to AS "forwardTo", t.instruction, t.sort,
+           (SELECT count(*)::int FROM wa_followup f WHERE f.type = t.code AND f.status IN ('queued', 'waiting')) AS "open",
+           (SELECT count(*)::int FROM wa_followup f WHERE f.type = t.code) AS "total",
+           to_char(t.updated_at AT TIME ZONE 'Asia/Kolkata', 'DD-MM-YYYY HH24:MI') AS "updated", t.updated_by AS "updatedBy"
+    FROM wa_followup_type t) t`,
+  columns: [
+    { key: "id", label: "Code", kind: "text", hidden: true },
+    { key: "label", label: "Type", kind: "text" },
+    { key: "description", label: "What it is", kind: "text", wrap: true },
+    { key: "instruction", label: "Puja's instruction", kind: "text", wrap: true, editText: "multiline" },
+    { key: "resendDays", label: "Sent again every (days)", kind: "text", editText: true },
+    { key: "forwardTo", label: "Forward to", kind: "text", editText: true },
+    { key: "open", label: "Open", kind: "number", format: "int" },
+    { key: "total", label: "All records", kind: "number", format: "int" },
+    { key: "updated", label: "Last changed", kind: "text" },
+    { key: "updatedBy", label: "Changed by", kind: "text" },
+  ],
+  defaultOrder: Prisma.sql`"sort" ASC`,
+  defaultSort: null,
+  tiebreak: Prisma.sql`"id" ASC`,
+  defaultSize: 25,
+};
+
+// The WhatsApp log (Puja, 21-Dec-26): what the AI team sent to Puja's WhatsApp (reminders, queries for clarification), what she answered and what others sent to her number (user, "rakhne hain"),
 // read from the WhatsApp log (lib/tender/whatsapp-log.ts) that Evolution's sends and replies fill. A sent message is "Replied" once a message from
 // Puja comes after it; the reply shown is the first one after it (the log keeps no link from a reply to one message), and "Waiting for reply" until then.
 const WHATSAPP_TASKS: SqlTableDef = {
   name: "emails-whatsapp",
-  title: "WhatsApp tasks",
+  title: "WhatsApp log",
   roles: ROLES,
   source: () => {
     const tail = pujaPhone().replace(/\D/g, "").slice(-10);
@@ -114,6 +183,8 @@ const WHATSAPP_TASKS: SqlTableDef = {
 };
 
 export const EMAILS_REVIEW_TABLES = {
+  "emails-whatsapp-tasks": WHATSAPP_RECORDS,
+  "emails-whatsapp-types": WHATSAPP_TYPES,
   "emails-whatsapp": WHATSAPP_TASKS,
   "emails-open": mails("emails-open", "Mails that need action", "open"),
   "emails-forwarded": mails("emails-forwarded", "Forwarded mails", "forwarded"),
