@@ -25,7 +25,7 @@ test("one DI alone: smallest vehicle that needs fewest trucks, weight limits the
   expect(r.pools[0]).toMatchObject({ vehicle: "TRUCK-12MT", trucks: 2, share: 2 });
 });
 
-test("DIs of different parties to the same place share trucks; no place = not pooled", () => {
+test("DIs of different parties to the same place share trucks; no place = pooled only within its own DI", () => {
   const two = planLoadability([line({ id: "a", drums: 12 }), line({ id: "b", diNo: "D1Y-2", drums: 12 })], cap);
   expect(two.pools).toHaveLength(1);
   expect(two.pools[0]).toMatchObject({ trucks: 1, vehicle: "TRUCK-10MT", diNos: ["D1Y-1", "D1Y-2"], fillPct: 100 });
@@ -33,6 +33,16 @@ test("DIs of different parties to the same place share trucks; no place = not po
   const apart = planLoadability([line({ id: "a", drums: 12, place: null }), line({ id: "b", diNo: "D1Y-2", drums: 12, place: null })], cap);
   expect(apart.pools).toHaveLength(2);
   expect(apart.lines.get("a")!.flags).toContain("PLACE UNKNOWN");
+});
+
+test("lines of one DI with no place known share trucks; another DI's lines do not join them", () => {
+  const r = planLoadability([
+    line({ id: "a", drums: 12, place: null }), line({ id: "b", drums: 12, place: null }), line({ id: "c", diNo: "D1Y-2", drums: 12, place: null }),
+  ], cap);
+  expect(r.pools).toHaveLength(2);
+  const own = r.pools.find((p) => p.lineIds.includes("a"))!;
+  expect(own).toMatchObject({ lineIds: ["a", "b"], diNos: ["D1Y-1"], trucks: 1, fillPct: 100 });
+  expect(r.lines.get("a")!.flags).toContain("PLACE UNKNOWN");
 });
 
 test("the requisition's truck type is used when it takes every line", () => {
@@ -103,7 +113,7 @@ test("Ready to ship: drums from the MC BOM packing length, BOM weight, same plac
   expect(out.get(rows[1].rowId)).toMatchObject({ trucksPool: 2 });
 });
 
-test("Ready to ship: no requisition = no place, not pooled, nothing to compare; DI qty not in km = no drums", async () => {
+test("Ready to ship: no requisition = no place, nothing to compare; DI qty not in km = no drums", async () => {
   const rows = [row({}), row({ rowId: "D1Y-3|IT1|C1|2", diNo: "D1Y-3", um: "NOS" })];
   const out = await readyLoadability(fake() as never, rows, undefined);
   expect(out.get(rows[0].rowId)).toMatchObject({ trucksPool: 1, trucksAsked: null, trucksAllotted: null });

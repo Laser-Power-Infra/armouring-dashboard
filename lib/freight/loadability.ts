@@ -3,7 +3,7 @@
 //   drums per truck = the lower of the space limit (DRUMS PER TRUCK MASTER, by drum size and truck type) and the weight limit
 //   (truck tonnes / gross weight of one drum). Trucks = the drums' truck shares added up, rounded up: a truck is never part-loaded
 //   on paper but its empty space is shown (last-truck fill).
-//   DIs going to the same place share trucks, whatever the party (Puja, 21-Dec-26). Place unknown = not pooled, flagged.
+//   DIs going to the same place share trucks, whatever the party (Puja, 21-Dec-26). Place unknown = pooled with the lines of its own DI only, flagged.
 //   Weights are never guessed: production weight of the drums, else the actual BOM; nothing else. No weight = space limit only, flagged.
 //   Dala length and the truck count asked for are advice only: the transporter's own offer (trucks allotted) decides, and is shown beside ours.
 
@@ -47,7 +47,7 @@ export const WEIGHT_SOURCE_TEXT: Record<WeightSource, string> = { production: "p
 export interface LoadLine {
   id: string;
   diNo: string;
-  /** Pool key: the delivery place, already normalised. Null = not known, so the line is planned alone. */
+  /** Pool key: the delivery place, already normalised. Null = not known, so the line is pooled with the other lines of its own DI only. */
   place: string | null;
   /** Whole drums on the line. Null = could not be worked out. */
   drums: number | null;
@@ -122,13 +122,15 @@ export function fitsFor(drumSize: string | null, drumType: string | null | undef
 
 /**
  * Pure. Lines to the same place share trucks; each pool goes on the one vehicle that needs fewest trucks (the smaller on a tie), or on
- * the vehicle the requisition asked for when it takes every line. A line with no place is a pool of its own.
+ * the vehicle the requisition asked for when it takes every line. A line with no place is pooled with the lines of its own DI.
  */
 export function planLoadability(lines: LoadLine[], capacity: CapacityRow[]): Loadability {
   const cap = capacityMap(capacity);
   const results = new Map<string, LineResult>();
   const groups = new Map<string, LoadLine[]>();
-  for (const l of lines) groups.set(l.place ?? `\u0000${l.id}`, [...(groups.get(l.place ?? `\u0000${l.id}`) ?? []), l]);
+  // one DI is one consignment to one destination: with no place known, its own lines still share trucks (Puja, 21-Dec-26)
+  const poolKey = (l: LoadLine) => l.place ?? `\u0000${l.diNo}`;
+  for (const l of lines) groups.set(poolKey(l), [...(groups.get(poolKey(l)) ?? []), l]);
 
   const pools: PoolPlan[] = [];
   for (const group of groups.values()) {

@@ -993,8 +993,8 @@ export const TENDER_TABLES = {
     text("reqNo", "Requisition"), text("requisitionBy", "Requisition by"), text("fo", "FO"), dayCol("truckNeeded", "Truck needed"), dayCol("bookBy", "Book by"),
     num("diQty", "DI qty"), num("balance", "Balance to invoice"), text("um", "UM"),
     // Truck loadability of the DI (lib/freight/loadability.ts, Puja 21-Dec-26): an estimate; the transporter's allotment decides
-    { key: "drums", label: "Drums", kind: "number", format: "int" }, num("grossT", "Gross weight (t)"), text("weightFrom", "Weight from"),
-    { key: "trucksAlone", label: "Trucks if alone", kind: "number", format: "int" }, { key: "trucksPool", label: "Trucks pooled by place", kind: "number", format: "int" },
+    { key: "drums", label: "Drums", kind: "number", format: "int" }, { key: "trucksPool", label: "Loadability: trucks needed", kind: "number", format: "int" },
+    { key: "trucksAlone", label: "Trucks if alone", kind: "number", format: "int" }, num("grossT", "Gross weight (t)"), text("weightFrom", "Weight from"),
     { key: "poolFill", label: "Pool fill (%)", kind: "number", format: "int" }, { key: "trucksAsked", label: "Trucks asked (requisition)", kind: "number", format: "int" },
     { key: "trucksAllotted", label: "Trucks allotted (transporter)", kind: "number", format: "int" },
     text("loadFlag", "Load flag", { tones: LOAD_TONES }), text("loadWorkings", "Load workings", { wrap: true }),

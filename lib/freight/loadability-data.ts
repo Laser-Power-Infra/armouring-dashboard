@@ -5,7 +5,7 @@
 //              is first in the order but no table of it exists yet (ProductionWeights below): none is guessed, and the requisition's
 //              "approx" weight is not used. The empty drum's weight is in no table either, so a gross weight is "cable only", flagged.
 //   capacity = drums_per_truck (DRUMS PER TRUCK MASTER), the same table the costing's freight uses
-//   place    = the unloading area of the requisition that names the DI; none = not pooled
+//   place    = the unloading area of the requisition that names the DI; none = pooled with the lines of its own DI only
 //   trucks asked for = the requisition(s) of the pool; trucks allotted = the freight auction's allotments (fd_allotment) of those requisitions.
 import type { PrismaClient } from "../generated/prisma/client.ts";
 import type { ReadyRow, Requisition, SfgRow } from "../tender/logistics.ts";
