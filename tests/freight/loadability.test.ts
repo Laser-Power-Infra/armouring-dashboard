@@ -107,7 +107,7 @@ test("Ready to ship: drums from the MC BOM packing length, BOM weight, same plac
   const out = await readyLoadability(fake(2) as never, rows, reqs);
   const a = out.get(rows[0].rowId)!;
   // 12 km / 0.5 km = 24 drums; 200 kg a drum cable only (empty drum weight is in no table): 4.8 t, 24 by space on the 10 t truck
-  expect(a).toMatchObject({ drums: 24, grossT: 4.8, weightFrom: "Actual BOM", trucksAlone: 1, trucksPool: 2, trucksAsked: 2, trucksAllotted: 2, loadFlag: "CABLE WEIGHT ONLY" });
+  expect(a).toMatchObject({ drums: 24, grossT: 4.8, weightFrom: "Actual BOM", trucksAlone: 1, trucksPool: 2, trucksAsked: 2, trucksAllotted: 2, trucksDiff: 0, loadFlag: "CABLE WEIGHT ONLY" });
   expect(a.loadWorkings).toContain("24 drum(s)");
   expect(a.loadWorkings).toContain("D1Y-2");
   expect(out.get(rows[1].rowId)).toMatchObject({ trucksPool: 2 });
@@ -116,7 +116,7 @@ test("Ready to ship: drums from the MC BOM packing length, BOM weight, same plac
 test("Ready to ship: no requisition = no place, nothing to compare; DI qty not in km = no drums", async () => {
   const rows = [row({}), row({ rowId: "D1Y-3|IT1|C1|2", diNo: "D1Y-3", um: "NOS" })];
   const out = await readyLoadability(fake() as never, rows, undefined);
-  expect(out.get(rows[0].rowId)).toMatchObject({ trucksPool: 1, trucksAsked: null, trucksAllotted: null });
+  expect(out.get(rows[0].rowId)).toMatchObject({ trucksPool: 1, trucksAsked: null, trucksAllotted: null, trucksDiff: null });
   expect(out.get(rows[0].rowId)!.loadWorkings).toContain("PLACE UNKNOWN");
   expect(out.get(rows[1].rowId)).toMatchObject({ drums: null, trucksPool: null, loadFlag: "NO DRUMS" });
 });
@@ -124,5 +124,11 @@ test("Ready to ship: no requisition = no place, nothing to compare; DI qty not i
 test("Ready to ship: trucks asked fewer than needed is under-booked", async () => {
   const rows = [row({ diQty: 60 })]; // 120 drums, 5 trucks of 24
   const out = await readyLoadability(fake() as never, rows, new Map([["D1Y-1", [req({ diNos: ["D1Y-1"], trucks: "2" })]]]));
-  expect(out.get(rows[0].rowId)).toMatchObject({ drums: 120, trucksPool: 5, trucksAsked: 2, loadFlag: "UNDER-BOOKED" });
+  expect(out.get(rows[0].rowId)).toMatchObject({ drums: 120, trucksPool: 5, trucksAsked: 2, trucksDiff: -3, loadFlag: "UNDER-BOOKED" });
+});
+
+test("Ready to ship: the transporter's allotment, not the trucks asked, is what is compared with our trucks", async () => {
+  const rows = [row({ diQty: 60 })]; // 5 trucks needed; 5 asked, 4 allotted
+  const out = await readyLoadability(fake(4) as never, rows, new Map([["D1Y-1", [req({ diNos: ["D1Y-1"], trucks: "5" })]]]));
+  expect(out.get(rows[0].rowId)).toMatchObject({ trucksPool: 5, trucksAsked: 5, trucksAllotted: 4, trucksDiff: -1 });
 });

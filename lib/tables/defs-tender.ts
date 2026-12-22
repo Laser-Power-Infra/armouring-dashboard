@@ -997,6 +997,7 @@ export const TENDER_TABLES = {
     { key: "trucksAlone", label: "Trucks if alone", kind: "number", format: "int" }, num("grossT", "Gross weight (t)"), text("weightFrom", "Weight from"),
     { key: "poolFill", label: "Pool fill (%)", kind: "number", format: "int" }, { key: "trucksAsked", label: "Trucks asked (requisition)", kind: "number", format: "int" },
     { key: "trucksAllotted", label: "Trucks allotted (transporter)", kind: "number", format: "int" },
+    { key: "trucksDiff", label: "Trucks difference (booked - needed)", kind: "number", format: "int" },
     text("loadFlag", "Load flag", { tones: LOAD_TONES }), text("loadWorkings", "Load workings", { wrap: true }),
   ]),
   "tq-log-planning": logistics("tq-log-planning", "Requisitions to plan: pending, no FO, needed by tomorrow", "planning", [
@@ -1024,8 +1025,13 @@ export const TENDER_TABLES = {
     text("lastDi", "Last DI"),
   ]),
   "tq-log-gaps": logistics("tq-log-gaps", "Gap list as saved each day, last 7 days", "gaps", [
-    dayCol("day", "Day"), text("gap", "Gap"), text("diNo", "DI no"), dayCol("diDate", "DI date"), text("party", "Party", { copy: true }), text("contract", "Contract"),
+    dayCol("day", "Day"), text("gap", "Gap", { tones: { "NO REQUISITION": "critical", "NO FO YET": "warning", "CHECK TERMS": "warning", "TRUCKS DIFFER": "critical" } }),
+    text("diNo", "DI no"), dayCol("diDate", "DI date"), text("party", "Party", { copy: true }), text("contract", "Contract"),
     text("who", "Who books truck"), text("reqNo", "Requisition"), text("requisitionBy", "Requisition by"), text("fo", "FO"), dayCol("bookBy", "Book by"),
+    // the day's loadability cross-check (lib/freight/loadability-data.ts, saved with the day's Ready to ship rows): a day on which the trucks booked differ from ours
+    { key: "trucksPool", label: "Loadability: trucks needed", kind: "number", format: "int" }, { key: "trucksAsked", label: "Trucks asked (requisition)", kind: "number", format: "int" },
+    { key: "trucksAllotted", label: "Trucks allotted (transporter)", kind: "number", format: "int" }, { key: "trucksDiff", label: "Trucks difference (booked - needed)", kind: "number", format: "int" },
+    text("loadWorkings", "Load workings", { wrap: true }),
   ]),
 
   // ── Asset (laser-tender Asset → Car maintenance): Full Car List from table car, the other tabs from the sheet copy ──

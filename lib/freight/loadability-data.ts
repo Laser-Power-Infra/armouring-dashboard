@@ -22,6 +22,8 @@ export interface LoadCols {
   poolFill: number | null;
   trucksAsked: number | null;
   trucksAllotted: number | null;
+  /** Trucks booked (the transporter's allotment, else the trucks asked for) minus the trucks we work out; negative = under-booked. Null = nothing booked to compare. */
+  trucksDiff: number | null;
   loadFlag: string;
   weightFrom: string;
   loadWorkings: string;
@@ -133,8 +135,11 @@ export async function readyLoadability(db: Db, rows: ReadyRow[], reqByDi: Map<st
     const flags: (LoadFlag | "UNDER-BOOKED" | "OVER-BOOKED")[] = [...res.flags];
     const bf = bookingFlag(pool.left.length ? null : pool.trucks, asked);
     if (bf) flags.push(bf);
+    // booked = what the transporter allotted, else what the requisition asked for; a pool with a line left out has no trucks figure to compare
+    const booked = got ?? asked;
     out.set(l.id, {
       drums: res.drums, grossT: res.grossT, trucksAlone: res.trucksAlone, trucksPool: pool.trucks, poolFill: pool.fillPct, trucksAsked: asked, trucksAllotted: got,
+      trucksDiff: booked != null && !pool.left.length && pool.trucks != null ? booked - pool.trucks : null,
       // one badge per cell: the most serious flag; all of them are in the workings
       loadFlag: SEVERITY.find((f) => flags.includes(f)) ?? "", weightFrom: res.weightSource ? (res.weightSource === "production" ? "Production weight" : "Actual BOM") : "",
       loadWorkings: explain(l, res, pool, { drumsNote: l.drumsNote, weightNote: l.weightNote }) + (flags.length ? `. Flags: ${flags.join(", ")}` : ""),

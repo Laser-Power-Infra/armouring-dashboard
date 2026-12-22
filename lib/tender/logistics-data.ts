@@ -36,11 +36,15 @@ export const LOGISTICS = {
   preplan: async (db: Db) => preplan(await erp(db, "oracle_balance_di_ag_ic"), await erp(db, "oracle_open_mc"), await erp(db, "oracle_open_contract")),
   deadlines: async (db: Db, today: string) => bookingDeadlines(await erp(db, "oracle_open_contract"), today, await offDays(db)),
   overdue: async (db: Db, today: string) => scheduleOverdue(await erp(db, "oracle_open_contract"), today, await erp(db, "oracle_last_3_month_sale"), await erp(db, "oracle_balance_inv_ag_di")),
-  /** The gap rows of Ready to ship as saved each day (logistics_history), last 7 days, newest day first. */
+  /**
+   * The gap rows of Ready to ship as saved each day (logistics_history), last 7 days, newest day first. Also the rows whose booked trucks
+   * differed from the trucks we worked out that day (trucksDiff, lib/freight/loadability-data.ts): the daily loadability cross-check (Puja, 22-Dec-26).
+   */
   gaps: async (db: Db, today: string) =>
     (
-      await db.$queryRaw<{ day: string; data: ReadyRow }[]>`
+      await db.$queryRaw<{ day: string; data: ReadyRow & { trucksDiff?: number | null } }[]>`
         SELECT to_char(snapshot_date, 'YYYY-MM-DD') AS day, data FROM logistics_history
-        WHERE view = 'ready' AND snapshot_date > ${addDays(today, -7)}::date AND coalesce(data->>'gap', '') <> '' ORDER BY snapshot_date DESC, row_no`
-    ).map((r) => ({ ...r.data, day: r.day })),
+        WHERE view = 'ready' AND snapshot_date > ${addDays(today, -7)}::date
+          AND (coalesce(data->>'gap', '') <> '' OR coalesce((data->>'trucksDiff')::numeric, 0) <> 0) ORDER BY snapshot_date DESC, row_no`
+    ).map((r) => ({ ...r.data, day: r.day, gap: r.data.gap || "TRUCKS DIFFER" })),
 };
