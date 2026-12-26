@@ -22,7 +22,8 @@ Each layout can be seen, on made-up data, at `/design-system/layouts`: copy the 
    `ICONS` in that file, never on a page.
 3. **Forms, decisions and notes above a table**: `Accordion` (`components/ui/accordion.tsx`), closed when the page opens. What
    waits inside is said by its `badge` ("3 waiting"). A form is never left open above a table and never put below it. Only a
-   small filter bar (date, shift, person) stays visible, on one row. Setup that is changed rarely: `SettingsSheet`.
+   filter that changes more than the table (the cards, the tabs, what is loaded) stays visible, on one row. What a column's own
+   filter does is never repeated above the table (user, 26-Dec-26). Setup that is changed rarely: `SettingsSheet`.
 4. **Tabs**: `InnerTabs`, one table per tab. A long dashboard (charts, lots, stages) keeps its table in a tab of its own.
 5. **The table**: the shared table (`components/table/`), last on the page, down to the window's bottom.
 

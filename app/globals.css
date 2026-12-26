@@ -68,7 +68,7 @@
   --background-color-secondary: var(--secondary-fill);
   --background-color-critical: var(--bad-fill);
   --background-color-bad: var(--bad-fill);
-  --font-sans: var(--font-noto), system-ui, sans-serif;
+  --font-sans: var(--font-bricolage), system-ui, sans-serif;
 
   --radius-control: 0.25rem;
   --radius-panel: 0.25rem;
@@ -110,6 +110,13 @@ html {
   --topbar-h: 3rem;
 }
 
+/* A typed length, so the one value moves for the page and the bar together: a page's fresh bar has no transition of its own. */
+@property --side-pad {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* The sidebar (components/dash/sidebar.tsx) is drawn only on pages that have one; the page moves right by its width
    and the top bar stretches back over it, so the bar stays full width. Next keeps the last pages in the document, hidden:
    their sidebar does not count. */
@@ -137,15 +144,13 @@ body {
 }
 /* Collapse and expand settle on the app's spring (--ease-out, app/v3.css); reduced motion snaps. */
 body,
-.topbar,
 #side-nav {
-  transition-property: padding-left, margin-left, width;
+  transition-property: --side-pad, width;
   transition-duration: var(--dur-move);
   transition-timing-function: var(--ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
   body,
-  .topbar,
   #side-nav {
     transition: none;
   }
@@ -174,6 +179,11 @@ body,
 ::view-transition-old(*),
 ::view-transition-new(*) {
   animation-duration: var(--dur-pop);
+}
+/* The department's name changes length: keep each picture at its own size, not stretched to the other's width. */
+::view-transition-old(department),
+::view-transition-new(department) {
+  width: auto;
 }
 ::view-transition-group(.page) {
   animation: none;

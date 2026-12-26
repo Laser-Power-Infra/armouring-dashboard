@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Manrope, Noto_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Geist_Mono } from "next/font/google";
 import { ViewTransition } from "react";
 import "./globals.css";
 import { AssistantWidget } from "@/components/assistant/widget";
 
-// The v3 design system's faces (app/v3.css): Noto Sans for text, Manrope for headings and figures, Geist Mono for identifiers.
-const noto = Noto_Sans({ variable: "--font-noto", subsets: ["latin"] });
-const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
+// The app's faces: Bricolage Grotesque for all text, headings and figures (user, 26-Dec-26), Geist Mono for identifiers.
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -24,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${noto.variable} ${manrope.variable} ${geistMono.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" className={`${bricolage.variable} ${geistMono.variable} h-full`} suppressHydrationWarning>
       <head>
         {/* The sidebar's collapsed state and dark mode, before paint (components/dash/sidebar.tsx, theme-toggle.tsx); the browser's install window (components/install-app.tsx). */}
         <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("sidebar")==="collapsed")document.documentElement.dataset.sidebar="collapsed";if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.installPrompt=e})` }} />

@@ -12,7 +12,7 @@ import { shownAttachment } from "../tender/attachment.ts"; // never the encrypte
 
 // Tables of the Business Flow pages (10-Dec-26 conversion to the server-side table). Registered in TABLES (defs.ts) by one spread.
 // Every table is for signed-in readers only (roles: []), as app/flow/_auth.ts. Company level: `machine` is not used.
-// A page's view (?period=, ?tab=, ?fy=, ?ball=, ?person=, a chain number) travels as the scope key, a query string (flowKey).
+// A page's view (?period=, ?tab=, ?fy=, ?person=, a chain number) travels as the scope key, a query string (flowKey).
 // Loaders are imported inside `rows`: they pull in Next and the database, which the plain table tests must not load.
 
 /** The scope key for a view: its set values as a query string. */
@@ -237,12 +237,6 @@ const profitDef = (by: ProfitBy, label: string) =>
 
 export const STAGE_NAME = ["Tender", "Enquiry", "Quotation", "Sales contract"];
 const stageName = (n: number) => `${n} ${STAGE_NAME[n] ?? ""}`.trim();
-export const BALL = [
-  { value: "all", label: "All" },
-  { value: "Us", label: "With us" },
-  { value: "Customer", label: "With the customer" },
-] as const;
-export const ballOf = (v: string | null | undefined) => BALL.find((b) => b.value === v)?.value ?? "all";
 
 /** Nearest-rank percentile of sorted numbers. */
 const pct = (sorted: number[], p: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)] : null);
@@ -533,11 +527,7 @@ export const FLOW_TABLES = {
       text("limitDays", "Limit (days)"),
       text("status", "Status", { tones: CLOCK_TONES }),
     ],
-    async (s) => {
-      const ball = ballOf(view(s).get("ball"));
-      const rows = (await (await data()).flowClocks({})).rows;
-      return (ball === "all" ? rows : rows.filter((r) => r.ball === ball)).map(gapRow);
-    },
+    async () => (await (await data()).flowClocks({})).rows.map(gapRow),
     { key: "days", dir: "desc" },
   ),
   "flow-response-people": def(

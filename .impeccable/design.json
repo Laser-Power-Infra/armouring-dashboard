@@ -177,7 +177,7 @@
       },
       "figure": {
         "displayName": "Figure",
-        "purpose": "Stat numbers, Manrope."
+        "purpose": "Stat numbers, Bricolage Grotesque."
       },
       "page": {
         "displayName": "Page",
@@ -261,7 +261,7 @@
       "refersTo": "button-primary",
       "description": "One main action per view.",
       "html": "<button class=\"ds-btn-primary\">Confirm issue</button>",
-      "css": ".ds-btn-primary{height:32px;padding:0 12px;border:0;border-radius:4px;background:var(--accent,#1e3a8a);color:#fff;font:500 13px/1 \"Noto Sans\",system-ui,sans-serif;transition:scale 600ms,background-color 240ms}.ds-btn-primary:hover{background:#172c6b}.ds-btn-primary:active{scale:.96;transition-duration:90ms}.ds-btn-primary:focus-visible{outline:3px solid #1e3a8a;outline-offset:2px}"
+      "css": ".ds-btn-primary{height:32px;padding:0 12px;border:0;border-radius:4px;background:var(--accent,#1e3a8a);color:#fff;font:500 13px/1 \"Bricolage Grotesque\",system-ui,sans-serif;transition:scale 600ms,background-color 240ms}.ds-btn-primary:hover{background:#172c6b}.ds-btn-primary:active{scale:.96;transition-duration:90ms}.ds-btn-primary:focus-visible{outline:3px solid #1e3a8a;outline-offset:2px}"
     },
     {
       "name": "Secondary Button",
@@ -269,7 +269,7 @@
       "refersTo": "button-secondary",
       "description": "Default button, e.g. Settings.",
       "html": "<button class=\"ds-btn-secondary\">Settings</button>",
-      "css": ".ds-btn-secondary{height:32px;padding:0 12px;border:0;border-radius:4px;background:#fff;color:#18202f;box-shadow:inset 0 0 0 1px #c9cfdb;font:500 13px/1 \"Noto Sans\",system-ui,sans-serif}.ds-btn-secondary:hover{background:rgb(20 30 60 / .05)}.ds-btn-secondary:active{scale:.96}.ds-btn-secondary:focus-visible{outline:3px solid #1e3a8a;outline-offset:2px}"
+      "css": ".ds-btn-secondary{height:32px;padding:0 12px;border:0;border-radius:4px;background:#fff;color:#18202f;box-shadow:inset 0 0 0 1px #c9cfdb;font:500 13px/1 \"Bricolage Grotesque\",system-ui,sans-serif}.ds-btn-secondary:hover{background:rgb(20 30 60 / .05)}.ds-btn-secondary:active{scale:.96}.ds-btn-secondary:focus-visible{outline:3px solid #1e3a8a;outline-offset:2px}"
     },
     {
       "name": "Search Input",
@@ -277,7 +277,7 @@
       "refersTo": "input",
       "description": "Table search.",
       "html": "<input class=\"ds-input\" placeholder=\"Search\">",
-      "css": ".ds-input{height:32px;padding:0 10px;border:0;border-radius:4px;background:#fff;color:#18202f;box-shadow:inset 0 0 0 1px #c9cfdb;font:400 13px \"Noto Sans\",system-ui,sans-serif}.ds-input:focus-visible{outline:3px solid #1e3a8a;outline-offset:2px}"
+      "css": ".ds-input{height:32px;padding:0 10px;border:0;border-radius:4px;background:#fff;color:#18202f;box-shadow:inset 0 0 0 1px #c9cfdb;font:400 13px \"Bricolage Grotesque\",system-ui,sans-serif}.ds-input:focus-visible{outline:3px solid #1e3a8a;outline-offset:2px}"
     },
     {
       "name": "Stage Bar",
@@ -285,7 +285,7 @@
       "refersTo": "stage-bar",
       "description": "Navy top bar with stages and sub-tabs.",
       "html": "<nav class=\"ds-stage\"><a>1 Enquiry</a><a class=\"on\">5 Production</a><a>8 Dispatch instruction</a></nav><nav class=\"ds-sub\"><a class=\"on\">Cards</a><a>Club &amp; Run</a><a>PPC</a></nav>",
-      "css": ".ds-stage{display:flex;gap:4px;height:48px;align-items:center;padding:0 12px;background:#1e3a8a}.ds-stage a{position:relative;padding:0 8px;line-height:48px;color:rgb(255 255 255 / .7);font:400 13px \"Noto Sans\",sans-serif}.ds-stage a:hover{color:#fff}.ds-stage a.on{color:#fff;font-weight:600}.ds-stage a.on::after{content:\"\";position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:9999px;background:#fff}.ds-sub{display:flex;gap:4px;height:40px;align-items:center;padding:0 12px;background:#192f70}.ds-sub a{padding:4px 8px;border-radius:4px;color:rgb(255 255 255 / .75);font:400 13px \"Noto Sans\",sans-serif}.ds-sub a:hover{background:rgb(255 255 255 / .1);color:#fff}.ds-sub a.on{background:rgb(255 255 255 / .15);color:#fff;font-weight:500}"
+      "css": ".ds-stage{display:flex;gap:4px;height:48px;align-items:center;padding:0 12px;background:#1e3a8a}.ds-stage a{position:relative;padding:0 8px;line-height:48px;color:rgb(255 255 255 / .7);font:400 13px \"Bricolage Grotesque\",sans-serif}.ds-stage a:hover{color:#fff}.ds-stage a.on{color:#fff;font-weight:600}.ds-stage a.on::after{content:\"\";position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:9999px;background:#fff}.ds-sub{display:flex;gap:4px;height:40px;align-items:center;padding:0 12px;background:#192f70}.ds-sub a{padding:4px 8px;border-radius:4px;color:rgb(255 255 255 / .75);font:400 13px \"Bricolage Grotesque\",sans-serif}.ds-sub a:hover{background:rgb(255 255 255 / .1);color:#fff}.ds-sub a.on{background:rgb(255 255 255 / .15);color:#fff;font-weight:500}"
     },
     {
       "name": "Sidebar Item",
@@ -293,7 +293,7 @@
       "refersTo": "sidebar-item",
       "description": "Views of the page, with counts.",
       "html": "<ul class=\"ds-side\"><li><a class=\"on\">By contract<span>128</span></a></li><li><a>Offer lines<span>2,140</span></a></li><li><a>Raised in app<b>3</b></a></li></ul>",
-      "css": ".ds-side{list-style:none;margin:0;padding:8px;width:216px;background:#eceef2}.ds-side a{display:flex;align-items:center;height:32px;padding:0 10px;border-radius:4px;color:#5d6779;font:400 13px \"Noto Sans\",sans-serif}.ds-side a:hover{background:rgb(20 30 60 / .05)}.ds-side a.on{background:#fff;color:#18202f;font-weight:500;box-shadow:0 0 0 1px #e1e5ee,0 1px 3px rgb(0 0 0 / .05)}.ds-side span{margin-left:auto;color:#8c95a6;font-variant-numeric:tabular-nums}.ds-side b{margin-left:auto;min-width:20px;padding:0 6px;border-radius:9999px;background:#b91c1c;color:#fff;font-size:10px;text-align:center}"
+      "css": ".ds-side{list-style:none;margin:0;padding:8px;width:216px;background:#eceef2}.ds-side a{display:flex;align-items:center;height:32px;padding:0 10px;border-radius:4px;color:#5d6779;font:400 13px \"Bricolage Grotesque\",sans-serif}.ds-side a:hover{background:rgb(20 30 60 / .05)}.ds-side a.on{background:#fff;color:#18202f;font-weight:500;box-shadow:0 0 0 1px #e1e5ee,0 1px 3px rgb(0 0 0 / .05)}.ds-side span{margin-left:auto;color:#8c95a6;font-variant-numeric:tabular-nums}.ds-side b{margin-left:auto;min-width:20px;padding:0 6px;border-radius:9999px;background:#b91c1c;color:#fff;font-size:10px;text-align:center}"
     },
     {
       "name": "Status Badge",
@@ -301,7 +301,7 @@
       "refersTo": "badge-critical",
       "description": "Exceptions only, always a word.",
       "html": "<span class=\"ds-badge\">Out of date</span>",
-      "css": ".ds-badge{display:inline-flex;padding:2px 6px;border-radius:4px;background:#fbe4e4;color:#b91c1c;font:500 12px/16px \"Noto Sans\",sans-serif;white-space:nowrap}"
+      "css": ".ds-badge{display:inline-flex;padding:2px 6px;border-radius:4px;background:#fbe4e4;color:#b91c1c;font:500 12px/16px \"Bricolage Grotesque\",sans-serif;white-space:nowrap}"
     }
   ],
   "narrative": {
@@ -310,7 +310,7 @@
       "Navy stage bar, then a grey sidebar only on pages that have views.",
       "Page = title with (i), Updated line, actions, figures, then the table. No boxes around sections.",
       "Flat white surfaces with 1px hairlines; one floating shadow for popovers and sheets.",
-      "Noto Sans for text, Manrope for figures, Geist Mono only for identifiers.",
+      "Bricolage Grotesque for all text and figures, Geist Mono only for identifiers.",
       "4px corners at most; circles stay circles.",
       "Springs with no bounce for anything that moves."
     ],

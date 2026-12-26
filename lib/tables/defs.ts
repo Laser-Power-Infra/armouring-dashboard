@@ -146,8 +146,6 @@ type BaseDef = {
   defaultSize: PageSize;
   /** Who may read it through /api/tables. Absent: anyone (the dashboard is public). [] = any signed-in user; a list = only these roles. */
   roles?: readonly string[];
-  /** Columns whose filters also stand above the table as dropdowns, each narrowed by the others (components/table/quick-filters.tsx). */
-  quick?: readonly string[];
   /** The full column list, read when the table is served (e.g. headers a Google Sheet adds later); `columns` are the known ones. */
   columnsFor?: () => Promise<ColumnDef[]>;
 };

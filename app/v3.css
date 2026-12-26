@@ -391,8 +391,7 @@
  * file only gives those names the new design's values (light; dark in app/dark.css).
  */
 @theme inline {
-  --font-sans: var(--font-noto), system-ui, sans-serif;
-  --font-display: var(--font-manrope), var(--font-noto), system-ui, sans-serif;
+  --font-sans: var(--font-bricolage), system-ui, sans-serif;
 }
 
 @theme {
@@ -455,12 +454,6 @@
   border-radius: var(--radius-sm);
 }
 
-/* Headings and figures are set in the display face. */
-.type-display,
-.type-stat,
-.type-title {
-  font-family: var(--font-display);
-}
 .type-display,
 .type-stat {
   font-weight: 800;

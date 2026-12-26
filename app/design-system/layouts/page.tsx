@@ -119,7 +119,6 @@ function Body({ view, tab, link }: { view: View; tab: string; link: (o: { tab: s
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
             <InnerTabs label="Lists" tabs={tabs} current={at} href={(t) => link({ tab: t.id })} />
             <LinkSwitch label="Period" current="12m" options={[["3m", "3 months"], ["12m", "12 months"], ["all", "All"]].map(([value, label]) => ({ value, label, href: link({ tab: at }) }))} />
-            <LinkSwitch label="Result" current="all" options={[["All"], ["Won", 81], ["Lost", 228], ["Open", 0]].map(([l, count]) => ({ value: String(l).toLowerCase(), label: String(l), count: count as number | undefined, href: link({ tab: at }) }))} />
           </div>
           <DemoTable key={at} />
         </>

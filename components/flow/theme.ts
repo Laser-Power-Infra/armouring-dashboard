@@ -29,6 +29,5 @@ export const flowThemeStyle = {
   "--warning-bg": "var(--flow-warning-bg)",
   "--good": "var(--flow-good)",
   "--good-bg": "var(--flow-good-bg)",
-  fontFamily: "var(--font-manrope), Arial, Helvetica, sans-serif",
   background: "var(--flow-page)",
 } as CSSProperties;

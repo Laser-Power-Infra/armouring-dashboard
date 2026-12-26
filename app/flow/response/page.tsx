@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import type { FlowClocksData } from "@/components/flow/data-shapes";
-import { FlowPage, InnerTabs, LinkSwitch } from "@/components/flow/page";
+import { FlowPage, InnerTabs } from "@/components/flow/page";
 import { one } from "@/components/flow/period";
 import { syncHeader } from "@/components/flow/sync-strip";
 import { Panel } from "@/components/ui/panel";
@@ -9,7 +9,7 @@ import { flowNotConnected } from "@/lib/not-connected";
 import { RULES_STATUS } from "@/lib/flow/rules";
 import { flowClocks } from "@/lib/flow/data";
 import { days, int } from "@/lib/format";
-import { BALL, ballOf, responseStats } from "@/lib/tables/defs-flow";
+import { responseStats } from "@/lib/tables/defs-flow";
 import { requireFlowUser } from "../_auth";
 import { FlowFrame, FlowViewSwitch } from "../_frame";
 import { FlowTable } from "../_table";
@@ -25,13 +25,12 @@ export default async function FlowResponsePage({ searchParams }: { searchParams:
   await connection();
   await requireFlowUser("/flow/response");
   const sp = await searchParams;
-  const ball = ballOf(one(sp, "ball"));
   const data: FlowClocksData = await flowClocks({});
   const { all } = responseStats(data.rows);
   const openLate = data.rows.filter((r) => r.open && r.status === "Late");
   const openWithUs = data.rows.filter((r) => r.open && r.ball === "Us");
 
-  const [gaps, people, limits] = await Promise.all([flowProps("flow-gaps", { ball }), flowProps("flow-response-people"), flowProps("flow-stage-limits")]);
+  const [gaps, people, limits] = await Promise.all([flowProps("flow-gaps"), flowProps("flow-response-people"), flowProps("flow-stage-limits")]);
   const steps = await flowProps("flow-rule-steps");
 
   const sync = syncHeader(["erpTenders", "tenderDashboard", "enquiries", "erpQuotations", "erpContracts"], data.lastSynced, { erpContracts: "SFG (live ERP) – contract lines" });
@@ -58,7 +57,7 @@ export default async function FlowResponsePage({ searchParams }: { searchParams:
           <Stat label="Open, ball with us" value={int(openWithUs.length)} note="We have to act" />
         </Stats>
 
-        <InnerTabs label="Tables" tabs={tabs} current={tab} href={(t) => (ball === "all" ? `?tab=${t.id}` : `?ball=${ball}&tab=${t.id}`)} />
+        <InnerTabs label="Tables" tabs={tabs} current={tab} href={(t) => `?tab=${t.id}`} />
         {tab === "by-person" && (
           <Panel id="by-person" title="Enquiry to quotation by person, this month" subtitle="Slowest first. Median and the time 90% of quotations went out within.">
             <FlowTable props={people} />
@@ -79,7 +78,6 @@ export default async function FlowResponsePage({ searchParams }: { searchParams:
             id="gaps"
             title="Gaps"
             subtitle="Tender due → bid submitted, enquiry → quotation (our response time to the customer), quotation → contract (the customer's)."
-            aside={<LinkSwitch label="Ball with" current={ball} options={BALL.map((b) => ({ value: b.value, label: b.label, href: b.value === "all" ? "/flow/response?tab=gaps" : `/flow/response?ball=${b.value}&tab=gaps` }))} />}
           >
             <FlowTable props={gaps} chain={{ key: "key" }} />
           </Panel>

@@ -8,7 +8,7 @@ import { Stat, Stats } from "@/components/ui/stat";
 import { flowEnquiries, flowTenders } from "@/lib/flow/data";
 import type { EnquiryRow, TenderRow } from "@/lib/flow/types";
 import { int } from "@/lib/format";
-import { connected, NC, resultOf, tabOf, TENDER_TABS as TABS, tenderInPeriod, tenderTabs, yes, type TenderTab as Tab } from "@/lib/tables/defs-flow";
+import { connected, NC, tabOf, TENDER_TABS as TABS, tenderInPeriod, tenderTabs, yes, type TenderTab as Tab } from "@/lib/tables/defs-flow";
 import { requireFlowUser } from "../_auth";
 import { FlowFrame, FlowViewSwitch } from "../_frame";
 import { FlowTable } from "../_table";
@@ -16,8 +16,6 @@ import { flowProps } from "../_tables";
 
 export const metadata = { title: "Tenders (Business Flow)" };
 export const instant = false;
-
-const RESULTS = ["Won", "Lost", "Open"] as const;
 
 /** Stage 0 – Tender: ERP tenders with the Tender Executive Dashboard's fields. Lost tenders stay for the win/loss review. */
 export default async function FlowTendersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -27,26 +25,20 @@ export default async function FlowTendersPage({ searchParams }: { searchParams: 
   const period = periodOf(one(sp, "period"));
   const start = periodStart(period);
   const tab: Tab = tabOf(one(sp, "tab"));
-  const result = one(sp, "result");
-  const initialFilters = result && (RESULTS as readonly string[]).includes(result) ? { result } : undefined;
 
   const [data, enq]: [FlowList<TenderRow>, FlowList<EnquiryRow>] = await Promise.all([flowTenders(), flowEnquiries()]);
   const { inTab } = tenderTabs(enq.rows);
 
   const tenders = data.rows.filter((t) => tenderInPeriod(t, start));
-  const shown = tenders.filter(inTab[tab]);
-  const table = await flowProps("flow-tenders", { period, tab }, initialFilters);
+  const table = await flowProps("flow-tenders", { period, tab });
 
-  const count = (r: string) => shown.filter((t) => resultOf(t) === r).length;
   const notConnected = tenders.filter((t) => !connected(t)).length;
   const ai = tenders.filter((t) => yes(t.aiRelevance));
   const apm = tenders.filter((t) => yes(t.approvals?.apm));
-  const link = (o: { tab?: Tab; result?: string }) => {
+  const link = (tb: Tab) => {
     const q = new URLSearchParams();
     if (period !== "12m") q.set("period", period);
-    const tb = o.tab ?? tab;
     if (tb !== "all") q.set("tab", tb);
-    if (o.result) q.set("result", o.result);
     return q.size ? `/flow/tenders?${q}` : "/flow/tenders";
   };
 
@@ -83,12 +75,7 @@ export default async function FlowTendersPage({ searchParams }: { searchParams: 
         </Stats>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
           <LinkSwitch label="Period" options={periodOptions("/flow/tenders", sp)} current={period} />
-          <LinkSwitch label="Show" current={tab} options={TABS.map((t) => ({ value: t.value, label: t.label, count: tenders.filter(inTab[t.value]).length, href: link({ tab: t.value }) }))} />
-          <LinkSwitch
-            label="Result"
-            current={initialFilters?.result ?? "all"}
-            options={[{ value: "all", label: "All", href: link({}) }, ...RESULTS.map((r) => ({ value: r, label: r, count: count(r), href: link({ result: r }) }))]}
-          />
+          <LinkSwitch label="Show" current={tab} options={TABS.map((t) => ({ value: t.value, label: t.label, count: tenders.filter(inTab[t.value]).length, href: link(t.value) }))} />
         </div>
           <FlowTable
             props={table}

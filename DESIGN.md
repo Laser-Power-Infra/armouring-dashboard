@@ -25,45 +25,45 @@ colors:
   good-bg: "#e3f4e8"
 typography:
   headline:
-    fontFamily: "Manrope, Noto Sans, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "3rem"
     fontWeight: 600
     lineHeight: "3.25rem"
     letterSpacing: "-0.025em"
     fontFeature: "tnum"
   figure:
-    fontFamily: "Manrope, Noto Sans, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "2.125rem"
     fontWeight: 600
     lineHeight: "2.375rem"
     letterSpacing: "-0.02em"
     fontFeature: "tnum"
   page:
-    fontFamily: "Noto Sans, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 600
     lineHeight: "1.875rem"
     letterSpacing: "-0.015em"
   title:
-    fontFamily: "Noto Sans, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: "1.625rem"
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "Noto Sans, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: "0em"
   label:
-    fontFamily: "Noto Sans, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
     letterSpacing: "0em"
   caption:
-    fontFamily: "Noto Sans, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: "1rem"
@@ -175,7 +175,7 @@ Decisions the user made, recorded here as fixed (10-Dec-26): v3 design from the 
 - Top bar in the department's colour, then a sidebar only on pages that have sub-pages or views; the page moves right by the sidebar's width.
 - Page = one line with title, (i), "Updated …" and actions; one row of small number cards; closed accordions for forms; tabs; then the table down to the window's bottom (user, 25-Dec-26). The rule is in `AGENTS.md`, the examples at `/design-system/layouts`. No boxes around sections.
 - Flat white surfaces with 1px hairlines; one floating shadow for popovers and sheets.
-- Noto Sans for text, Manrope for figures, Geist Mono only for identifiers.
+- Bricolage Grotesque for all text and figures, Geist Mono only for identifiers.
 - 4px corners at most; circles stay circles (avatars, count badges, spinners) and badges are pills.
 - Springs with no bounce for anything that moves; press scales to 96% and springs back.
 
@@ -226,15 +226,14 @@ Light is the default; the moon / sun button in the top bar switches, kept per br
 
 ## Typography
 
-**Display Font:** Manrope (with Noto Sans, system-ui)
-**Body Font:** Noto Sans (with system-ui)
+**Display and Body Font:** Bricolage Grotesque (with system-ui), chosen by the user (26-Dec-26)
 **Label/Mono Font:** Geist Mono, for codes and identifiers only
 
-**Character:** A plain, readable text face for dense tables and a rounder, heavier face for figures, so a number reads before its label. The base size is small (13px) because the screens are tables.
+**Character:** One face with character for everything; a figure reads before its label by its weight and size, not by a second face. The base size is small (13px) because the screens are tables.
 
 ### Hierarchy
 - **Headline** (600, 3rem, line 3.25rem, -0.025em): the large answers at the top of a dashboard. Rare.
-- **Figure** (600, 2.125rem, -0.02em): the main number of a stat. Manrope at 800 where set with the `type-stat` role.
+- **Figure** (600, 2.125rem, -0.02em): the main number of a stat. At 800 where set with the `type-stat` role.
 - **Page** (600, 1.5rem, -0.015em): the page title, one per page.
 - **Title** (600, 1.25rem, -0.01em): a section title on the page.
 - **Body** (400, 0.8125rem, line 1.45): default text, table cells, sidebar items.

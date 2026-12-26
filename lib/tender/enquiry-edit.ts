@@ -3,7 +3,6 @@
 // each change also gets an audit_log row (laser-tender lib/enquiryWrite.ts:61 shape) with our signed-in user as actor.
 import { after } from "next/server";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.ts";
-import type { Db as SqlDb } from "./sql.ts";
 
 type Db = Pick<PrismaClient, "smartsheetTender" | "auditLog" | "$transaction">;
 type Tx = Pick<Prisma.TransactionClient, "smartsheetTender" | "auditLog">;
@@ -28,34 +27,6 @@ export const MAX_TEXT = 5000;
 
 // laser-tender app/page.tsx:37 splitNames: allocatedTo may hold several names ("PRITIKANA, TASHMITA").
 export const splitNames = (val: string | null | undefined): string[] => (val ?? "").split(",").map((n) => n.trim()).filter(Boolean);
-
-export type AssignedCounts = { unallocated: number; people: { name: string; count: number }[] };
-
-/**
- * laser-tender app/page.tsx:846-875 allocatedToCounts, the "Assigned tenders by person" cards: every enquiry counts once for each
- * name in its Allocated To ("A, B" counts for both, names as written), an enquiry with no name is unallocated; most first, then by name.
- * `groups` = enquiries per Allocated To value.
- */
-export function assignedCounts(groups: { allocatedTo: string | null; n: number }[]): AssignedCounts {
-  const counts = new Map<string, number>();
-  let unallocated = 0;
-  for (const g of groups) {
-    const names = splitNames(g.allocatedTo);
-    if (names.length) for (const name of names) counts.set(name, (counts.get(name) ?? 0) + g.n);
-    else unallocated += g.n;
-  }
-  return { unallocated, people: [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)) };
-}
-
-/** Over the rows of the Enquiries list (lib/tables/defs-tender.ts tq-enquiries; laser-tender lib/enquiryRead.ts:21-41). */
-export async function readAssignedCounts(db: SqlDb): Promise<AssignedCounts> {
-  const { rows } = await db.query(
-    `SELECT t."allocatedTo" AS "allocatedTo", count(*)::int AS n
-       FROM enquiry e LEFT JOIN "SmartsheetTender" t ON t."docketNumber" = btrim(e.docket_no)
-      WHERE e.deleted_at IS NULL GROUP BY 1`,
-  );
-  return assignedCounts(rows);
-}
 
 // databaseSmartsheetService.js:403-422: only Lost / Still Scope / null; blank is null.
 export function normalizeLostStillScope(value: unknown): { ok: true; value: string | null } | { ok: false; error: string } {

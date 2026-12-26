@@ -75,7 +75,6 @@ export async function tableProps(o: TableOptions): Promise<ServerDataTableProps>
     title: def.title,
     columns: clientColumns(def),
     initial,
-    ...(def.quick && { quick: def.quick }),
     defaultSort: def.defaultSort,
     defaultSize: def.defaultSize,
     version: new Date().toISOString(),

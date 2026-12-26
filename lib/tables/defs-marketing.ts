@@ -144,7 +144,6 @@ export const MARKETING_TABLES = {
   "mkt-maker-buyers": def({
     name: "mkt-maker-buyers",
     title: "Competitors' buyers",
-    quick: ["year", "position", "kind", "country", "makers", "hasContact", "owner"],
     statsBeside: true,
     source: (scope) => Prisma.sql`${makerBuyers(scope)} t`,
     columns: [hiddenId, text("buyer", "Buyer", { copy: true }), text("position", "With us", { tones: { "New lead": "critical", "New lead, year not given": "warning", "New lead, older supply": "warning", "Sends us enquiries": "good" } }), text("kind", "Type"), text("country", "Country"),
@@ -179,7 +178,6 @@ export const MARKETING_TABLES = {
   "mkt-maker-supplies": def({
     name: "mkt-maker-supplies",
     title: "Their supplies",
-    quick: ["year", "maker", "kind", "country", "certificate"],
     source: () => Prisma.sql`(SELECT md5(concat_ws('|', link, buyer, order_no, product, qty_km, year, project)) AS "id", maker AS "maker", buyer AS "buyer", kind AS "kind", country AS "country", product AS "product", qty_km::float8 AS "km", value AS "value", year::text AS "year",
       project AS "project", order_no AS "orderNo", certificate AS "certificate", concat_ws(', ', designation, office) AS "office", phone AS "phone", email AS "email", found_on AS "foundOn", link AS "link" FROM ${SUPPLIES}) t`,
     columns: [hiddenId, text("maker", "Maker"), text("buyer", "Buyer", { copy: true }), text("kind", "Type"), text("country", "Country"), text("product", "Product", { wrap: true }), num("km", "km"), text("value", "Order value"), text("year", "Year"), text("project", "Project", { wrap: true }), text("orderNo", "Order no."),
@@ -191,7 +189,6 @@ export const MARKETING_TABLES = {
   "mkt-awards": def({
     name: "mkt-awards",
     title: "Awards",
-    quick: ["year", "segment", "position", "utility", "state", "check"],
     statsBeside: true,
     source: (scope) => Prisma.sql`${awardRows(scope)} t`,
     columns: [hiddenId, text("contractor", "Won by", { copy: true }), text("utility", "Utility / client"), text("segment", "Segment"), num("valueCr", "Value (Rs crore)"), dayCol("awardDate", "Award date"), text("year", "Year"),
@@ -216,7 +213,6 @@ export const MARKETING_TABLES = {
   "mkt-tender-winners": def({
     name: "mkt-tender-winners",
     title: "Who won our tenders",
-    quick: ["year", "result", "step", "utility", "person"],
     statsBeside: true,
     source: () => Prisma.sql`(SELECT *, CASE WHEN "partyCount" > 1 THEN 'Several' ELSE 'One' END AS "asked" FROM jsonb_to_recordset(coalesce((SELECT value::jsonb FROM app_setting WHERE key = ${TENDERS_KEY}), '[]'::jsonb))
       AS x("id" text, "utility" text, "tenderNo" text, "subject" text, "parties" text, "partyCount" int, "quoted" text, "notQuoted" text, "dockets" text, "items" int, "firstDate" text, "lastDate" text, "year" text,

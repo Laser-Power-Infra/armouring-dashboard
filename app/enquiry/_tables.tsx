@@ -38,12 +38,11 @@ const DocketLink = ({ docket }: { docket: string }) => (docket ? <Link href={des
  * Lost / Still Scope as choices ("Awarded" comes from the contract, so it is not a choice). `clear` = the choice that empties a cell.
  * `mayCost`: a new costing is made from the Auto costing column (user, 16-Dec-26; laser-tender app/page.tsx:2034-2046, the admin only there).
  */
-export function EnquiriesTable({ props, assignees, clear, mayCost, belowStats, compare }: { compare: GtpCompareProps; props: ServerDataTableProps; assignees: string[]; clear: string; mayCost: boolean; belowStats?: ReactNode }) {
+export function EnquiriesTable({ props, assignees, clear, mayCost, compare }: { compare: GtpCompareProps; props: ServerDataTableProps; assignees: string[]; clear: string; mayCost: boolean }) {
   return (
     <GtpCompareContext value={compare}><DocketWindow>
     <ServerDataTable
       {...props}
-      belowStats={belowStats}
       expand={DOCKET_ITEMS}
       cells={{ ...DOCKET_CELL, ...costingCell(mayCost), ...docCells }}
       edit={{
@@ -1040,6 +1039,6 @@ const DOCKET_CELL = {
 const DOCKET_ITEMS = { label: "item lines", children: loadLines };
 
 /** The enquiry list for those who may not edit it: the same collapsible item lines, no edits. */
-export function EnquiriesReadTable({ props, belowStats, compare }: { compare: GtpCompareProps; props: ServerDataTableProps; belowStats?: ReactNode }) {
-  return <GtpCompareContext value={compare}><DocketWindow><ServerDataTable {...props} belowStats={belowStats} expand={DOCKET_ITEMS} cells={{ ...DOCKET_CELL, ...costingCell(false), ...docCells }} /></DocketWindow></GtpCompareContext>;
+export function EnquiriesReadTable({ props, compare }: { compare: GtpCompareProps; props: ServerDataTableProps }) {
+  return <GtpCompareContext value={compare}><DocketWindow><ServerDataTable {...props} expand={DOCKET_ITEMS} cells={{ ...DOCKET_CELL, ...costingCell(false), ...docCells }} /></DocketWindow></GtpCompareContext>;
 }
