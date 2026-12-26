@@ -37,6 +37,7 @@ export const CONNECTORS = [
   { key: "market-awards", label: "Market awards", path: "/api/jobs/market-awards", what: "Daily search for new awards" },
   { key: "tender-winners", label: "Tender winners", path: "/api/jobs/tender-winners", what: "Who won the tenders we quoted for" },
   { key: "tender-auto-app", label: "Automatic APP (tender desk)", path: "/api/jobs/tender-auto-app", what: "APP set to Yes or No on tenders the AI marked relevant: our product and 10 km or more is Yes; the unclear ones are left to a person" },
+  { key: "gem-results", label: "GeM results (tender desk)", path: "/api/jobs/gem-results", what: "Status, L1, L2 and our rank of the GeM tenders we participated in, read from GeM's public pages; what a person typed is never overwritten" },
   { key: "cert-requests", label: "Certificate requests", path: "/api/jobs/cert-requests", what: "A request line for each past supply without a performance certificate, once a day; nothing is sent" },
 ] as const;
 

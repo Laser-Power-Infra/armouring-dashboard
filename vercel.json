@@ -37,6 +37,10 @@
       "schedule": "40 * * * *"
     },
     {
+      "path": "/api/jobs/gem-results",
+      "schedule": "25 * * * *"
+    },
+    {
       "path": "/api/jobs/tender-auto-app",
       "schedule": "12,42 * * * *"
     },
